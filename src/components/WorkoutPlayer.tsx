@@ -10,6 +10,7 @@ import {
 import { formatClock } from '../domain/restTimer';
 import { beep, speak, stopSpeaking } from '../lib/voice';
 import { playerViewMotion } from '../lib/motion';
+import { clearSpot, readSpot, saveSpot, workoutSig } from '../lib/playerResume';
 import { CelebrationBurst } from './CelebrationBurst';
 import { ExerciseGif } from './ExerciseGif';
 import './WorkoutPlayer.css';
@@ -48,7 +49,11 @@ export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onCl
   const reduce = useReducedMotion();
   const viewMotion = playerViewMotion(reduce);
   const steps = useMemo(() => buildPlayerSteps(exercises), [exercises]);
+  const sig = workoutSig(title, exercises.map((e) => e.name));
+  const [resumed, setResumed] = useState(() => readSpot(sig, steps.length) != null);
   const [idx, setIdx] = useState(() => {
+    const spot = readSpot(sig, steps.length);
+    if (spot != null) return spot;
     const i = steps.findIndex((s) => !doneNames.some((d) => d.toLowerCase() === s.name.toLowerCase()));
     return i < 0 ? 0 : i;
   });
@@ -60,6 +65,7 @@ export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onCl
   const [kg, setKg] = useState('');
   const [reps, setReps] = useState('');
   const [busy, setBusy] = useState(false);
+  const [logError, setLogError] = useState<string | null>(null);
   const [startBurst, setStartBurst] = useState(false);
   const [endBurst, setEndBurst] = useState(false);
   const [setFlash, setSetFlash] = useState(false);
@@ -76,10 +82,25 @@ export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onCl
   // keep screen on
   useEffect(() => {
     let lock: { release: () => Promise<void> } | null = null;
+    let closed = false;
     const nav = navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } };
-    void nav.wakeLock?.request('screen').then((l) => (lock = l)).catch(() => undefined);
+    const keepAwake = () => {
+      // The system drops the lock whenever the app is hidden, so take it again on return.
+      if (document.visibilityState !== 'visible') return;
+      void nav.wakeLock
+        ?.request('screen')
+        .then((l) => {
+          if (closed) void l.release().catch(() => undefined);
+          else lock = l;
+        })
+        .catch(() => undefined);
+    };
+    keepAwake();
+    document.addEventListener('visibilitychange', keepAwake);
     document.body.style.overflow = 'hidden';
     return () => {
+      closed = true;
+      document.removeEventListener('visibilitychange', keepAwake);
       void lock?.release().catch(() => undefined);
       document.body.style.overflow = '';
       stopSpeaking();
@@ -88,12 +109,20 @@ export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onCl
     };
   }, []);
 
+  // remember the spot: a set being rested from is already done
+  useEffect(() => {
+    if (!opened) return;
+    if (finished) clearSpot();
+    else saveSpot(sig, Math.min(idx + (resting ? 1 : 0), steps.length - 1));
+  }, [opened, finished, idx, resting, sig, steps.length]);
+
   // prefill weight when the step changes
   useEffect(() => {
     if (!step) return;
     const k = lastKg[step.name];
     setKg(k != null ? String(k) : '');
     setReps('');
+    setLogError(null);
   }, [step, lastKg]);
 
   // announce each new set (after begin)
@@ -169,20 +198,29 @@ export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onCl
 
   const completeSet = async () => {
     beep(); // unlocks audio on iPhone (inside a tap)
-    // Fire set-complete flash immediately — never gate the Dexie commit on animation.
-    flashSet();
     if (step.logs) {
       const k = kg.trim() === '' ? undefined : Number(kg);
       const r = reps.trim() === '' ? undefined : Number(reps);
       const valid = (k == null || (Number.isFinite(k) && k >= 0 && k <= 500)) && (r == null || (Number.isInteger(r) && r >= 0 && r <= 100));
-      if (valid && (k != null || r != null)) {
+      if (!valid) {
+        setLogError('Not logged: kg must be 0–500 and reps a whole number up to 100.');
+        return;
+      }
+      setLogError(null);
+      flashSet();
+      if ((k != null || r != null)) {
         setBusy(true);
         try {
           await onLog(step.name, k, r);
+        } catch {
+          setLogError('Could not save this set. Tap Log set to try again.');
+          return;
         } finally {
           setBusy(false);
         }
       }
+    } else {
+      flashSet();
     }
     if (!next) {
       setFinished(true);
@@ -222,10 +260,25 @@ export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onCl
         <div className="player-open">
           <p className="player-kicker">Session</p>
           <h2>{title}</h2>
-          <p className="muted">{exCount} exercises · log as you go</p>
+          <p className="muted">
+            {resumed ? `You stopped at ${step.name} · ${step.setLabel}` : `${exCount} exercises · log as you go`}
+          </p>
           <button type="button" className="btn btn-primary player-cta" onClick={begin}>
-            Begin
+            {resumed ? 'Resume' : 'Begin'}
           </button>
+          {resumed && (
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                clearSpot();
+                setResumed(false);
+                setIdx(0);
+              }}
+            >
+              Start over
+            </button>
+          )}
           <button type="button" className="btn btn-ghost" onClick={onClose}>
             Exit
           </button>
@@ -365,6 +418,11 @@ export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onCl
                     />
                   </label>
                 </div>
+              )}
+              {logError && (
+                <p className="player-error" role="alert">
+                  {logError}
+                </p>
               )}
               {step.cue && <p className="player-cue">{step.cue}</p>}
             </motion.section>

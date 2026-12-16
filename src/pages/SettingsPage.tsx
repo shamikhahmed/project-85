@@ -5,6 +5,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { FoodLibraryManager } from '../components/FoodLibraryManager';
 import { PwaStatusCard } from '../components/InstallPwa';
 import * as repo from '../data/repository';
+import { downloadFile, markBackedUp } from '../lib/backupReminder';
 import type { RestoreMode } from '../data/repository';
 import { maybeRunAutoHealthSync } from '../health/autoSync';
 import { useAppStore } from '../store/useAppStore';
@@ -105,25 +106,16 @@ export function SettingsPage() {
     setToast('Settings saved');
   };
 
-  const download = (filename: string, content: string, type: string) => {
-    const blob = new Blob([content], { type });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
   const downloadCurrentBackup = async () => {
     setBusy(true);
     try {
       const backup = await repo.createBackup();
-      download(
+      downloadFile(
         `project85-backup-${backup.exportedAt.slice(0, 10)}.json`,
         JSON.stringify(backup, null, 2),
         'application/json',
       );
+      markBackedUp();
       setToast('JSON backup downloaded — keep this file safe');
     } finally {
       setBusy(false);
@@ -444,7 +436,7 @@ export function SettingsPage() {
             setBusy(true);
             try {
               const backup = await repo.createBackup();
-              download(
+              downloadFile(
                 `project85-export-${backup.exportedAt.slice(0, 10)}.csv`,
                 repo.backupToCsv(backup),
                 'text/csv',

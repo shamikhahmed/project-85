@@ -10,6 +10,7 @@ import type {
   FoodLibraryItem,
 } from '../domain/types';
 import * as repo from '../data/repository';
+import { requestPersistentStorage } from '../lib/backupReminder';
 
 interface AppState {
   ready: boolean;
@@ -28,7 +29,9 @@ interface AppState {
   setDate: (date: string) => Promise<void>;
   refreshDay: () => Promise<void>;
   refreshSettings: () => Promise<void>;
-  setToast: (msg: string | null) => void;
+  /** Takes back what the current toast announced. */
+  toastUndo: (() => Promise<void>) | null;
+  setToast: (msg: string | null, undo?: () => Promise<void>) => void;
   setNightlyOpen: (open: boolean) => void;
 }
 
@@ -51,9 +54,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   foodLibrary: [],
   nextActions: [],
   toast: null,
+  toastUndo: null,
   nightlyOpen: false,
 
-  setToast: (msg) => set({ toast: msg }),
+  setToast: (msg, undo) => set({ toast: msg, toastUndo: undo ?? null }),
   setNightlyOpen: (open) => set({ nightlyOpen: open }),
 
   init: async () => {
@@ -62,6 +66,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       const foodLibrary = await repo.getFoodLibrary();
       const latestWeightKg = await loadLatestPrimaryWeight();
       set({ settings, foodLibrary, latestWeightKg, ready: true, error: null });
+      void requestPersistentStorage();
       await get().refreshDay();
       // Mirror manual logs into canonical health store (non-blocking)
       void import('../health/syncEngine')

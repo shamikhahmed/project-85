@@ -29,6 +29,10 @@ GITHUB_PAGES=1 npm run build && npx gh-pages -d dist -t
 
 **Wave 3 UI proofs (tracked):** [`docs/screenshots/v0.19.0-ritual/`](./docs/screenshots/v0.19.0-ritual/) — Today / Log / Progress / Train (iPhone dark).
 
+## What’s in v0.20
+
+New: the log follows the calendar when the app stays open overnight, **resume a workout** at the exact set, **undo** for quick-logged meals and water, a **backup reminder** on Today, and a startup script about a third of its old size. See `CHANGELOG.md`.
+
 ## What’s in v0.18
 
 The builder plans around **cardio the same day** — before lifting it tires the muscles the machine uses (reorders and says so), after lifting it keeps 2–3 reps in the tank and trims a set for long hard blocks. Research-fitted; sources in `CHANGELOG.md` and `src/domain/cardioLoad.ts`.
