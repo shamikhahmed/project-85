@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import media from './exerciseMedia.json';
+import extra from './exerciseMediaExtra.json';
 import catalog from '../../scripts/gif-library.json';
 import { mediaFor } from './exerciseMedia';
 import { LIBRARY } from './exerciseLibrary';
 
-const map = media as Record<string, string>;
+const map = { ...extra, ...media } as Record<string, string>;
 const known = new Set((catalog as [string, string, string][]).map(([, id]) => id));
 
 describe('exercise animations', () => {

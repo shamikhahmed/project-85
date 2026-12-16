@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.21.0 — Squash week (2026-12-17)
+
+- **New weekly routine:** Mon chest + biceps, Tue squash, Wed back + triceps, Thu squash, Fri legs, weekend off. It applies from Monday 14 Dec; earlier days and reports keep the old split, and it carries on after the plan ends. Side delts are added on Monday, rear delts on Wednesday, and a short chest and back top-up on Friday, so every upper-body group is trained twice a week.
+- **Leg day reacts to squash:** after a hard match (effort × minutes of 240 or more) the first three leg lifts lose one set and the advice is to start 10% lighter. An easy or skipped match gives the full session. This is a precaution: research on the day after squash is thin.
+- **Edit week (Train):** put any session on any day. It shows how often each muscle group is trained and warns about clashes such as legs the day before squash.
+- **Squash:** log matches with score, opponent, minutes and effort; won–lost record, games won and head-to-head; 8-minute warm-up, solo drills in the workout player, cool-down. Squash counts in the muscle recovery grid, the weekly report and Build's cardio picker.
+- **Quick:** ten ready sessions from 6 to 30 minutes (no time, hotel room, dumbbells, machines, arms, core, court legs, shoulder care, mobility, after squash). They log themselves when finished.
+- **Strength:** every logged lift gets a chart, its best set and a status. The estimated 1-rep max (Epley) uses only sets of 10 reps or fewer (Reynolds 2006). A lift counts as stalled after 3 sessions and 14 days without a best; deload week is ignored.
+- **Calories:** squash days use the training-day target. Saturday is now a rest day (400 kcal lower, was 50).
+- **Workout player:** timed moves have a countdown; circuits show progress by step.
+- **Fix, charts:** the weight, waist, steps and nutrition charts on Progress were drawn zero pixels wide, so they looked empty.
+- **Fix, evening nudge:** Today no longer asks for a workout on a planned rest day, and asks for the match on squash days.
+
 ## v0.20.0 — Right day, safer data, faster start (2026-12-16)
 
 - **Fix, wrong day:** an app left open overnight kept logging to yesterday. Coming back on a new day now moves the log, and the workout shown in Train, to it (an older date picked on purpose stays; a running workout is never swapped).

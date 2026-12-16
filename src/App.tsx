@@ -185,11 +185,13 @@ export default function App() {
                   type="button"
                   className="toast-undo"
                   onClick={() => {
+                    // A toast on its way out must not undo twice.
+                    if (useAppStore.getState().toastUndo !== toastUndo) return;
                     setToast(null);
                     void toastUndo()
                       .then(refreshDay)
-                      .then(() => setToast('Removed'))
-                      .catch(() => setToast('Could not undo — delete it in Log'));
+                      .then(() => setToast('Undone'))
+                      .catch(() => setToast('Could not undo. Check it in Log.'));
                   }}
                 >
                   Undo

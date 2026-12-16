@@ -596,7 +596,8 @@ export function Dashboard() {
 }
 
 function TodayTrainingPanel({ date }: { date: ISODate }) {
-  const session = sessionFor(date);
+  const routines = useAppStore((s) => s.settings?.routines);
+  const session = sessionFor(date, routines);
   const phase = planPhase(date);
   const mission = missionFor(date < PLAN_START ? PLAN_START : date);
   return (

@@ -23,9 +23,9 @@ describe('plan sessions', () => {
     expect(sessionFor('2027-01-14').kind).toBe('rest');
     expect(sessionFor('2027-01-15').note).toMatch(/Birthday/);
   });
-  it('is rest outside the window', () => {
+  it('is rest before day 1; the routine keeps running after the plan ends', () => {
     expect(sessionFor('2026-10-29').key).toBe('rest');
-    expect(sessionFor('2027-01-20').key).toBe('rest');
+    expect(sessionFor('2027-01-20').key).toBe('backTri');
   });
 });
 

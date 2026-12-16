@@ -686,7 +686,7 @@ function WorkoutPanel({
       <label>
         <span className="label">Type</span>
         <select className="select" value={type} onChange={(e) => setType(e.target.value as WorkoutType)}>
-          {(['strength', 'swimming', 'walking', 'running', 'cardio', 'rest', 'other'] as WorkoutType[]).map(
+          {(['strength', 'squash', 'swimming', 'walking', 'running', 'cardio', 'rest', 'other'] as WorkoutType[]).map(
             (t) => (
               <option key={t} value={t}>
                 {t}

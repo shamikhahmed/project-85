@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   SUPERSET_GAP_SEC,
   buildPlayerSteps,
+  holdSeconds,
   stepAnnouncement,
   type PlayerExercise,
   type PlayerStep,
@@ -13,6 +14,7 @@ import { playerViewMotion } from '../lib/motion';
 import { clearSpot, readSpot, saveSpot, workoutSig } from '../lib/playerResume';
 import { CelebrationBurst } from './CelebrationBurst';
 import { ExerciseGif } from './ExerciseGif';
+import { HoldTimer } from './HoldTimer';
 import './WorkoutPlayer.css';
 
 interface Props {
@@ -23,6 +25,8 @@ interface Props {
   /** Names already logged today. */
   doneNames: string[];
   onLog: (name: string, kg: number | undefined, reps: number | undefined) => Promise<void>;
+  /** The last set was completed (not called when the player is closed early). */
+  onFinish?: () => void;
   onClose: () => void;
 }
 
@@ -44,7 +48,7 @@ function readVoice(): boolean {
 }
 
 /** Full-screen guided workout: one set at a time, big animation, rest countdown with voice. */
-export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onClose }: Props) {
+export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onFinish, onClose }: Props) {
   const lang = 'en' as const;
   const reduce = useReducedMotion();
   const viewMotion = playerViewMotion(reduce);
@@ -225,6 +229,7 @@ export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onCl
     if (!next) {
       setFinished(true);
       setEndBurst(true);
+      onFinish?.();
       if (voice) speak('Workout complete. Well done!', 'ورزش مکمل۔ شاباش!', lang);
       return;
     }
@@ -241,7 +246,9 @@ export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onCl
     setIdx((i) => Math.max(0, Math.min(steps.length - 1, i + d)));
   };
 
-  const exCount = exercises.length;
+  // A circuit lists each move once per round; count the moves, and show progress as steps.
+  const exCount = new Set(exercises.map((e) => e.name)).size;
+  const circuit = exCount !== exercises.length;
   const switching = !!step.group && next?.group === step.group && next.exIndex !== step.exIndex && step.restSec <= SUPERSET_GAP_SEC;
   const progress = (idx + (resting ? 1 : 0)) / steps.length;
   const viewKey = finished ? 'done' : resting ? (handoff ? 'handoff' : 'rest') : `set-${idx}`;
@@ -292,7 +299,7 @@ export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onCl
         <div className="player-title">
           <strong>{title}</strong>
           <span>
-            {step.exIndex + 1} / {exCount}
+            {circuit ? `${idx + 1} / ${steps.length}` : `${step.exIndex + 1} / ${exCount}`}
           </span>
         </div>
         <button type="button" className="player-icon" onClick={toggleVoice} aria-pressed={voice} aria-label={'Voice'}>
@@ -392,6 +399,7 @@ export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onCl
                 <div className="player-reps">{step.reps}</div>
                 <span className="muted">{step.guide}</span>
               </div>
+              {holdSeconds(step.reps) != null && <HoldTimer key={idx} seconds={holdSeconds(step.reps)!} />}
               {step.logs && (
                 <div className="player-log">
                   <label>

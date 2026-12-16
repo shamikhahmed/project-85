@@ -3,8 +3,9 @@
  * free day tomorrow, or merge its key lifts into tomorrow's session, or drop it.
  */
 import { addDays, format } from 'date-fns';
-import plan from './trainingPlan.json';
 import { sessionFor, type SessionKey } from './plan';
+import { LEG_SESSIONS, type RoutineKey } from './routine';
+import { SESSIONS } from './sessions';
 import type { ISODate } from './types';
 import { parseLocalDate } from '../lib/dates';
 
@@ -32,41 +33,59 @@ export function previousDate(date: ISODate): ISODate {
 
 /** First `n` exercise names of a lifting session (the heavy compounds go first in this plan). */
 export function keyLifts(session: SessionKey, n = 2): string[] {
-  const list = (plan.days as Record<string, { name: string }[]>)[session] ?? [];
-  return list.slice(0, n).map((e) => e.name);
+  return (SESSIONS[session] ?? []).slice(0, n).map((e) => e.name);
 }
 
 const FREE_DAYS: SessionKey[] = ['rest', 'saturday'];
 
 /** Options for skipping `date`'s session; null when today is already a rest day. */
-export function skipOptions(date: ISODate): SkipOption[] | null {
-  const today = sessionFor(date);
+export function skipOptions(date: ISODate, routines?: unknown): SkipOption[] | null {
+  const today = sessionFor(date, routines);
   if (FREE_DAYS.includes(today.key)) return null;
-  const tomorrow = sessionFor(nextDate(date));
+  const tomorrow = sessionFor(nextDate(date), routines);
   const tomorrowFree = FREE_DAYS.includes(tomorrow.key);
-  const lifts = keyLifts(today.key);
+  const drop: SkipOption = {
+    choice: 'drop',
+    title: 'Drop it',
+    detail: 'Move on. Hit steps, protein and sleep today — that keeps fat loss on track.',
+    recommended: false,
+  };
+  const moved: SkipOption = {
+    choice: 'tomorrow',
+    title: `Do ${today.label} tomorrow`,
+    detail: tomorrowFree
+      ? `Tomorrow is ${tomorrow.key === 'rest' ? 'a rest day' : 'the optional Saturday'}, so the week stays intact.`
+      : `${tomorrow.label} is dropped this week instead; every other day stays the same.`,
+    recommended: tomorrowFree,
+  };
 
+  if (today.key === 'squash') {
+    // Nothing to merge: a missed match just leaves the legs fresher.
+    return [
+      moved,
+      {
+        ...drop,
+        title: 'No squash today',
+        detail: 'Fine. Walk your steps; tomorrow goes ahead as planned. No court? Quick has a 20-minute court-legs session.',
+        recommended: !tomorrowFree,
+      },
+    ];
+  }
+
+  const legsThenSquash = tomorrow.key === 'squash' && LEG_SESSIONS.includes(today.key as RoutineKey);
+  const lifts = keyLifts(today.key);
   return [
-    {
-      choice: 'tomorrow',
-      title: `Do ${today.label} tomorrow`,
-      detail: tomorrowFree
-        ? `Tomorrow is ${tomorrow.key === 'rest' ? 'a rest day' : 'the optional Saturday'}, so the week stays intact.`
-        : `${tomorrow.label} is dropped this week instead; every other day stays the same.`,
-      recommended: tomorrowFree,
-    },
+    { ...moved, recommended: tomorrowFree || legsThenSquash },
     {
       choice: 'merge',
       title: `Merge into tomorrow's ${tomorrowFree ? 'session' : tomorrow.label}`,
-      detail: `Start tomorrow with ${lifts.join(' and ')} (top set only), then the normal session.`,
-      recommended: !tomorrowFree,
+      detail:
+        tomorrow.key === 'squash'
+          ? `${lifts.join(' and ')} (top set only) tomorrow, then squash.${legsThenSquash ? ' Not ideal: tired legs on court.' : ' Leave a few hours between if you can.'}`
+          : `Start tomorrow with ${lifts.join(' and ')} (top set only), then the normal session.`,
+      recommended: !tomorrowFree && !legsThenSquash,
     },
-    {
-      choice: 'drop',
-      title: 'Drop it',
-      detail: 'Move on. Hit steps, protein and sleep today — that keeps fat loss on track.',
-      recommended: false,
-    },
+    drop,
   ];
 }
 

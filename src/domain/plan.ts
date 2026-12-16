@@ -1,6 +1,7 @@
 import { addDays, differenceInCalendarDays, getDay } from 'date-fns';
 import type { AppSettings, ISODate } from './types';
 import { parseLocalDate, toLocalISODate } from '../lib/dates';
+import { ROUTINE_LABEL, weekOn, type RoutineKey } from './routine';
 
 /**
  * Project New Me training + nutrition plan (3 Nov 2026 → 15 Jan 2027).
@@ -14,8 +15,8 @@ const DELOAD_START: ISODate = '2026-11-30';
 const DELOAD_END: ISODate = '2026-12-06';
 const REVEAL_START: ISODate = '2027-01-11';
 
-export type SessionKey = 'push' | 'pull' | 'legs' | 'upper' | 'lower' | 'saturday' | 'rest';
-export type DayKind = 'lift' | 'saturday' | 'rest';
+export type SessionKey = RoutineKey | 'saturday';
+export type DayKind = 'lift' | 'squash' | 'saturday' | 'rest';
 
 export interface PlannedSession {
   key: SessionKey;
@@ -49,15 +50,7 @@ export const MISSIONS: readonly { phase: string; text: string }[] = [
   { phase: 'Reveal', text: 'Normal food, no crash diet, no water cutting. Photos on the 15th.' },
 ];
 
-const LABELS: Record<SessionKey, string> = {
-  push: 'Push',
-  pull: 'Pull',
-  legs: 'Legs',
-  upper: 'Upper',
-  lower: 'Lower',
-  saturday: 'Saturday option',
-  rest: 'Rest',
-};
+const LABELS: Record<SessionKey, string> = { ...ROUTINE_LABEL, saturday: 'Saturday option' };
 
 function days(a: ISODate, b: ISODate): number {
   return differenceInCalendarDays(parseLocalDate(b), parseLocalDate(a));
@@ -106,31 +99,40 @@ export function missionFor(date: ISODate): { week: number; phase: string; text: 
   return { week: w, ...m };
 }
 
-/** Which session is planned on a date. Week 1 starts on Tuesday 3 Nov with Push. */
-export function sessionFor(date: ISODate): PlannedSession {
+/** Deload week: lower numbers are planned, so progress checks skip it. */
+export function isDeload(date: ISODate): boolean {
+  return date >= DELOAD_START && date <= DELOAD_END;
+}
+
+/**
+ * Which session is planned on a date. Week 1 starts on Tuesday 3 Nov with Push; from 14 Dec the
+ * saved weekly routine decides (`settings.routines`), and it keeps running after the plan ends.
+ */
+export function sessionFor(date: ISODate, routines?: unknown): PlannedSession {
   const mk = (key: SessionKey, note: string | null = null, kind?: DayKind): PlannedSession => ({
     key,
     label: LABELS[key],
-    kind: kind ?? (key === 'rest' ? 'rest' : key === 'saturday' ? 'saturday' : 'lift'),
+    kind: kind ?? (key === 'rest' || key === 'saturday' || key === 'squash' ? key : 'lift'),
     note,
   });
-  if (date < PLAN_START || date > PLAN_END) return mk('rest', date < PLAN_START ? 'Before day 1' : 'Plan complete');
+  if (date < PLAN_START) return mk('rest', 'Before day 1');
   const wd = getDay(parseLocalDate(date)); // 0 Sun .. 6 Sat
   if (date < WEEK2_START) {
     const wk1: Record<number, SessionKey> = { 2: 'push', 3: 'pull', 4: 'legs', 5: 'upper', 6: 'lower', 0: 'rest' };
     return mk(wk1[wd] ?? 'rest');
   }
-  if (date >= REVEAL_START) {
-    if (wd === 1) return mk('push');
-    if (wd === 2) return mk('pull');
-    if (wd === 3) return mk('legs', 'Lighter, 70%');
-    if (wd === 4) return mk('rest', 'Normal carbs, water, sleep early', 'rest');
-    if (wd === 5) return mk('upper', 'Birthday pump, 30 min', 'saturday');
-    return mk('rest');
+  const week = weekOn(date, routines);
+  if (week) {
+    const birthdayWeek = date >= REVEAL_START && date <= PLAN_END;
+    if (birthdayWeek && wd === 4) return mk('rest', 'Normal carbs, water, sleep early');
+    if (birthdayWeek && wd === 5) return mk('upper', 'Birthday pump, 30 min', 'saturday');
+    const key = week[wd];
+    if (!birthdayWeek || key === 'rest') return mk(key);
+    return mk(key, key === 'squash' ? 'Keep it friendly, no injuries this week' : 'Lighter, 70%');
   }
   const map: Record<number, SessionKey> = { 1: 'push', 2: 'pull', 3: 'legs', 4: 'upper', 5: 'lower', 6: 'saturday', 0: 'rest' };
   const key = map[wd];
-  const deload = date >= DELOAD_START && date <= DELOAD_END && key !== 'rest' && key !== 'saturday';
+  const deload = isDeload(date) && key !== 'rest' && key !== 'saturday';
   return mk(key, deload ? 'Deload: 60% weight, half the sets' : null);
 }
 
@@ -177,8 +179,8 @@ export interface DayMacros {
 }
 
 /**
- * Day-specific targets. Training days use the Settings values; Saturday is 50 kcal lower,
- * rest days 400 kcal lower (carbs carry the difference — protein and fat stay constant).
+ * Day-specific targets. Lifting and squash days use the Settings values (exercise never adds food);
+ * the old Saturday option is 50 kcal lower, rest days 400 kcal lower (carbs carry the difference — protein and fat stay constant).
  */
 export function macrosFor(settings: AppSettings, date: ISODate): DayMacros {
   const base: DayMacros = {
@@ -189,18 +191,17 @@ export function macrosFor(settings: AppSettings, date: ISODate): DayMacros {
     fatG: settings.fatTargetG,
   };
   if (settings.dayTypeCalories === false) return base;
-  const kind = sessionFor(date).kind;
-  if (date < PLAN_START || date > PLAN_END) {
-    // Outside the plan window, fall back to weekday pattern
+  if (date < PLAN_START) {
+    // Before the plan, fall back to the weekday pattern
     const wd = getDay(parseLocalDate(date));
     const k: DayKind = wd === 0 ? 'rest' : wd === 6 ? 'saturday' : 'lift';
     return shift(base, k);
   }
-  return shift(base, kind);
+  return shift(base, sessionFor(date, settings.routines).kind);
 }
 
 function shift(base: DayMacros, kind: DayKind): DayMacros {
-  if (kind === 'lift') return base;
+  if (kind === 'lift' || kind === 'squash') return { ...base, kind };
   const delta = kind === 'saturday' ? 50 : 400;
   return {
     ...base,

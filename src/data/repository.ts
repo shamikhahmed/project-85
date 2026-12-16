@@ -478,6 +478,7 @@ export async function upsertWorkout(
     durationMin: entry.durationMin,
     perceivedEffort: entry.perceivedEffort,
     exercises: entry.exercises,
+    ...(entry.squash ? { squash: entry.squash } : {}),
     notes: entry.notes,
     createdAt: now,
     updatedAt: now,
@@ -530,6 +531,24 @@ export async function logCustomExercise(
     notes: note,
     exercises: mergeExercise(existing?.exercises, exercise),
   });
+}
+
+/** Mark a guided quick session as finished: keeps anything logged in it and records the time taken. */
+export async function finishCustomSession(
+  date: string,
+  title: string,
+  type: 'strength' | 'other',
+  durationMin: number,
+): Promise<WorkoutEntry> {
+  const note = `${CUSTOM_NOTE_PREFIX}${title}`;
+  const sameDay = await db.workouts.where('date').equals(date).toArray();
+  const existing = sameDay.find((w) => w.notes === note);
+  return upsertWorkout({ id: existing?.id, date, type, notes: note, durationMin });
+}
+
+/** Put a deleted workout back exactly as it was (undo). */
+export async function restoreWorkout(entry: WorkoutEntry): Promise<void> {
+  await db.workouts.put(entry);
 }
 
 export async function deleteWorkout(id: string): Promise<void> {
