@@ -29,6 +29,10 @@ GITHUB_PAGES=1 npm run build && npx gh-pages -d dist -t
 
 **Wave 3 UI proofs (tracked):** [`docs/screenshots/v0.19.0-ritual/`](./docs/screenshots/v0.19.0-ritual/) — Today / Log / Progress / Train (iPhone dark).
 
+## What’s in v0.21
+
+New: a **squash week** (chest + biceps, squash, back + triceps, squash, legs) you can **edit in the app**, **squash match log** with record and drills, ten **quick sessions** (6–30 min) and **strength charts** per lift with stall warnings. Progress charts, which had been drawing at zero width, are back. See `CHANGELOG.md`.
+
 ## What’s in v0.20
 
 New: the log follows the calendar when the app stays open overnight, **resume a workout** at the exact set, **undo** for quick-logged meals and water, a **backup reminder** on Today, and a startup script about a third of its old size. See `CHANGELOG.md`.

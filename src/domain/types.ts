@@ -1,3 +1,5 @@
+import type { RoutineKey, RoutineVersion } from './routine';
+
 /** Local calendar date as YYYY-MM-DD */
 export type ISODate = string;
 
@@ -16,6 +18,7 @@ export type NutritionConfidence = 'verified' | 'estimated' | 'range';
 export type WorkoutType =
   | 'strength'
   | 'swimming'
+  | 'squash'
   | 'walking'
   | 'running'
   | 'cardio'
@@ -158,6 +161,13 @@ export interface ProgressPhoto {
 }
 
 /** A muscle-builder session kept as a template: the setup plus the exact exercises. */
+/** One squash session: a scored match (games may be empty when nobody kept score) or solo drills. */
+export interface SquashSession {
+  kind: 'match' | 'drills';
+  opponent?: string;
+  games: { me: number; them: number }[];
+}
+
 export interface SavedWorkout {
   id: string;
   name: string;
@@ -217,7 +227,7 @@ export interface AppSettings {
   /** Steps target follows the plan week (8k → 10k → 12k). Undefined = true. */
   stepsTargetFollowsPlan?: boolean;
   /** Skip-day coach decisions by date (see domain/skipDay). */
-  skippedSessions?: Record<string, { session: 'push' | 'pull' | 'legs' | 'upper' | 'lower' | 'saturday' | 'rest'; choice: 'tomorrow' | 'merge' | 'drop' }>;
+  skippedSessions?: Record<string, { session: RoutineKey | 'saturday'; choice: 'tomorrow' | 'merge' | 'drop' }>;
   /** Supplements the user takes, with timing. */
   supplements?: { name: string; timing: 'morning' | 'pre' | 'post' | 'evening' }[];
   /** Supplements ticked per date. */
@@ -228,6 +238,8 @@ export interface AppSettings {
   tourDone?: boolean;
   /** Workouts saved from the muscle builder (Train → Build). */
   customWorkouts?: SavedWorkout[];
+  /** Weekly routine, as dated versions (see domain/routine.ts). Missing = the default squash week. */
+  routines?: RoutineVersion[];
   /** ISO timestamp of last successful auto-sync attempt window. */
   lastAutoSyncAt?: string | null;
   /** Offer writing manual weight back to Apple Health (default off). */
@@ -409,6 +421,7 @@ export interface WorkoutEntry {
   type: WorkoutType;
   durationMin?: number;
   perceivedEffort?: number;
+  squash?: SquashSession;
   exercises?: WorkoutExercise[];
   notes?: string;
   createdAt: string;

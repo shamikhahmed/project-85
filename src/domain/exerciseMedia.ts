@@ -3,8 +3,10 @@
  * Covers plan exercises, alternatives, swap fallbacks and warm-ups.
  */
 import media from './exerciseMedia.json';
+// Squash and quick-session moves: kept apart because the build script rewrites the main map.
+import extra from './exerciseMediaExtra.json';
 
-const BY_NAME = new Map(Object.entries(media as Record<string, string>).map(([k, v]) => [k.toLowerCase(), v]));
+const BY_NAME = new Map(Object.entries({ ...extra, ...media } as Record<string, string>).map(([k, v]) => [k.toLowerCase(), v]));
 
 /** Search words appended to demo links. */
 export const DEMO_QUERY_SUFFIX = 'form tutorial';

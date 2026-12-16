@@ -71,3 +71,7 @@
 @keyframes set-pop{0%{scale:1}40%{scale:1.04}100%{scale:1}}
 @keyframes set-flash{from{opacity:.9}to{opacity:0}}
 @keyframes cele-fly{0%{opacity:.95;translate:0 0;scale:1}100%{opacity:0;translate:var(--tx) var(--ty);scale:.4}}
+.player-hold{min-height:48px;padding:0 20px;border-radius:999px;border:1px solid var(--border);background:var(--bg-elevated);color:var(--text);font:600 var(--text-sm)/1 var(--font-system);font-variant-numeric:tabular-nums;cursor:pointer;transition:transform var(--motion-fast) var(--ease-out)}
+.player-hold:active{transform:scale(.97)}
+.player-hold.running{border-color:var(--accent);color:var(--accent)}
+.player-hold strong{font-size:var(--text-lg);margin-right:8px}

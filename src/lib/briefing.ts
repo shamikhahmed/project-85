@@ -1,7 +1,7 @@
 import type { AppSettings, DayAggregate, DayScore } from '../domain/types';
 import type { WeightTrendAssessment } from './weightTrend';
 import { dailyWeightVsTrendMessage } from './weightTrend';
-import { calorieTargetFor } from '../domain/plan';
+import { calorieTargetFor, sessionFor } from '../domain/plan';
 
 export interface BriefingInput {
   settings: AppSettings;
@@ -243,14 +243,22 @@ function choosePrimary(
     };
   }
 
-  if (hour >= 18 && hour < 21 && agg.workoutTypes.length === 0) {
+  const planned = sessionFor(agg.date, settings.routines).kind;
+  if ((softRecovery || planned !== 'rest') && hour >= 18 && hour < 21 && agg.workoutTypes.length === 0) {
     if (softRecovery) {
       return {
         primaryAction: 'Log a recovery or light movement day',
         quickAction: 'workout',
         narrative: settings.shoulderCaution
-          ? 'Short sleep — train lighter (stop 2-3 reps short) or do Saturday option 2. Skip anything that hurts the shoulder.'
+          ? 'Short sleep — train lighter (stop 2-3 reps short) or run Mobility in Quick. Skip anything that hurts the shoulder.'
           : 'Short sleep — prefer recovery or an easy session over forcing intensity.',
+      };
+    }
+    if (planned === 'squash') {
+      return {
+        primaryAction: 'Squash day: log the match in Train',
+        quickAction: 'workout',
+        narrative: 'Score, minutes and effort. It sets how hard leg day goes after it.',
       };
     }
     return {

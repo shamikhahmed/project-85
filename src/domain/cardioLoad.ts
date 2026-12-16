@@ -34,7 +34,7 @@
 import type { MuscleId } from './exerciseLibrary';
 
 export type CardioWhen = 'earlier' | 'before' | 'after' | 'later';
-export type CardioMode = 'walk' | 'incline' | 'run' | 'bike' | 'elliptical' | 'stairs' | 'rower' | 'swim';
+export type CardioMode = 'walk' | 'incline' | 'run' | 'bike' | 'elliptical' | 'stairs' | 'rower' | 'swim' | 'squash';
 export type CardioEffort = 'easy' | 'moderate' | 'hard';
 
 export interface CardioBlock {
@@ -99,6 +99,13 @@ export const CARDIO_MODES: CardioModeInfo[] = [
     noun: 'swim',
     media: null,
     uses: { back: 0.6, shoulders: 0.6, triceps: 0.3, chest: 0.3, biceps: 0.2, abs: 0.2, quads: 0.15, glutes: 0.15, hamstrings: 0.1, calves: 0.1 },
+  },
+  {
+    id: 'squash',
+    label: 'Squash',
+    noun: 'squash',
+    media: null,
+    uses: { quads: 0.75, glutes: 0.65, calves: 0.6, hamstrings: 0.5, forearms: 0.4, shoulders: 0.2 },
   },
 ];
 export const CARDIO_MODE_BY_ID = new Map(CARDIO_MODES.map((m) => [m.id, m]));
@@ -261,7 +268,7 @@ export function sanitizeCardio(raw: unknown): CardioBlock[] {
   return WHENS.filter((w) => byWhen.has(w)).map((w) => byWhen.get(w)!);
 }
 
-const LOGGED_MODE: Partial<Record<string, CardioMode>> = { walking: 'walk', running: 'run', swimming: 'swim' };
+const LOGGED_MODE: Partial<Record<string, CardioMode>> = { walking: 'walk', running: 'run', swimming: 'swim', squash: 'squash' };
 
 /**
  * Cardio already logged today (Log → Workout), as an "Earlier today" block — offered, never applied

@@ -66,6 +66,9 @@ export function buildExerciseMuscleIndex(): Map<string, string> {
   return idx;
 }
 
+/** What a squash session works: lunging, braking and pushing off. */
+const SQUASH_GROUPS: MuscleGroup[] = ['quads', 'hamstrings', 'glutes', 'calves'];
+
 export interface MuscleStatus {
   id: MuscleGroup;
   label: string;
@@ -94,16 +97,18 @@ export function muscleRecovery(
 ): MuscleStatus[] {
   const index = buildExerciseMuscleIndex();
   const last = new Map<MuscleGroup, { date: string; at: Date }>();
+  const mark = (g: MuscleGroup, w: WorkoutEntry, at: Date) => {
+    const prev = last.get(g);
+    if (!prev || at > prev.at) last.set(g, { date: w.date, at });
+  };
   for (const w of workouts) {
+    if (w.type === 'squash' && (w.durationMin ?? 45) >= 20) SQUASH_GROUPS.forEach((g) => mark(g, w, sessionTime(w)));
     for (const ex of w.exercises ?? []) {
       const key = ex.name.trim().toLowerCase();
       const muscle = index.get(key) ?? extraMuscles.get(key);
       if (!muscle) continue;
       const at = sessionTime(w);
-      for (const g of groupsForMuscle(muscle)) {
-        const prev = last.get(g);
-        if (!prev || at > prev.at) last.set(g, { date: w.date, at });
-      }
+      groupsForMuscle(muscle).forEach((g) => mark(g, w, at));
     }
   }
   return MUSCLE_GROUPS.map(({ id, label, hours }) => {

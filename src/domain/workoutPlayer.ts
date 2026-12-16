@@ -91,8 +91,16 @@ export function buildPlayerSteps(exercises: PlayerExercise[]): PlayerStep[] {
   return steps;
 }
 
+/** Seconds for a timed step ("30 sec", "25 sec each", "3 min"); null when it is counted in reps. */
+export function holdSeconds(reps: string): number | null {
+  const m = reps.match(/^(\d+)\s*(sec|min)\b/i);
+  return m ? Number(m[1]) * (m[2].toLowerCase() === 'min' ? 60 : 1) : null;
+}
+
 /** Short spoken line for a step ("Chest press. Set 2 of 4. 10 to 12 reps."). */
 export function stepAnnouncement(step: PlayerStep): string {
   const reps = step.reps.replace(/(\d+)\s*[-–]\s*(\d+)/, '$1 to $2').replace(/,.*$/, '');
-  return `${step.name}. ${step.setLabel}, ${step.setNo} of ${step.setCount}. ${reps} reps.`;
+  // "Round 2 of 3" already says where we are; timed and per-side doses are not "reps".
+  const place = /\bof\b/.test(step.setLabel) ? step.setLabel : `${step.setLabel}, ${step.setNo} of ${step.setCount}`;
+  return `${step.name}. ${place}. ${reps}${/[a-z]/i.test(reps.replace(/\bto\b/g, '')) ? '' : ' reps'}.`;
 }

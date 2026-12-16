@@ -80,7 +80,7 @@ export function buildWeeklyReport(days: DayAggregate[], settings: AppSettings, w
     diff == null ? 'no-weight' : diff < -0.3 ? 'ahead' : diff > 0.3 ? 'behind' : 'on-line';
 
   const lifted = new Set(days.filter((d) => d.workoutTypes.length > 0).map((d) => d.date));
-  const liftDays = (a: ISODate, b: ISODate) => eachISODate(a, b).filter((d) => sessionFor(d).kind === 'lift');
+  const liftDays = (a: ISODate, b: ISODate) => eachISODate(a, b).filter((d) => ['lift', 'squash'].includes(sessionFor(d, settings.routines).kind));
   const sessionsPlanned = liftDays(weekStart, weekEnd).length;
   const sessionsDone = Math.min(sessionsPlanned, eachISODate(weekStart, weekEnd).filter((d) => lifted.has(d)).length);
   const prevDone = eachISODate(prevStart, prevEnd).filter((d) => lifted.has(d)).length;

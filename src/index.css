@@ -1611,10 +1611,9 @@ button {
   }
 }
 
-/* Recharts / SVG parents — never expand past the phone width */
-.recharts-responsive-container,
-.recharts-wrapper,
-.recharts-surface {
+/* Charts never expand past the phone width. Only the outer container: Recharts puts the chart in a
+   zero-width measuring div, so a percentage cap on .recharts-wrapper collapses the chart to nothing. */
+.recharts-responsive-container {
   max-width: 100% !important;
 }
 

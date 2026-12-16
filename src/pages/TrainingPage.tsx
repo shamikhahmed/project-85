@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { addDays, format } from 'date-fns';
 import plan from '../domain/trainingPlan.json';
 import { useAppStore } from '../store/useAppStore';
@@ -30,6 +30,7 @@ import {
   sessionFor,
   sundayCheckpoints,
   type PlanPhase,
+  type SessionKey,
 } from '../domain/plan';
 import {
   fallbackFor,
@@ -40,7 +41,7 @@ import {
   type ActiveSwapMap,
   type SwapReason,
 } from '../domain/exerciseSwap';
-import type { WorkoutEntry, WorkoutExercise } from '../domain/types';
+import type { AppSettings, WorkoutEntry, WorkoutExercise } from '../domain/types';
 import { buildCheckin } from '../lib/checkin';
 import { parseLocalDate, toLocalISODate } from '../lib/dates';
 import { sleepDurationHours } from '../lib/dates';
@@ -52,37 +53,42 @@ import {
   progressionHint,
   type LastLog,
 } from '../lib/trainingLog';
+import {
+  DEFAULT_WEEK,
+  LEG_SESSIONS,
+  ROUTINE_KEYS,
+  ROUTINE_LABEL,
+  WEEKDAYS,
+  WEEK_ORDER,
+  weekOn,
+  withWeek,
+  type RoutineKey,
+  type RoutineWeek,
+} from '../domain/routine';
+import { SESSIONS, SESSION_CARDIO, lightenLegs, squashBefore, type PlanExercise } from '../domain/sessions';
+import { RoutineEditor } from '../components/RoutineEditor';
+import { SquashPanel } from '../components/SquashPanel';
+import { QuickWorkouts } from '../components/QuickWorkouts';
 import './TrainingPage.css';
 
-type DayKey = 'push' | 'pull' | 'legs' | 'upper' | 'lower' | 'arms' | 'core' | 'rest' | 'pump';
+type DayKey = RoutineKey | 'core' | 'pump';
 
-interface PlanExercise {
-  code: string;
-  name: string;
-  muscle: string;
-  sets: string[][];
-  rest: string;
-  cues: string[];
-  why: string;
-  alts: string[];
-  advanced: string | null;
-  blockB: string | null;
-  demo: string;
-  warmupSet: boolean;
-  note: string | null;
-  pair: string | null;
-}
+const StrengthPanel = lazy(() => import('../components/StrengthPanel').then((m) => ({ default: m.StrengthPanel })));
 
-const BASE_DAYS: { key: DayKey; label: string; session: string }[] = [
-  { key: 'push', label: 'Mon · Push', session: 'Push' },
-  { key: 'pull', label: 'Tue · Pull', session: 'Pull' },
-  { key: 'legs', label: 'Wed · Legs', session: 'Legs' },
-  { key: 'upper', label: 'Thu · Upper', session: 'Upper' },
-  { key: 'lower', label: 'Fri · Lower', session: 'Lower' },
-  { key: 'arms', label: 'Sat · Arms', session: 'Arms + Delts' },
-  { key: 'core', label: 'Sat · Core', session: 'Cardio + Core' },
-  { key: 'rest', label: 'Rest', session: 'Rest' },
+/** Everything outside the current week, behind "More". */
+const OTHER_DAYS: { key: DayKey; label: string }[] = [
+  ...ROUTINE_KEYS.filter((k) => k !== 'rest').map((k) => ({ key: k as DayKey, label: ROUTINE_LABEL[k] })),
+  { key: 'core', label: 'Cardio + Core' },
 ];
+const SESSION_NAME = (key: DayKey): string =>
+  key === 'core' ? 'Cardio + Core' : key === 'pump' ? 'Birthday pump' : ROUTINE_LABEL[key];
+
+/** This week's sessions, Monday first; a session on two days is one chip ("Tue, Thu · Squash"). */
+function weekDays(week: RoutineWeek): { key: DayKey; label: string }[] {
+  const seen = new Map<RoutineKey, string[]>();
+  for (const d of WEEK_ORDER) seen.set(week[d], [...(seen.get(week[d]) ?? []), WEEKDAYS[d]]);
+  return [...seen].map(([key, on]) => ({ key, label: `${on.join(', ')} · ${ROUTINE_LABEL[key]}` }));
+}
 
 const DOCS: [string, string, string][] = [
   ['0_Start_Here.pdf', 'Start Here', 'Why, letter, starting point'],
@@ -97,12 +103,17 @@ const DOCS: [string, string, string][] = [
 const pdfUrl = (file: string) => `${import.meta.env.BASE_URL}plan/${file}`;
 const fmtDay = (iso: string) => format(parseLocalDate(iso), 'd MMM');
 
-function defaultDay(today: string): DayKey {
+function defaultDay(today: string, routines: unknown): DayKey {
   if (today === PLAN_END) return 'pump';
-  const s = sessionFor(today < PLAN_START ? PLAN_START : today);
+  const s = sessionFor(today < PLAN_START ? PLAN_START : today, routines);
   if (s.key === 'saturday') return 'arms';
-  if (s.key === 'rest') return 'rest';
   return s.key;
+}
+
+const sessionName = (k: SessionKey) => (k === 'saturday' ? ROUTINE_LABEL.arms : ROUTINE_LABEL[k]);
+
+function routinesSkipped(skipped: AppSettings['skippedSessions'], date: string): boolean {
+  return skipped?.[date]?.session === 'squash';
 }
 
 function PlanTraining() {
@@ -112,7 +123,17 @@ function PlanTraining() {
   const refreshSettings = useAppStore((s) => s.refreshSettings);
   const [skipOpen, setSkipOpen] = useState(false);
   const today = toLocalISODate();
-  const [day, setDay] = useState<DayKey>(() => defaultDay(today));
+  const [day, setDay] = useState<DayKey>(() => defaultDay(today, settings?.routines));
+  // The chosen day's chip is often off-screen (Friday is fourth); bring it into view without moving the page.
+  const daysRef = useRef<HTMLElement>(null);
+  const loaded = settings != null;
+  useEffect(() => {
+    const nav = daysRef.current;
+    const chip = nav?.querySelector<HTMLElement>('button.active');
+    if (nav && chip) nav.scrollLeft = chip.offsetLeft - nav.offsetLeft - (nav.clientWidth - chip.clientWidth) / 2;
+  }, [day, loaded]);
+  const [editing, setEditing] = useState(false);
+  const [more, setMore] = useState(false);
   const [checkin, setCheckin] = useState<string | null>(null);
   const [history, setHistory] = useState<WorkoutEntry[]>([]);
   const [rest, setRest] = useState<RestState>(null);
@@ -125,17 +146,19 @@ function PlanTraining() {
   const [todayStrain, setTodayStrain] = useState<number | null>(null);
   const ref = today < PLAN_START ? PLAN_START : today;
   const phase = planPhase(ref);
-  const session = sessionFor(today);
+  const routines = settings?.routines;
+  const session = sessionFor(today, routines);
+  const week = weekOn(today, routines) ?? DEFAULT_WEEK;
   const mission = missionFor(ref);
-  const todayKey = defaultDay(today);
+  const todayKey = defaultDay(today, routines);
   const checkpoints = useMemo(() => (settings ? sundayCheckpoints(settings) : []), [settings]);
-  const days = useMemo(
-    () =>
-      today >= '2027-01-11' && today <= PLAN_END
-        ? [...BASE_DAYS, { key: 'pump' as DayKey, label: 'Birthday pump', session: 'Birthday pump' }]
-        : BASE_DAYS,
-    [today],
-  );
+  const days = useMemo(() => {
+    const list = weekDays(week);
+    if (today >= '2027-01-11' && today <= PLAN_END) list.push({ key: 'pump', label: 'Birthday pump' });
+    return list;
+  }, [week, today]);
+  const others = OTHER_DAYS.filter((d) => !days.some((x) => x.key === d.key));
+  const showOthers = more || others.some((d) => d.key === day);
   const forceBasic = useMemo(() => {
     const sleepH = lastNightSleepH ?? 8;
     return shouldForceBasic(todayRecovery ?? 70, todayStrain ?? 0, sleepH);
@@ -176,10 +199,25 @@ function PlanTraining() {
     };
   }, [historyFrom, today]);
 
-  const exercises = useMemo(
-    () => (plan.days as Record<string, PlanExercise[]>)[day] ?? [],
-    [day],
-  );
+  const isLower = LEG_SESSIONS.includes(day as RoutineKey);
+  /** Leg day the day after squash: judged from yesterday's log when it is today's session. */
+  const legCheck = useMemo(() => {
+    if (!isLower) return null;
+    const yday = format(addDays(parseLocalDate(today), -1), 'yyyy-MM-dd');
+    if (day === todayKey) {
+      return squashBefore(
+        history.filter((w) => w.date === yday),
+        sessionFor(yday, routines).key === 'squash',
+        routinesSkipped(settings?.skippedSessions, yday),
+      );
+    }
+    const on = week.indexOf(day as RoutineKey);
+    return squashBefore([], on >= 0 && week[(on + 6) % 7] === 'squash', false);
+  }, [isLower, day, todayKey, today, history, routines, week, settings?.skippedSessions]);
+  const exercises = useMemo(() => {
+    const list = SESSIONS[day] ?? [];
+    return legCheck?.light ? lightenLegs(list) : list;
+  }, [day, legCheck]);
   const displayName = useCallback(
     (ex: PlanExercise) =>
       resolveDisplayName(ex, { day, swaps, useBlockB: effectivePhase.blockB }),
@@ -189,7 +227,7 @@ function PlanTraining() {
     () => lastLogsByName(history, exercises.map(displayName), today),
     [history, exercises, displayName, today],
   );
-  const sessionLabel = days.find((d) => d.key === day)?.session ?? 'Session';
+  const sessionLabel = SESSION_NAME(day);
   const todaySession = history.find(
     (w) => w.date === today && w.notes === `${PLAN_NOTE_PREFIX}${sessionLabel}`,
   );
@@ -209,8 +247,8 @@ function PlanTraining() {
 
   if (!settings) return null;
   const macros = macrosFor(settings, today);
-  const isLower = day === 'legs' || day === 'lower';
-  const cardio = (plan.cardio as Record<string, { title: string; how: string[] }>)[day];
+  const cardio = SESSION_CARDIO[day];
+  const pdf = (plan.pdf as Record<string, string>)[day];
 
   const saveSet = async (name: string, weightKg: number | undefined, reps: number | undefined) => {
     const ex: WorkoutExercise = { name, weightKg, reps, sets: 1, notes: 'top set' };
@@ -264,7 +302,7 @@ function PlanTraining() {
 
   const loggedCount = todaySession?.exercises?.length ?? 0;
 
-  const skipChoices = skipOptions(today);
+  const skipChoices = skipOptions(today, routines);
   const skipToday = settings.skippedSessions?.[today];
   const carry = carryOver(today, settings.skippedSessions);
   const saveSkip = async (choice: SkipChoice | null) => {
@@ -275,6 +313,18 @@ function PlanTraining() {
     await refreshSettings();
     setSkipOpen(false);
     setToast(choice == null ? 'Skip undone' : 'Plan adjusted — see you tomorrow');
+  };
+
+  const saveWeek = async (next: RoutineWeek) => {
+    const before = settings.routines;
+    const apply = async (value: typeof before) => {
+      await repo.updateSettings({ routines: value });
+      await refreshSettings();
+      setDay(defaultDay(today, value));
+    };
+    await apply(withWeek(before, today, next));
+    setEditing(false);
+    setToast('Week saved', () => apply(before));
   };
 
   const startRest = (ex: PlanExercise, label: string) => {
@@ -299,21 +349,25 @@ function PlanTraining() {
           </p>
         </div>
         <div className="train-banner">
-          <strong>Mode: {effectivePhase.mode}.</strong> <ModeText phase={effectivePhase} />
-          <br />
+          {session.kind !== 'squash' && session.kind !== 'rest' && (
+            <>
+              <strong>Mode: {effectivePhase.mode}.</strong> <ModeText phase={effectivePhase} />
+              <br />
+            </>
+          )}
           <strong>Week {mission.week} mission:</strong> {mission.text}
         </div>
         {carry && (
           <div className="train-banner" role="status">
             <strong>Carried over from yesterday:</strong>{' '}
             {carry.choice === 'tomorrow'
-              ? `do ${carry.session} today instead of the scheduled session.`
+              ? `do ${sessionName(carry.session)} today instead of the scheduled session.`
               : `start with ${carry.lifts.join(' and ')} (top set only), then today's session.`}
             {carry.choice === 'tomorrow' && carry.session !== day && (
               <>
                 {' '}
-                <button type="button" className="btn btn-ghost" onClick={() => setDay(carry.session as DayKey)}>
-                  Open {carry.session}
+                <button type="button" className="btn btn-ghost" onClick={() => setDay(carry.session === 'saturday' ? 'arms' : carry.session)}>
+                  Open {sessionName(carry.session)}
                 </button>
               </>
             )}
@@ -371,7 +425,15 @@ function PlanTraining() {
         )}
       </header>
 
-      <nav className="train-days" aria-label="Training day">
+      <div className="week-head">
+        <h2>This week</h2>
+        {!editing && (
+          <button type="button" className="btn btn-ghost" onClick={() => setEditing(true)}>
+            Edit week
+          </button>
+        )}
+      </div>
+      <nav className="train-days" aria-label="Training day" ref={daysRef}>
         {days.map((d) => (
           <button
             key={d.key}
@@ -383,13 +445,36 @@ function PlanTraining() {
             {d.label}
           </button>
         ))}
+        {showOthers &&
+          others.map((d) => (
+            <button key={d.key} type="button" className={day === d.key ? 'active' : ''} aria-pressed={day === d.key} onClick={() => setDay(d.key)}>
+              {d.label}
+            </button>
+          ))}
+        {!showOthers && (
+          <button type="button" className="more" onClick={() => setMore(true)}>
+            More sessions
+          </button>
+        )}
       </nav>
+
+      {editing && (
+        <RoutineEditor week={week} onSave={saveWeek} onCancel={() => setEditing(false)} />
+      )}
+
+      {day === 'squash' && (
+        <SquashPanel
+          onChange={async () => {
+            await Promise.all([loadHistory(), refreshDay()]);
+          }}
+        />
+      )}
 
       <MuscleRecoveryGrid workouts={history} />
 
       {day === 'rest' && (
         <section className="panel stack">
-          <h2 style={{ fontSize: 'var(--text-lg)' }}>Rest + Sunday check-in</h2>
+          <h2 style={{ fontSize: 'var(--text-lg)' }}>Rest day</h2>
           <ul className="train-list">
             <li><span>Easy walk</span><span>30-40 min</span></li>
             <li><span>Weigh-in average + waist</span><span>Sunday</span></li>
@@ -440,17 +525,26 @@ function PlanTraining() {
 
       {exercises.length > 0 && (
         <>
+          {legCheck?.light && (
+            <div className="train-banner" role="status">
+              <strong>After squash.</strong>{' '}
+              {legCheck.reason === 'logged' ? "Yesterday's match was a hard one" : 'Squash is planned the day before'}, so the first
+              three leg lifts have one set less. Start about 10% lighter and add weight only if it moves well.
+            </div>
+          )}
+          {legCheck?.reason === 'easy' && (
+            <div className="train-banner" role="status">
+              <strong>Full session.</strong> Yesterday's squash was light enough to leave your legs alone.
+            </div>
+          )}
           <section className="panel stack">
             <div className="section-head">
               <h2 style={{ fontSize: 'var(--text-lg)' }}>Warm-up · 8-10 min</h2>
-              <a
-                className="btn btn-ghost"
-                href={pdfUrl((plan.pdf as Record<string, string>)[day])}
-                target="_blank"
-                rel="noopener"
-              >
-                PDF
-              </a>
+              {pdf && (
+                <a className="btn btn-ghost" href={pdfUrl(pdf)} target="_blank" rel="noopener">
+                  PDF
+                </a>
+              )}
             </div>
             <WarmupList rows={[...plan.warmupBase, ...(isLower ? plan.warmupLower : plan.warmupUpper)]} />
             {!isLower && (
@@ -600,6 +694,9 @@ function PlanTraining() {
 
       <section className="panel stack">
         <h2 style={{ fontSize: 'var(--text-lg)' }}>Plan library</h2>
+        <p className="muted" style={{ margin: 0 }}>
+          Written for the first six weeks, when the week was Push, Pull, Legs, Upper, Lower.
+        </p>
         <div className="pdf-links">
           {DOCS.map(([f, t, d]) => (
             <a key={f} href={pdfUrl(f)} target="_blank" rel="noopener">
@@ -616,24 +713,26 @@ function PlanTraining() {
   );
 }
 
-type TrainTab = 'plan' | 'build' | 'library';
+type TrainTab = 'plan' | 'quick' | 'build' | 'library' | 'strength';
 const TAB_KEY = 'p85-train-tab';
 const TABS: { id: TrainTab; label: string }[] = [
-  { id: 'plan', label: 'My plan' },
+  { id: 'plan', label: 'Plan' },
+  { id: 'quick', label: 'Quick' },
   { id: 'build', label: 'Build' },
   { id: 'library', label: 'Library' },
+  { id: 'strength', label: 'Strength' },
 ];
 
 function readTab(): TrainTab {
   try {
     const t = localStorage.getItem(TAB_KEY);
-    return t === 'build' || t === 'library' ? t : 'plan';
+    return TABS.find((x) => x.id === t)?.id ?? 'plan';
   } catch {
     return 'plan';
   }
 }
 
-/** Train: the 10-week plan, the muscle builder and the exercise library. */
+/** Train: the weekly plan, quick sessions, the muscle builder, the exercise library and strength progress. */
 export function TrainingPage() {
   const settings = useAppStore((s) => s.settings);
   const setToast = useAppStore((s) => s.setToast);
@@ -697,6 +796,12 @@ export function TrainingPage() {
       </div>
       <div role="tabpanel" id={`train-panel-${tab}`} aria-labelledby={`train-tab-${tab}`}>
         {tab === 'plan' && <PlanTraining />}
+        {tab === 'quick' && <QuickWorkouts />}
+        {tab === 'strength' && (
+          <Suspense fallback={<p className="muted">Loading your lifts…</p>}>
+            <StrengthPanel />
+          </Suspense>
+        )}
         {tab === 'build' && <WorkoutBuilder api={builder} onOpenLibrary={() => setTab('library')} />}
         {tab === 'library' && <ExerciseLibrary onAdd={addToBuild} shoulderCaution={builder.shoulderCaution} />}
       </div>
@@ -718,6 +823,8 @@ function ModeText({ phase }: { phase: PlanPhase }) {
       return <>Block B exercises plus the purple technique on the last set.</>;
     case 'Reveal':
       return <>Birthday week: lighter, no crash diet, no water cutting.</>;
+    case '—':
+      return <>The 10-week plan is done. Your weekly routine carries on.</>;
     default:
       return <>Weeks 1-2 are Basic: learn your weights and log them.</>;
   }
