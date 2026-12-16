@@ -26,6 +26,7 @@
 .player-log label{min-width:0;display:flex;flex-direction:column;gap:4px;font-size:var(--text-caption);color:var(--text-muted);text-align:left}
 .player-log input{box-sizing:border-box;width:100%;min-width:0;min-height:48px;padding:0 12px;border-radius:12px;border:1px solid var(--border);background:var(--bg-elevated);color:var(--text);font:600 var(--text-md) var(--font-system);text-align:center}
 .player-cue{margin:0;max-width:32ch;font-size:var(--text-caption);color:var(--text-muted)}
+.player-error{margin:0;max-width:32ch;font-size:var(--text-caption);color:var(--danger)}
 .player-foot{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:12px}
 .player-cta{min-height:54px;font-size:var(--text-md);border-radius:16px;width:100%}
 .player-rest{gap:18px;position:relative}

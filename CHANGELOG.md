@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.20.0 — Right day, safer data, faster start (2026-12-16)
+
+- **Fix, wrong day:** an app left open overnight kept logging to yesterday. Coming back on a new day now moves the log, and the workout shown in Train, to it (an older date picked on purpose stays; a running workout is never swapped).
+- **Fix, Today:** after browsing an older day in Log, Today showed that day's numbers and Quick Log saved there. Today now always means today.
+- **Fix, player:** a set with an impossible weight or rep count was dropped without a word. It now says so and stays on the set; a failed save does too.
+- **Fix, player:** the screen stays awake again after switching to another app and back.
+- **Resume workout:** close the player, or lose the app mid-session, and it offers the exact set you stopped at for 4 hours, or Start over.
+- **Undo:** Quick Log meals and water can be taken back from the toast for 6 seconds.
+- **Backup reminder:** Today offers a one-tap backup file every 14 days (Later = 3 days). The app also asks the browser to protect its storage from cleanup.
+- **Faster start:** the startup script is about 466 KB instead of 1,393 KB; other pages load while idle and still work offline.
+
 ## v0.19.0 — Ritual craft (logging motion) (2026-11-26)
 
 - **Philosophy:** amazing = ritual around logging, not brochure spam. Instant commit, no form parallax, reduced-motion safe, lime `#C4F36B` on charcoal, system fonts only. No HealthKit claims.

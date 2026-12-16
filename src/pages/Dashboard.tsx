@@ -6,6 +6,7 @@ import { QuickLogSheet, type QuickLogMode } from '../components/QuickLogSheet';
 import { WeeklyReviewCard } from '../components/WeeklyReviewCard';
 import { SupplementsCard } from '../components/SupplementsCard';
 import { WeeklyReportCard } from '../components/WeeklyReportCard';
+import { BackupReminder } from '../components/BackupReminder';
 import { PageReveal } from '../components/PageReveal';
 import * as repo from '../data/repository';
 import { buildDailyBriefing, type QuickActionKind } from '../lib/briefing';
@@ -92,6 +93,12 @@ export function Dashboard() {
   const progress = useWeightProgress();
   const navigate = useNavigate();
   const today = toLocalISODate();
+  // Today always means today, even after browsing an older day in Log.
+  useEffect(() => {
+    const { selectedDate, setDate } = useAppStore.getState();
+    if (selectedDate !== today) void setDate(today);
+  }, [today]);
+
   const [weightSeries, setWeightSeries] = useState<{ date: string; weightKg: number }[]>([]);
   const [yesterdaySleepHours, setYesterdaySleepHours] = useState<number | null>(null);
   const [comeback, setComeback] = useState<ComebackState | null>(null);
@@ -341,6 +348,7 @@ export function Dashboard() {
       </header>
 
       <WeeklyReportCard mode="today" />
+      <BackupReminder />
 
       <TodayTrainingPanel date={today} />
 

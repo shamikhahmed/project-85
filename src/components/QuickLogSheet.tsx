@@ -85,15 +85,15 @@ export function QuickLogSheet({ open, initialMode = 'meal', onClose }: Props) {
     return sorted.filter((m) => m.name.toLowerCase().includes(q)).slice(0, 16);
   }, [library, query, settings?.avoidChai]);
 
-  const run = async (fn: () => Promise<void>, okMsg: string) => {
+  const run = async (fn: () => Promise<void | (() => Promise<void>)>, okMsg: string) => {
     if (savingRef.current) return;
     savingRef.current = true;
     setBusy(true);
     setError(null);
     try {
-      await fn();
+      const undo = await fn();
       await refreshDay();
-      setToast(okMsg);
+      setToast(okMsg, undo || undefined);
       onClose();
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Could not save — try again';
@@ -107,7 +107,7 @@ export function QuickLogSheet({ open, initialMode = 'meal', onClose }: Props) {
 
   const logMeal = (item: FoodLibraryItem) =>
     void run(async () => {
-      await repo.addFood({
+      const row = await repo.addFood({
         date: selectedDate,
         category: item.category,
         name: item.name,
@@ -121,11 +121,12 @@ export function QuickLogSheet({ open, initialMode = 'meal', onClose }: Props) {
         libraryItemId: item.id,
         enteredLate: selectedDate !== toLocalISODate(),
       });
+      return () => repo.deleteFood(row.id);
     }, `Logged ${item.name}`);
 
   const logRecent = (entry: FoodEntry) =>
     void run(async () => {
-      await repo.addFood({
+      const row = await repo.addFood({
         date: selectedDate,
         category: entry.category,
         name: entry.name,
@@ -141,11 +142,13 @@ export function QuickLogSheet({ open, initialMode = 'meal', onClose }: Props) {
         calorieRangeMax: entry.calorieRangeMax,
         enteredLate: selectedDate !== toLocalISODate(),
       });
+      return () => repo.deleteFood(row.id);
     }, `Logged ${entry.name} again`);
 
   const addWater = (ml: number) =>
     void run(async () => {
-      await repo.addWater(selectedDate, ml);
+      const row = await repo.addWater(selectedDate, ml);
+      return () => repo.deleteWater(row.id);
     }, `+${ml} ml water`);
 
   const saveSteps = () => {

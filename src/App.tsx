@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { softPop } from './lib/motion';
 import { AppNav } from './components/AppNav';
@@ -9,19 +9,36 @@ import { InstallPwaBanner } from './components/InstallPwa';
 import { NightlyTruthCheck } from './components/NightlyTruthCheck';
 import { AppTour } from './components/AppTour';
 import { Dashboard } from './pages/Dashboard';
-import { DailyLog } from './pages/DailyLog';
-import { ProgressPage } from './pages/ProgressPage';
-import { DisciplinePage } from './pages/DisciplinePage';
-import { HistoryPage } from './pages/HistoryPage';
+import { toLocalISODate } from './lib/dates';
+import { rolledDate } from './lib/dayRollover';
 import { applyTheme } from './lib/theme';
-import { SettingsPage } from './pages/SettingsPage';
-import { BodyMapPage } from './pages/BodyMapPage';
-import { BodyIntelligencePage } from './pages/BodyIntelligencePage';
-import { MotivationPage } from './pages/MotivationPage';
-import { TimelinePage } from './pages/TimelinePage';
-import { HealthIntelligencePage } from './pages/HealthIntelligencePage';
-import { TrainingPage } from './pages/TrainingPage';
 import { useAppStore } from './store/useAppStore';
+
+// Only Today is in the startup bundle; the rest load while the app is idle (and are precached offline).
+const pages = {
+  DailyLog: () => import('./pages/DailyLog').then((m) => ({ default: m.DailyLog })),
+  ProgressPage: () => import('./pages/ProgressPage').then((m) => ({ default: m.ProgressPage })),
+  DisciplinePage: () => import('./pages/DisciplinePage').then((m) => ({ default: m.DisciplinePage })),
+  HistoryPage: () => import('./pages/HistoryPage').then((m) => ({ default: m.HistoryPage })),
+  SettingsPage: () => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+  BodyMapPage: () => import('./pages/BodyMapPage').then((m) => ({ default: m.BodyMapPage })),
+  BodyIntelligencePage: () => import('./pages/BodyIntelligencePage').then((m) => ({ default: m.BodyIntelligencePage })),
+  MotivationPage: () => import('./pages/MotivationPage').then((m) => ({ default: m.MotivationPage })),
+  TimelinePage: () => import('./pages/TimelinePage').then((m) => ({ default: m.TimelinePage })),
+  HealthIntelligencePage: () => import('./pages/HealthIntelligencePage').then((m) => ({ default: m.HealthIntelligencePage })),
+  TrainingPage: () => import('./pages/TrainingPage').then((m) => ({ default: m.TrainingPage })),
+};
+const DailyLog = lazy(pages.DailyLog);
+const ProgressPage = lazy(pages.ProgressPage);
+const DisciplinePage = lazy(pages.DisciplinePage);
+const HistoryPage = lazy(pages.HistoryPage);
+const SettingsPage = lazy(pages.SettingsPage);
+const BodyMapPage = lazy(pages.BodyMapPage);
+const BodyIntelligencePage = lazy(pages.BodyIntelligencePage);
+const MotivationPage = lazy(pages.MotivationPage);
+const TimelinePage = lazy(pages.TimelinePage);
+const HealthIntelligencePage = lazy(pages.HealthIntelligencePage);
+const TrainingPage = lazy(pages.TrainingPage);
 
 export default function App() {
   const init = useAppStore((s) => s.init);
@@ -29,6 +46,8 @@ export default function App() {
   const error = useAppStore((s) => s.error);
   const toast = useAppStore((s) => s.toast);
   const setToast = useAppStore((s) => s.setToast);
+  const toastUndo = useAppStore((s) => s.toastUndo);
+  const refreshDay = useAppStore((s) => s.refreshDay);
   const settings = useAppStore((s) => s.settings);
   const reduce = useReducedMotion();
   const toastMotion = softPop(reduce);
@@ -37,15 +56,48 @@ export default function App() {
     void init();
   }, [init]);
 
+  // Coming back on a new day: re-render every page for it and move the log to it.
+  const [day, setDay] = useState(() => toLocalISODate());
+  const lastDay = useRef(toLocalISODate());
+  useEffect(() => {
+    const check = () => {
+      // Never swap the plan under a running workout; the next return to the app catches up.
+      if (document.visibilityState !== 'visible' || document.querySelector('.player')) return;
+      const today = toLocalISODate();
+      if (today === lastDay.current) return;
+      const { selectedDate, setDate } = useAppStore.getState();
+      const moved = rolledDate(selectedDate, lastDay.current, today);
+      lastDay.current = today;
+      setDay(today);
+      if (moved) void setDate(moved);
+    };
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('focus', check);
+    window.addEventListener('pageshow', check);
+    return () => {
+      document.removeEventListener('visibilitychange', check);
+      window.removeEventListener('focus', check);
+      window.removeEventListener('pageshow', check);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    const t = window.setTimeout(() => {
+      for (const load of Object.values(pages)) void load().catch(() => undefined);
+    }, 1200);
+    return () => window.clearTimeout(t);
+  }, [ready]);
+
   useEffect(() => {
     if (settings) applyTheme(settings.theme);
   }, [settings]);
 
   useEffect(() => {
     if (!toast) return;
-    const t = window.setTimeout(() => setToast(null), 2800);
+    const t = window.setTimeout(() => setToast(null), toastUndo ? 6000 : 2800);
     return () => window.clearTimeout(t);
-  }, [toast, setToast]);
+  }, [toast, toastUndo, setToast]);
 
   if (!ready) {
     return (
@@ -88,10 +140,11 @@ export default function App() {
         <AppNav />
         <main className="main-content">
           <InstallPwaBanner />
+          <Suspense fallback={<p className="empty-state muted">Loading…</p>}>
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/log" element={<DailyLog />} />
-            <Route path="/train" element={<TrainingPage />} />
+            <Route path="/train" element={<TrainingPage key={day} />} />
             <Route path="/progress" element={<ProgressPage />} />
             <Route path="/discipline" element={<DisciplinePage />} />
             <Route path="/physique" element={<BodyMapPage />} />
@@ -103,6 +156,7 @@ export default function App() {
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </Suspense>
         </main>
         <NightlyTruthCheck />
         <AppTour />
@@ -126,6 +180,21 @@ export default function App() {
               transition={toastMotion.transition}
             >
               {toast}
+              {toastUndo && (
+                <button
+                  type="button"
+                  className="toast-undo"
+                  onClick={() => {
+                    setToast(null);
+                    void toastUndo()
+                      .then(refreshDay)
+                      .then(() => setToast('Removed'))
+                      .catch(() => setToast('Could not undo — delete it in Log'));
+                  }}
+                >
+                  Undo
+                </button>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
