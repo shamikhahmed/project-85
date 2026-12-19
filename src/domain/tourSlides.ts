@@ -15,5 +15,5 @@ export const TOUR_SLIDES: TourSlide[] = [
   { icon: '🎬', title: 'Form videos', body: 'Every exercise and warm-up has a video button. Tap a warm-up row to see the move.' },
   { icon: '📈', title: 'Strength', body: 'Every lift you log gets a chart, its best set, and a heads-up when it stops moving.' },
   { icon: '📊', title: 'Sunday report', body: 'Each Sunday: the week vs the plan line, wins, and one fix for next week.' },
-  { icon: '🔒', title: 'Local first', body: 'Data lives on this device. Export a backup from Settings any time.' },
+  { icon: '🔒', title: 'Local first', body: 'Data lives on this device. Export a backup from Settings (person icon, top right) any time.' },
 ];

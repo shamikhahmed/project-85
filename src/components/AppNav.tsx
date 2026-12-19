@@ -52,8 +52,9 @@ const LINKS: {
   },
   {
     to: '/physique',
-    label: 'Physique',
+    label: 'Body',
     short: 'Body',
+    desktopOnly: true,
     icon: (
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
         <circle cx="10" cy="5" r="2.25" stroke="currentColor" strokeWidth="1.5" />
@@ -87,7 +88,7 @@ const LINKS: {
   {
     to: '/progress',
     label: 'Progress',
-    short: 'Proof',
+    short: 'Progress',
     icon: (
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
         <path
@@ -156,6 +157,7 @@ const LINKS: {
     to: '/settings',
     label: 'Settings',
     short: 'More',
+    desktopOnly: true,
     icon: (
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
         <circle cx="10" cy="10" r="2.25" stroke="currentColor" strokeWidth="1.5" />
@@ -169,6 +171,52 @@ const LINKS: {
     ),
   },
 ];
+
+const PROGRESS_PATHS = ['/progress', '/physique', '/body', '/history', '/timeline', '/discipline', '/motivation', '/health'];
+
+/** Phone header: wordmark plus settings, which no longer has a tab. */
+export function MobileTopBar() {
+  return (
+    <header className="top-bar">
+      <NavLink to="/" className="top-bar-brand" aria-label="Project 85, Today">
+        PROJECT <span className="hero-brand-num">85</span>
+      </NavLink>
+      <NavLink
+        to="/settings"
+        className={({ isActive }) => `top-bar-btn${isActive ? ' active' : ''}`}
+        aria-label="Settings and backup"
+      >
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
+          <circle cx="10" cy="7" r="3" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M4 16.5c.9-2.7 3.2-4 6-4s5.1 1.3 6 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      </NavLink>
+    </header>
+  );
+}
+
+/** Progress and Body share one tab on phones; this switch moves between them. */
+export function ProgressSwitch() {
+  const location = useLocation();
+  const items = [
+    { to: '/progress', label: 'Proof' },
+    { to: '/physique', label: 'Body' },
+    { to: '/history', label: 'History' },
+  ];
+  return (
+    <nav className="seg-switch" aria-label="Progress sections">
+      {items.map((i) => (
+        <NavLink
+          key={i.to}
+          to={i.to}
+          className={() => `seg-item${location.pathname === i.to || (i.to === '/physique' && location.pathname === '/body') ? ' active' : ''}`}
+        >
+          {i.label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
 
 export function AppNav() {
   const location = useLocation();
@@ -206,11 +254,9 @@ export function AppNav() {
             to={l.to}
             end={l.to === '/'}
             className={({ isActive }) => {
-              // Body tab covers Physique + Body Intelligence
-              const bodyActive =
-                l.to === '/physique' &&
-                (location.pathname === '/physique' || location.pathname === '/body');
-              return `bottom-item${isActive || bodyActive ? ' active' : ''}`;
+              // Progress covers Body, measurements and history on phones
+              const progressActive = l.to === '/progress' && PROGRESS_PATHS.includes(location.pathname);
+              return `bottom-item${isActive || progressActive ? ' active' : ''}`;
             }}
             aria-label={l.label}
           >

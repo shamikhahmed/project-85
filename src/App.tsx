@@ -2,7 +2,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { softPop } from './lib/motion';
-import { AppNav } from './components/AppNav';
+import { AppNav, MobileTopBar } from './components/AppNav';
 import { CapAutoHealthSync } from './components/CapAutoHealthSync';
 import { CapDeepLinks } from './components/CapDeepLinks';
 import { InstallPwaBanner } from './components/InstallPwa';
@@ -139,6 +139,7 @@ export default function App() {
         <CapAutoHealthSync />
         <AppNav />
         <main className="main-content">
+          <MobileTopBar />
           <InstallPwaBanner />
           <Suspense fallback={<p className="empty-state muted">Loading…</p>}>
           <Routes>

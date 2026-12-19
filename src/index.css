@@ -1839,3 +1839,179 @@ button {
 .report-actions .btn {
   flex: 1;
 }
+
+/* ─────────────────────────────────────────────────────────────
+   Precision OS (v0.23) — calm, flat surfaces; numbers lead.
+   Later rules here win over the older ones above on purpose.
+   ───────────────────────────────────────────────────────────── */
+body {
+  background: var(--bg-deep);
+}
+
+/* Cards: 20 px radius, hairline border, no drop shadow, no glow */
+.panel {
+  border-radius: var(--radius-lg);
+  border-color: var(--border-subtle);
+  box-shadow: none;
+  padding: 18px;
+}
+@media (min-width: 640px) {
+  .panel {
+    padding: var(--space-5);
+  }
+}
+.panel + .panel,
+.stack > .panel + .panel {
+  margin-top: var(--space-3);
+}
+.weekly-report.earned {
+  background: var(--bg-elevated);
+  border-color: var(--border);
+}
+
+/* Screen titles sit on the page, not in a box */
+.panel.page-header {
+  background: none;
+  border: none;
+  padding: var(--space-2) 0 var(--space-1);
+}
+.page-header h1 {
+  font-size: var(--text-title);
+  font-weight: 700;
+  letter-spacing: -0.026em;
+}
+.panel h2 {
+  font-weight: 600;
+}
+
+/* Numbers line up and don't jump when they change */
+.panel strong,
+.hero-stat,
+.report-row strong,
+.metric,
+table,
+input[type='number'],
+input[inputmode='decimal'],
+input[inputmode='numeric'] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Press feedback: quick, small, never bouncy */
+.btn {
+  border-radius: 14px;
+  transition:
+    background var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn-primary {
+  min-height: 50px;
+  font-size: var(--text-md);
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover {
+    border-color: var(--border);
+  }
+}
+.toast {
+  border-color: var(--border);
+  background: var(--bg-sheet);
+}
+
+/* Sheets: 24 px top corners, 45% backdrop */
+.sheet-backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+.swap-sheet {
+  border-radius: 24px 24px 0 0;
+  background: var(--bg-sheet);
+}
+.ql-sheet {
+  border-radius: 24px;
+  background: var(--bg-sheet);
+}
+
+/* Phone header: wordmark + settings */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin: calc(var(--space-2) * -1) 0 var(--space-2);
+}
+.top-bar-brand {
+  font-weight: 800;
+  font-size: var(--text-footnote);
+  letter-spacing: 0.14em;
+  color: var(--text);
+  text-decoration: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.top-bar-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  border-radius: 50%;
+  color: var(--text-muted);
+}
+.top-bar-btn.active,
+.top-bar-btn:active {
+  color: var(--accent);
+}
+@media (min-width: 900px) {
+  .top-bar {
+    display: none;
+  }
+}
+
+/* Four tabs on phones */
+.bottom-nav {
+  grid-template-columns: repeat(4, 1fr);
+}
+.bottom-item {
+  font-size: 0.71875rem;
+}
+
+/* Segmented switch (Progress · Body · History) */
+.seg-switch {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+  padding: 3px;
+  margin-bottom: var(--space-3);
+  border-radius: 14px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+}
+.seg-item {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  border-radius: 11px;
+  font-size: var(--text-footnote);
+  font-weight: 600;
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: background var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out);
+}
+.seg-item.active {
+  background: var(--bg-sheet);
+  color: var(--text);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+[data-theme='light'] .seg-item.active {
+  box-shadow: 0 1px 3px rgba(23, 27, 23, 0.12);
+}
+@media (min-width: 900px) {
+  .seg-switch {
+    display: none;
+  }
+}
