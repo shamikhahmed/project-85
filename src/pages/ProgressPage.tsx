@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ProgressSwitch } from '../components/AppNav';
+import { ConsistencyCalendar, MilestonesCard, ProgressHeader, usePlanDays } from '../components/ProgressParts';
 import {
   LineChart,
   Line,
@@ -35,6 +36,7 @@ import { useAppStore } from '../store/useAppStore';
 
 export function ProgressPage() {
   const settings = useAppStore((s) => s.settings);
+  const planDays = usePlanDays(settings, toLocalISODate());
   const [weights, setWeights] = useState<{ date: string; weightKg: number }[]>([]);
   const [waists, setWaists] = useState<{ date: string; waistCm: number }[]>([]);
   const [steps, setSteps] = useState<{ date: string; steps: number | null }[]>([]);
@@ -163,12 +165,13 @@ export function ProgressPage() {
     <PageReveal className="stack page">
       <ProgressSwitch />
       <header className="panel page-header">
-        <h1>Progress proof</h1>
+        <h1>Progress</h1>
         <p className="muted">
-          Longer-term evidence for days when the scale is noisy. Missing dates stay missing —
-          never fabricated as zero.
+          Evidence for the days the scale is noisy. Missing dates stay missing, never zero.
         </p>
       </header>
+
+      <ProgressHeader settings={settings} weights={weights} today={toLocalISODate()} />
 
       <section className="panel stack" aria-labelledby="truth-engine-title">
         <h2 id="truth-engine-title">Weight trend truth</h2>
@@ -192,42 +195,8 @@ export function ProgressPage() {
 
       <WeeklyReviewCard />
 
-      <section className="panel stack" aria-labelledby="milestones-title">
-        <h2 id="milestones-title">Milestones & consistency</h2>
-        <div className="stack" style={{ gap: 12 }}>
-          {habits.foodDays >= 7 && (
-            <div className="proof-win">
-              <strong>Honest tracking week</strong>
-              <p className="muted" style={{ margin: '4px 0 0', fontSize: 'var(--text-sm)' }}>
-                {habits.foodDays} days with food logged in the recent window — effort that
-                compounds.
-              </p>
-            </div>
-          )}
-          {habits.workoutDays >= 3 && (
-            <div className="proof-win">
-              <strong>Training consistency</strong>
-              <p className="muted" style={{ margin: '4px 0 0', fontSize: 'var(--text-sm)' }}>
-                {habits.workoutDays} training or recovery sessions logged recently.
-              </p>
-            </div>
-          )}
-          {waists.length >= 2 && (
-            <div className="proof-win">
-              <strong>Waist trend started</strong>
-              <p className="muted" style={{ margin: '4px 0 0', fontSize: 'var(--text-sm)' }}>
-                {waists.length} waist measurements — useful when weight alone is noisy.
-              </p>
-            </div>
-          )}
-          {habits.foodDays < 7 && habits.workoutDays < 3 && waists.length < 2 && (
-            <p className="muted" style={{ margin: 0 }}>
-              Milestones appear as you collect honest logs — returning after a hard week counts
-              too.
-            </p>
-          )}
-        </div>
-      </section>
+      {planDays && <ConsistencyCalendar settings={settings} days={planDays} today={toLocalISODate()} />}
+      {planDays && <MilestonesCard settings={settings} weights={weights} days={planDays} />}
 
       <section className="panel chart-panel">
         <h2>Weight</h2>
