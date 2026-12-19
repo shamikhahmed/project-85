@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.24.0 — Today command centre, two-tap logging (2026-12-19)
+
+Redesign phase 2.
+
+- **Today, rebuilt:** your latest weight is the big number, with a 3-week sparkline, start / target / lost / to go and the 7-day average. Below it: today's session with one button (Start today's session opens the workout player directly; squash and rest days get their own), the next useful step, calories / protein / steps / water meters that say "Not logged" instead of 0, six quick-log buttons, meal ideas that fit what's left, and the last 7 days (logged, trained, missed planned sessions).
+- **Quick Log:** portions (½, 1, 1½, 2) with live calories and protein; filter by meal type; ☆ favourites stay at the top; new Sleep (times start from last night's) and Smoking (+1, or None today) modes.
+- **Meal ideas:** only from your own food library, only once food is logged today, only meals that fit the calories left; protein-dense first. They are ideas, never logged for you.
+- Body intelligence, daily review, timeline, motivation and health sources moved from Today to the bottom of Progress.
+
 ## v0.23.0 — Precision OS, phase 1 (2026-12-19)
 
 First step of the redesign: the look and the navigation. No data changes.

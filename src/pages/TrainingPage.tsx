@@ -138,7 +138,16 @@ function PlanTraining() {
   const [history, setHistory] = useState<WorkoutEntry[]>([]);
   const [rest, setRest] = useState<RestState>(null);
   const [swaps, setSwaps] = useState<ActiveSwapMap>({});
-  const [playing, setPlaying] = useState(false);
+  const [playing, setPlaying] = useState(() => {
+    const q = new URLSearchParams(window.location.hash.split('?')[1] ?? window.location.search);
+    return q.get('play') === '1' && sessionFor(toLocalISODate(), settings?.routines).kind === 'lift';
+  });
+  // Drop ?play so a reload or Back doesn't reopen the player.
+  useEffect(() => {
+    if (!/[?&]play=/.test(window.location.href)) return;
+    const url = window.location.href.replace(/[?&]play=1/, '').replace(/\?$/, '');
+    window.history.replaceState(window.history.state, '', url);
+  }, []);
   /** Brief set-complete flash — never awaited; clears itself. */
   const [justLogged, setJustLogged] = useState<string | null>(null);
   const [lastNightSleepH, setLastNightSleepH] = useState<number | null>(null);
@@ -736,7 +745,8 @@ function readTab(): TrainTab {
 export function TrainingPage() {
   const settings = useAppStore((s) => s.settings);
   const setToast = useAppStore((s) => s.setToast);
-  const [tab, setTabState] = useState<TrainTab>(readTab);
+  // ?play=1 (from Today) opens today's plan straight into the player.
+  const [tab, setTabState] = useState<TrainTab>(() => (new URLSearchParams(window.location.hash.split('?')[1] ?? window.location.search).get('play') ? 'plan' : readTab()));
   const builder = useWorkoutBuilder(settings?.shoulderCaution ?? true);
 
   const setTab = (t: TrainTab) => {
