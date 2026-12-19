@@ -63,3 +63,4 @@ describe('isNewBest', () => {
     expect(isNewBest([w('2026-11-05', 120, 5)], 'Leg press', '2026-11-05', 110, 5)).toBe(false);
   });
 });
+

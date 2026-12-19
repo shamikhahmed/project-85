@@ -70,6 +70,8 @@ export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onFi
   const [reps, setReps] = useState('');
   const [busy, setBusy] = useState(false);
   const [logError, setLogError] = useState<string | null>(null);
+  /** Last set done per exercise this session, to prefill the next set. */
+  const lastDone = useRef(new Map<string, { kg: string; reps: string }>());
   const [startBurst, setStartBurst] = useState(false);
   const [endBurst, setEndBurst] = useState(false);
   const [setFlash, setSetFlash] = useState(false);
@@ -123,9 +125,10 @@ export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onFi
   // prefill weight when the step changes
   useEffect(() => {
     if (!step) return;
+    const done = lastDone.current.get(step.name);
     const k = lastKg[step.name];
-    setKg(k != null ? String(k) : '');
-    setReps('');
+    setKg(done ? done.kg : k != null ? String(k) : '');
+    setReps(done ? done.reps : '');
     setLogError(null);
   }, [step, lastKg]);
 
@@ -212,6 +215,8 @@ export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onFi
       }
       setLogError(null);
       flashSet();
+      // Kept so going back to fix this set (Edit set) shows what was entered.
+      lastDone.current.set(step.name, { kg, reps });
       if ((k != null || r != null)) {
         setBusy(true);
         try {
@@ -365,6 +370,18 @@ export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onFi
                     +15s
                   </button>
                 )}
+                {!handoff && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={() => {
+                      setRestEnd(null);
+                      setHandoff(false);
+                    }}
+                  >
+                    Edit set
+                  </button>
+                )}
                 <button type="button" className={`btn btn-primary${handoff ? ' player-go' : ''}`} onClick={advanceFromRest}>
                   {handoff ? 'Go' : 'Skip rest'}
                 </button>
@@ -402,29 +419,14 @@ export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onFi
               {holdSeconds(step.reps) != null && <HoldTimer key={idx} seconds={holdSeconds(step.reps)!} />}
               {step.logs && (
                 <div className="player-log">
-                  <label>
-                    kg
-                    <input
-                      inputMode="decimal"
-                      type="number"
-                      step="0.5"
-                      min="0"
-                      value={kg}
-                      onChange={(e) => setKg(e.target.value)}
-                    />
-                  </label>
-                  <label>
-                    reps
-                    <input
-                      inputMode="numeric"
-                      type="number"
-                      step="1"
-                      min="0"
-                      value={reps}
-                      placeholder={step.reps.split(/[-,\s]/)[0]}
-                      onChange={(e) => setReps(e.target.value)}
-                    />
-                  </label>
+                  <Stepper label="kg" value={kg} onChange={setKg} step={2.5} decimal />
+                  <Stepper
+                    label="reps"
+                    value={reps}
+                    onChange={setReps}
+                    step={1}
+                    placeholder={step.reps.split(/[-,\s]/)[0]}
+                  />
                 </div>
               )}
               {logError && (
@@ -451,6 +453,53 @@ export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onFi
           </button>
         </footer>
       )}
+    </div>
+  );
+}
+
+/** Number field with large − and + buttons, for one-handed use between sets. */
+function Stepper({
+  label,
+  value,
+  onChange,
+  step,
+  decimal,
+  placeholder,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  step: number;
+  decimal?: boolean;
+  placeholder?: string;
+}) {
+  const bump = (d: number) => {
+    const base = value.trim() === '' ? Number(placeholder ?? 0) || 0 : Number(value);
+    if (!Number.isFinite(base)) return;
+    const n = Math.max(0, Math.round((base + d) * 100) / 100);
+    onChange(String(n));
+  };
+  return (
+    <div className="stepper">
+      <span className="stepper-label">{label}</span>
+      <div className="stepper-row">
+        <button type="button" className="stepper-btn" aria-label={`${label} minus ${step}`} onClick={() => bump(-step)}>
+          −
+        </button>
+        <input
+          aria-label={label}
+          inputMode={decimal ? 'decimal' : 'numeric'}
+          type="number"
+          step={decimal ? '0.5' : '1'}
+          min="0"
+          value={value}
+          placeholder={placeholder}
+          onChange={(e) => onChange(e.target.value)}
+        />
+        <button type="button" className="stepper-btn" aria-label={`${label} plus ${step}`} onClick={() => bump(step)}>
+          +
+        </button>
+      </div>
     </div>
   );
 }
