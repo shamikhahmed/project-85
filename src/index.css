@@ -2335,7 +2335,7 @@ input[inputmode='numeric'] {
   color: var(--accent-ink);
 }
 .strip-cell.logged {
-  background: color-mix(in srgb, var(--accent) 28%, var(--bg-surface-2));
+  background: color-mix(in srgb, var(--accent) 40%, var(--bg-surface-2));
   border-color: transparent;
 }
 .strip-cell.trained {
@@ -2426,4 +2426,218 @@ input[inputmode='numeric'] {
 .ready-opts .ql-chip {
   min-width: 0;
   padding: 0 4px;
+}
+
+/* Progress header, calendar, milestones */
+.p-head {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 12px;
+  margin: 0;
+}
+@media (min-width: 560px) {
+  .p-head {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.p-head dt {
+  font-size: var(--text-caption);
+  color: var(--text-dim);
+}
+.p-head dd {
+  margin: 2px 0 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.p-head span {
+  font-size: var(--text-caption);
+  color: var(--text-muted);
+}
+.cal {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+}
+.cal-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.cal-dow {
+  text-align: center;
+  font-size: var(--text-caption);
+  color: var(--text-dim);
+  font-weight: 600;
+}
+.cal-cell {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  max-height: 40px;
+  border-radius: 8px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--accent-ink);
+}
+.cal-cell.out {
+  visibility: hidden;
+}
+.cal-cell.future {
+  background: transparent;
+  border-color: var(--border-subtle);
+  opacity: 0.5;
+}
+.cal-cell.logged {
+  background: color-mix(in srgb, var(--accent) 28%, var(--bg-surface-2));
+  border-color: transparent;
+}
+.cal-cell.trained {
+  background: var(--accent);
+}
+.cal-cell.missed {
+  border: 1.5px dashed var(--text-dim);
+}
+.cal-cell.missed:not(.logged) {
+  background: transparent;
+}
+.cal-cell.today {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+.ms-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.ms-list li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 0;
+  border-top: 1px solid var(--separator);
+}
+.ms-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px dashed var(--border);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.ms-list li.done .ms-mark {
+  border: none;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.ms-body {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+.ms-title {
+  font-weight: 600;
+}
+.ms-meta {
+  font-size: var(--text-caption);
+}
+
+/* Progress photos */
+.ph-compare {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.ph-stage {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--bg-sunken);
+}
+.ph-stage img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ph-before {
+  clip-path: inset(0 calc(100% - var(--split)) 0 0);
+}
+.ph-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--split);
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3);
+}
+.ph-tag {
+  position: absolute;
+  bottom: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+.ph-tag.left {
+  left: 10px;
+}
+.ph-tag.right {
+  right: 10px;
+}
+.ph-range input {
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--accent);
+}
+.ph-strip {
+  list-style: none;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 12px 0 0;
+  padding: 0 0 4px;
+}
+.ph-strip li {
+  position: relative;
+  flex: none;
+  width: 72px;
+  display: grid;
+  gap: 4px;
+  font-size: var(--text-caption);
+  color: var(--text-muted);
+  text-align: center;
+}
+.ph-strip img {
+  width: 72px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.ph-del {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: start end;
+  padding: 4px;
+  background: none;
+  border: 0;
+  color: #fff;
+  font-size: 1.1rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
 }

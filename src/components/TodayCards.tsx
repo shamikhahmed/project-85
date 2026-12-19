@@ -12,6 +12,7 @@ import { mealIdeas } from '../domain/quickLog';
 import type { AppSettings, DayAggregate, FoodLibraryItem, ISODate } from '../domain/types';
 import { addLocalCalendarDays, eachISODate, parseLocalDate } from '../lib/dates';
 import type { QuickLogMode } from './QuickLogSheet';
+import { loggedAnything } from '../lib/logged';
 
 type Mode = Exclude<QuickLogMode, null>;
 
@@ -238,20 +239,6 @@ export function MealIdeasCard({
 }
 
 /* ── Consistency strip ─────────────────────────────────────── */
-
-/** A day counts as logged when anything at all was recorded for it. */
-export function loggedAnything(a: DayAggregate | undefined): boolean {
-  if (!a) return false;
-  return (
-    a.primaryWeightKg != null ||
-    a.foodEntryCount > 0 ||
-    a.steps != null ||
-    a.waterMl > 0 ||
-    a.workoutTypes.length > 0 ||
-    a.sleepHours != null ||
-    a.cigarettesLogged
-  );
-}
 
 export function ConsistencyStrip({ today, routines, refreshKey }: { today: ISODate; routines: AppSettings['routines']; refreshKey: unknown }) {
   const [days, setDays] = useState<DayAggregate[] | null>(null);

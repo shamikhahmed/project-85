@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ProgressSwitch } from '../components/AppNav';
+import { ProgressPhotos } from '../components/ProgressPhotos';
 import { Link } from 'react-router-dom';
 import {
   Bar,
@@ -1076,6 +1077,7 @@ export function BodyMapPage() {
           </section>
         </div>
       )}
+      <ProgressPhotos />
     </div>
   );
 }

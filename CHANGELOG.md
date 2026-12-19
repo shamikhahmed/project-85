@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.26.0 — Progress: where you stand, calendar, milestones, photos (2026-12-19)
+
+Redesign phase 4.
+
+- **Progress header:** start, latest weigh-in, target (with kg lost so far) and deadline with days left, side by side.
+- **Consistency calendar:** every day of the plan, Monday-first. Filled = something logged, lime ✓ = trained, dashed = a planned session with nothing logged. Gaps never erase anything.
+- **Milestones:** every 2 kg below the start down to the target (on the 7-day average, so one light morning can't unlock one), session counts (1, 10, 25, 50, 75) and logging streaks (3, 7, 14, 30 days). Each shows the date it was reached; the next one shows how far along you are.
+- **Progress photos (Body tab):** front, side and back. Saved on this device only, resized to 1080 px; never uploaded, included in backup files. Before/after slider with any two dates.
+- Readiness (v0.25), meal ideas and the shareable weekly report (v0.22–0.24) complete this phase.
+
 ## v0.25.0 — Readiness, recovery days, faster sets (2026-12-19)
 
 Redesign phase 3.
