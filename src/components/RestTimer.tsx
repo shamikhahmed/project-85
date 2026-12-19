@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { formatClock, secondsLeft } from '../domain/restTimer';
 import { restTimerMotion } from '../lib/motion';
@@ -72,7 +72,7 @@ export function RestTimer({
   return (
     <AnimatePresence>
       {rest && (
-        <motion.div
+        <m.div
           key={rest.endsAt}
           className={`rest-timer${done ? ' done' : ''}${closing ? ' closing' : ''}`}
           role="timer"
@@ -105,7 +105,7 @@ export function RestTimer({
               {done ? 'Next' : 'Skip'}
             </button>
           </div>
-        </motion.div>
+        </m.div>
       )}
     </AnimatePresence>
   );

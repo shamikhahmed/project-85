@@ -1,5 +1,5 @@
 import { format } from 'date-fns';
-import { motion, useReducedMotion } from 'framer-motion';
+import { m, useReducedMotion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import * as repo from '../data/repository';
 import { addLocalCalendarDays, parseLocalDate, toLocalISODate } from '../lib/dates';
@@ -71,7 +71,7 @@ export function WeeklyReportCard({ mode }: Props) {
   };
 
   return (
-    <motion.section
+    <m.section
       className="panel stack weekly-report earned"
       aria-labelledby={`report-${mode}`}
       initial={reduce ? false : { opacity: 0, y: 12 }}
@@ -95,17 +95,17 @@ export function WeeklyReportCard({ mode }: Props) {
           7-day average <strong>{report.avgWeightKg} kg</strong> vs plan line {report.lineKg} kg.
         </p>
       )}
-      <motion.div className="report-rows" variants={list} initial="hidden" animate="show">
+      <m.div className="report-rows" variants={list} initial="hidden" animate="show">
         {report.rows.map((r) => (
-          <motion.div key={r.id} className="report-row" variants={item}>
+          <m.div key={r.id} className="report-row" variants={item}>
             <span className="label">{r.label}</span>
             <strong>{r.value}</strong>
             <span className={`report-trend ${r.trend ?? ''}`}>
               {r.previous != null ? `${r.trend === 'better' ? '▲' : r.trend === 'worse' ? '▼' : '='} ${r.previous}` : ''}
             </span>
-          </motion.div>
+          </m.div>
         ))}
-      </motion.div>
+      </m.div>
       {report.highlights.length > 0 && (
         <ul className="briefing-list">
           {report.highlights.map((h) => (
@@ -137,6 +137,6 @@ export function WeeklyReportCard({ mode }: Props) {
       <p className="dim" style={{ margin: 0, fontSize: 'var(--text-caption)' }}>
         Arrows compare with the week before. Built from logged days only.
       </p>
-    </motion.section>
+    </m.section>
   );
 }

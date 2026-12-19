@@ -36,6 +36,12 @@ export default defineConfig({
         scope: base,
         lang: 'en',
         categories: ['health', 'fitness', 'lifestyle'],
+        shortcuts: [
+          { name: 'Say it', short_name: 'Say it', description: 'Speak or type what to log', url: `${base}#/?log=voice` },
+          { name: 'Log water', short_name: 'Water', url: `${base}#/?log=water` },
+          { name: 'Log weight', short_name: 'Weight', url: `${base}#/?log=weight` },
+          { name: 'Start workout', short_name: 'Workout', url: `${base}#/train?play=1` },
+        ],
         icons: [
           {
             src: 'pwa-192x192.png',

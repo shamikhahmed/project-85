@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import { WATER_QUICK_ADDS } from '../domain/defaults';
 import type { FoodEntry, FoodLibraryItem, MealCategory } from '../domain/types';
 import { CATEGORY_LABEL, hoursBetween, orderLibrary, PORTION_LABEL, PORTIONS, scaleMeal, type Portion } from '../domain/quickLog';
@@ -7,8 +7,10 @@ import * as repo from '../data/repository';
 import { overnightWakeDate, previousISODate, toLocalISODate } from '../lib/dates';
 import { useAppStore } from '../store/useAppStore';
 import { weighInReaction } from '../domain/plan';
+import { describeAction as describeVoice, type VoiceAction } from '../domain/voiceLog';
+import { VoiceLogPanel } from './VoiceLogPanel';
 
-export type QuickLogMode = 'meal' | 'water' | 'steps' | 'weight' | 'sleep' | 'smoke' | null;
+export type QuickLogMode = 'voice' | 'meal' | 'water' | 'steps' | 'weight' | 'sleep' | 'smoke' | null;
 
 interface Props {
   open: boolean;
@@ -177,6 +179,41 @@ export function QuickLogSheet({ open, initialMode = 'meal', onClose }: Props) {
       return () => repo.deleteWater(row.id);
     }, `+${ml} ml water`);
 
+  const saveVoice = (actions: VoiceAction[]) =>
+    void run(async () => {
+      const late = selectedDate !== toLocalISODate();
+      const undo: (() => Promise<void>)[] = [];
+      let undoable = true;
+      for (const a of actions) {
+        if (a.kind === 'water') {
+          const row = await repo.addWater(selectedDate, a.ml);
+          undo.push(() => repo.deleteWater(row.id));
+        } else if (a.kind === 'cigarettes') {
+          const row = await repo.addCigarette({ date: selectedDate, count: a.count, substance: 'tobacco', timestamp: new Date().toISOString() });
+          undo.push(() => repo.deleteCigarette(row.id));
+        } else if (a.kind === 'meal') {
+          const row = await repo.addFood({
+            date: selectedDate,
+            category: a.item.category,
+            name: a.item.name,
+            ...scaleMeal(a.item, a.portion as Portion),
+            confidence: a.item.confidence,
+            libraryItemId: a.item.id,
+            enteredLate: late,
+          });
+          undo.push(() => repo.deleteFood(row.id));
+        } else if (a.kind === 'weight') {
+          await repo.upsertPrimaryWeight({ date: selectedDate, weightKg: a.kg, isEstimate: false, enteredLate: late, source: 'manual' });
+          undoable = false;
+        } else if (a.kind === 'steps') {
+          await repo.setStepsForDate(selectedDate, a.steps);
+          undoable = false;
+        }
+      }
+      // Weight and steps replace the day's value, so undo is offered only when every item was an addition.
+      if (undoable) return async () => { for (const u of undo) await u(); };
+    }, actions.length === 1 ? `Saved: ${describeVoice(actions[0])}` : `Saved ${actions.length} items`);
+
   const sleepHours = hoursBetween(bed, wake);
   const saveSleep = () => {
     if (sleepHours == null || sleepHours < 1 || sleepHours > 16) {
@@ -249,7 +286,7 @@ export function QuickLogSheet({ open, initialMode = 'meal', onClose }: Props) {
   return (
     <AnimatePresence>
       {open && (
-        <motion.div
+        <m.div
           className="ql-backdrop"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -261,7 +298,7 @@ export function QuickLogSheet({ open, initialMode = 'meal', onClose }: Props) {
             if (e.target === e.currentTarget && !busy) onClose();
           }}
         >
-          <motion.div
+          <m.div
             className="ql-sheet panel"
             initial={{ y: 48, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
@@ -284,6 +321,7 @@ export function QuickLogSheet({ open, initialMode = 'meal', onClose }: Props) {
             <div className="ql-modes" role="tablist" aria-label="Quick log type">
               {(
                 [
+                  ['voice', 'Say it'],
                   ['meal', 'Meal'],
                   ['water', 'Water'],
                   ['steps', 'Steps'],
@@ -313,6 +351,8 @@ export function QuickLogSheet({ open, initialMode = 'meal', onClose }: Props) {
                 {error}
               </p>
             )}
+
+            {mode === 'voice' && <VoiceLogPanel library={library} busy={busy} onConfirm={saveVoice} />}
 
             {mode === 'meal' && (
               <div className="stack" style={{ gap: 10 }}>
@@ -535,8 +575,8 @@ export function QuickLogSheet({ open, initialMode = 'meal', onClose }: Props) {
                 </button>
               </div>
             )}
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       )}
     </AnimatePresence>
   );
