@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { QuickLogSheet, type QuickLogMode } from '../components/QuickLogSheet';
 import { WeeklyReviewCard } from '../components/WeeklyReviewCard';
 import { ActivityMeters, ConsistencyStrip, MealIdeasCard, QuickActions, TodayMission, WeightHero } from '../components/TodayCards';
+import { ReadinessCard } from '../components/ReadinessCard';
 import { SupplementsCard } from '../components/SupplementsCard';
 import { WeeklyReportCard } from '../components/WeeklyReportCard';
 import { BackupReminder } from '../components/BackupReminder';
@@ -233,6 +234,8 @@ export function Dashboard() {
       <WeightHero settings={settings} series={weightSeries} today={today} onLog={() => openQuick('weight')} />
 
       <TodayMission date={today} routines={settings.routines} trained={agg.workoutTypes.length > 0} />
+
+      <ReadinessCard date={today} />
 
       <section className="panel next-card" aria-labelledby="command-title">
         <p className="w-kicker">Next · {briefing.dayKindLabel}</p>

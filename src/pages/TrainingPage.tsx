@@ -8,6 +8,7 @@ import { ExerciseGif } from '../components/ExerciseGif';
 import { SwapPanel } from '../components/SwapPanel';
 import { WarmupList } from '../components/WarmupList';
 import { WorkoutPlayer } from '../components/WorkoutPlayer';
+import { ReadinessCard } from '../components/ReadinessCard';
 import { PageReveal } from '../components/PageReveal';
 import { demoUrl } from '../domain/exerciseMedia';
 import type { PlayerExercise } from '../domain/workoutPlayer';
@@ -116,7 +117,7 @@ function routinesSkipped(skipped: AppSettings['skippedSessions'], date: string):
   return skipped?.[date]?.session === 'squash';
 }
 
-function PlanTraining() {
+function PlanTraining({ onQuick }: { onQuick?: () => void }) {
   const settings = useAppStore((s) => s.settings);
   const setToast = useAppStore((s) => s.setToast);
   const refreshDay = useAppStore((s) => s.refreshDay);
@@ -482,18 +483,31 @@ function PlanTraining() {
       <MuscleRecoveryGrid workouts={history} />
 
       {day === 'rest' && (
-        <section className="panel stack">
-          <h2 style={{ fontSize: 'var(--text-lg)' }}>Rest day</h2>
-          <ul className="train-list">
-            <li><span>Easy walk</span><span>30-40 min</span></li>
-            <li><span>Weigh-in average + waist</span><span>Sunday</span></li>
-            <li><span>Photos</span><span>Every 2nd Sunday</span></li>
-            <li><span>Meal prep</span><span>Protein for 3 days</span></li>
-          </ul>
-          <a className="btn" href={pdfUrl(plan.pdf.rest)} target="_blank" rel="noopener">
-            Open Sunday PDF
-          </a>
-        </section>
+        <>
+          {defaultDay(today, settings.routines) === 'rest' && <ReadinessCard date={today} />}
+          <section className="panel stack" aria-labelledby="rest-title">
+            <h2 id="rest-title" className="t-section">
+              Recovery day
+            </h2>
+            <p className="muted" style={{ margin: 0 }}>
+              Muscle is built between sessions. Keep moving gently, eat your protein, sleep.
+            </p>
+            <ul className="train-list">
+              <li><span>Easy walk</span><span>30–40 min</span></li>
+              <li><span>Protein</span><span>{macros.proteinG} g, same as training days</span></li>
+              <li><span>Sunday</span><span>Weigh-in average + waist</span></li>
+              <li><span>Every 2nd Sunday</span><span>Progress photos</span></li>
+            </ul>
+            {onQuick && (
+              <button type="button" className="btn btn-primary" onClick={onQuick}>
+                Mobility, 10 min
+              </button>
+            )}
+            <a className="btn" href={pdfUrl(plan.pdf.rest)} target="_blank" rel="noopener">
+              Open Sunday PDF
+            </a>
+          </section>
+        </>
       )}
 
       {day === 'core' && (
@@ -805,7 +819,7 @@ export function TrainingPage() {
         ))}
       </div>
       <div role="tabpanel" id={`train-panel-${tab}`} aria-labelledby={`train-tab-${tab}`}>
-        {tab === 'plan' && <PlanTraining />}
+        {tab === 'plan' && <PlanTraining onQuick={() => setTab('quick')} />}
         {tab === 'quick' && <QuickWorkouts />}
         {tab === 'strength' && (
           <Suspense fallback={<p className="muted">Loading your lifts…</p>}>
@@ -931,6 +945,11 @@ function ExerciseCard({
             {ex.muscle}
             {ex.pair ? ` · ${ex.pair}` : ''}
           </span>
+          {last?.weightKg != null && !todayLog && (
+            <span className="ex-last">
+              Last {last.weightKg} kg{last.reps != null ? ` × ${last.reps}` : ''}
+            </span>
+          )}
           {swap && (
             <span className="ex-swap-badge">
               Swapped: {planName} → {swap.name} ({reasonLabel(swap.reason).toLowerCase()})

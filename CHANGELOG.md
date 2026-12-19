@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.25.0 — Readiness, recovery days, faster sets (2026-12-19)
+
+Redesign phase 3.
+
+- **Readiness (Today, and Train on rest days):** two taps each morning (muscles: fresh → very sore; energy: drained → great). With last night's sleep and yesterday's training load (effort × minutes) it gives an estimate from 0 to 100 and one line of advice: train as planned, stop 1–2 reps short, or go about 10% lighter. Missing answers lower the confidence shown, never the score; with fewer than two inputs it shows nothing. It is an estimate, not a medical measurement (method: self-reported wellness, Saw et al. 2016; session RPE, Foster 2001; sleep, Fullagar et al. 2015).
+- **Rest day on Train:** a recovery card with the walk, the protein target, Sunday tasks, and a 10-minute mobility session one tap away.
+- **Workout player:** large − / + buttons for kg (2.5) and reps; Edit set during the rest goes back to the set you just logged, with what you entered.
+- **Exercise cards:** your last top set shows on the closed card.
+
 ## v0.24.0 — Today command centre, two-tap logging (2026-12-19)
 
 Redesign phase 2.

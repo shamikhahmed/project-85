@@ -314,3 +314,4 @@ textarea.checkin{width:100%;min-height:220px;font:var(--text-caption)/1.5 var(--
 .ex .ex-body{animation:body-in var(--motion-base) var(--ease-out)}
 @keyframes body-in{from{opacity:0;transform:translateY(-4px)}}
 @media (prefers-reduced-motion:reduce){.ex .ex-body{animation:none}.train-days button:active,.seg-control button:active{transform:none}}
+.ex-last{display:block;margin-top:3px;font-size:var(--text-footnote);color:var(--text-muted);font-variant-numeric:tabular-nums}

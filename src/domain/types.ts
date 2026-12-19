@@ -471,6 +471,10 @@ export interface DailyNotes {
   loggedEverythingHonestly?: boolean | null;
   dailyReviewCompleted?: boolean;
   nightlyTruthCompleted?: boolean;
+  /** Morning check-in: 1 fresh … 4 very sore */
+  soreness?: 1 | 2 | 3 | 4;
+  /** Morning check-in: 1 drained … 4 great */
+  energyLevel?: 1 | 2 | 3 | 4;
   createdAt: string;
   updatedAt: string;
 }
