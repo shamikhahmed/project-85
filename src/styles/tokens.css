@@ -12,7 +12,7 @@
 
   --text: #f5f7fa;
   --text-muted: #a2aab7;
-  --text-dim: #747e8d;
+  --text-dim: #808a9a;
 
   /* Energetic lime — use sparingly for progress & primary actions */
   --accent: #c4f36b;
@@ -115,7 +115,7 @@
   --separator: rgba(60, 60, 67, 0.22);
   --text: #12151a;
   --text-muted: #5c6570;
-  --text-dim: #8a93a0;
+  --text-dim: #636b78;
   --accent: #6aa80a;
   --accent-soft: rgba(106, 168, 10, 0.14);
   --accent-strong: #7bc012;

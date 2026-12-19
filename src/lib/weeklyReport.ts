@@ -4,7 +4,9 @@
  */
 import { format, getDay } from 'date-fns';
 import { planWeek, sessionFor, targetWeightOn, withPlanTargets } from '../domain/plan';
-import type { AppSettings, DayAggregate, ISODate } from '../domain/types';
+import { matchResult } from '../domain/squash';
+import { strengthProgress, type LiftProgress } from '../domain/strength';
+import type { AppSettings, DayAggregate, ISODate, WorkoutEntry } from '../domain/types';
 import { addLocalCalendarDays, eachISODate, parseLocalDate } from './dates';
 import { buildWeeklyReview } from './weeklyReview';
 
@@ -48,6 +50,8 @@ export interface WeeklyReport extends ReportWeek {
   sessionsPlanned: number;
   rows: ReportRow[];
   wins: string[];
+  /** Squash results and new lift bests from this week, if any were logged. */
+  highlights: string[];
   fix: string;
   shareText: string;
 }
@@ -61,7 +65,38 @@ function trend(now: number | null, prev: number | null, higherIsBetter: boolean,
   return now > prev === higherIsBetter ? 'better' : 'worse';
 }
 
-export function buildWeeklyReport(days: DayAggregate[], settings: AppSettings, week: ReportWeek): WeeklyReport {
+/** What the week produced on court and under the bar. Needs workouts from the plan start for lift bests. */
+export function weekHighlights(workouts: WorkoutEntry[], week: ReportWeek): string[] {
+  const { weekStart, weekEnd } = week;
+  const out: string[] = [];
+  const matches = workouts.filter((w) => w.squash && w.date >= weekStart && w.date <= weekEnd);
+  if (matches.length) {
+    const results = matches.map((w) => matchResult(w.squash!));
+    const won = results.filter((r) => r === 'won').length;
+    const lost = results.filter((r) => r === 'lost').length;
+    const mins = matches.reduce((s, w) => s + (w.durationMin ?? 0), 0);
+    const score = won + lost > 0 ? `, won ${won} of ${won + lost}` : '';
+    out.push(`Squash: ${matches.length} ${matches.length === 1 ? 'match' : 'matches'}${score}${mins ? `, ${mins} min on court` : ''}.`);
+  }
+  const bests = strengthProgress(workouts, weekEnd).filter(
+    (l) => l.points.length > 1 && l.best.date >= weekStart && l.best.date <= weekEnd && l.sinceBest === 0,
+  );
+  if (bests.length) {
+    const what = (l: LiftProgress) =>
+      l.metric === 'reps' ? `${l.best.value} reps` : l.metric === 'e1rm' ? `est. max ${l.best.value} kg` : `${l.best.value} kg`;
+    const named = bests.slice(0, 2).map((l) => `${l.name}, ${what(l)}`);
+    const more = bests.length > 2 ? ` (+${bests.length - 2} more)` : '';
+    out.push(`New ${bests.length === 1 ? 'best' : 'bests'}: ${named.join('; ')}${more}.`);
+  }
+  return out;
+}
+
+export function buildWeeklyReport(
+  days: DayAggregate[],
+  settings: AppSettings,
+  week: ReportWeek,
+  workouts: WorkoutEntry[] = [],
+): WeeklyReport {
   const { weekStart, weekEnd } = week;
   const prevStart = addLocalCalendarDays(weekStart, -7);
   const prevEnd = addLocalCalendarDays(weekStart, -1);
@@ -152,12 +187,15 @@ export function buildWeeklyReport(days: DayAggregate[], settings: AppSettings, w
     fix = `Average is ${diff} kg above the line with habits on track. Tighten evening snacks; don't cut protein.`;
   else fix = 'Repeat this week. Same habits, same honesty.';
 
+  const highlights = weekHighlights(workouts, week);
+
   const pw = planWeek(weekEnd);
   const title = pw > 0 ? `Project 85 · week ${pw} report` : 'Project 85 · weekly report';
   const shareText = [
     `${title} (${format(parseLocalDate(weekStart), 'd MMM')} → ${format(parseLocalDate(weekEnd), 'd MMM')})`,
     avgWeightKg != null ? `Avg weight ${avgWeightKg} kg (line ${lineKg} kg)` : 'No weigh-ins this week',
     ...rows.filter((r) => r.id !== 'weight').map((r) => `${r.label}: ${r.value}`),
+    ...highlights,
     ...wins.slice(0, 2).map((x) => `✓ ${x}`),
     `Next week: ${fix}`,
   ].join('\n');
@@ -173,6 +211,7 @@ export function buildWeeklyReport(days: DayAggregate[], settings: AppSettings, w
     sessionsPlanned,
     rows,
     wins: wins.slice(0, 2),
+    highlights,
     fix,
     shareText,
   };

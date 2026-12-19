@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.22.0 — Easier to read and tap (2026-12-19)
+
+- **Weekly report:** now lists the week's squash matches (results and minutes on court) and any lift that set a new best.
+- **Readability:** grey helper text was just under the 4.5:1 contrast minimum in dark mode and about 2.8:1 in light mode; both now pass.
+- **Bottom bar:** solid instead of see-through, so page text no longer shows under the tab labels.
+- **Tap targets:** Today's shortcut links and the tour's Skip button are now 44 px tall.
+
 ## v0.21.0 — Squash week (2026-12-17)
 
 - **New weekly routine:** Mon chest + biceps, Tue squash, Wed back + triceps, Thu squash, Fri legs, weekend off. It applies from Monday 14 Dec; earlier days and reports keep the old split, and it carries on after the plan ends. Side delts are added on Monday, rear delts on Wednesday, and a short chest and back top-up on Friday, so every upper-body group is trained twice a week.

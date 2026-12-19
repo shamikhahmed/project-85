@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultSettings } from '../domain/defaults';
-import type { AppSettings, DayAggregate } from '../domain/types';
+import type { AppSettings, DayAggregate, WorkoutEntry } from '../domain/types';
 import { eachISODate } from './dates';
-import { buildWeeklyReport, reportDue, reportWeek } from './weeklyReport';
+import { buildWeeklyReport, reportDue, reportWeek, weekHighlights } from './weeklyReport';
 
 const day = (date: string, over: Partial<DayAggregate> = {}): DayAggregate => ({
   date,
@@ -102,5 +102,39 @@ describe('buildWeeklyReport', () => {
     );
     const r = buildWeeklyReport(now, settings(), week);
     expect(r.fix).toMatch(/1 of 5 sessions/);
+  });
+});
+
+describe('weekHighlights', () => {
+  const week = { weekStart: '2026-12-14', weekEnd: '2026-12-20' };
+  const lift = (date: string, weightKg: number, reps = 8): WorkoutEntry => ({
+    id: date, date, type: 'strength', exercises: [{ name: 'Hack squat', weightKg, reps }], createdAt: '', updatedAt: '',
+  });
+  const match = (date: string, games: [number, number][], durationMin = 50): WorkoutEntry => ({
+    id: 'sq' + date, date, type: 'squash', durationMin, createdAt: '', updatedAt: '',
+    squash: { kind: 'match', games: games.map(([me, them]) => ({ me, them })) },
+  });
+
+  it('is empty for a week with nothing logged', () => {
+    expect(weekHighlights([], week)).toEqual([]);
+  });
+
+  it('sums squash matches, results and minutes inside the week only', () => {
+    const h = weekHighlights(
+      [match('2026-12-15', [[11, 6], [11, 8], [11, 9]]), match('2026-12-17', [[5, 11], [7, 11], [9, 11]], 45), match('2026-12-10', [[11, 2]])],
+      week,
+    );
+    expect(h).toEqual(['Squash: 2 matches, won 1 of 2, 95 min on court.']);
+  });
+
+  it('names a lift only when its best landed this week', () => {
+    const h = weekHighlights([lift('2026-11-17', 80), lift('2026-12-08', 85), lift('2026-12-19', 90)], week);
+    expect(h).toHaveLength(1);
+    expect(h[0]).toMatch(/^New best: Hack squat, est\. max /);
+    expect(weekHighlights([lift('2026-12-08', 90), lift('2026-12-19', 80)], week)).toEqual([]);
+  });
+
+  it('ignores a lift logged for the first time', () => {
+    expect(weekHighlights([lift('2026-12-19', 90)], week)).toEqual([]);
   });
 });

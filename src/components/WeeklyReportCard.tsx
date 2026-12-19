@@ -40,8 +40,11 @@ export function WeeklyReportCard({ mode }: Props) {
     let cancelled = false;
     void (async () => {
       const week = reportWeek(today);
-      const days = await repo.loadAggregatesInRange(addLocalCalendarDays(week.weekStart, -7), week.weekEnd);
-      if (!cancelled) setReport(buildWeeklyReport(days, settings, week));
+      const [days, workouts] = await Promise.all([
+        repo.loadAggregatesInRange(addLocalCalendarDays(week.weekStart, -7), week.weekEnd),
+        repo.getWorkoutsInRange(settings.startDate, week.weekEnd),
+      ]);
+      if (!cancelled) setReport(buildWeeklyReport(days, settings, week, workouts));
     })();
     return () => {
       cancelled = true;
@@ -103,6 +106,13 @@ export function WeeklyReportCard({ mode }: Props) {
           </motion.div>
         ))}
       </motion.div>
+      {report.highlights.length > 0 && (
+        <ul className="briefing-list">
+          {report.highlights.map((h) => (
+            <li key={h}>{h}</li>
+          ))}
+        </ul>
+      )}
       {report.wins.length > 0 && (
         <ul className="briefing-list">
           {report.wins.map((w) => (
