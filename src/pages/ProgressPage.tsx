@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ProgressSwitch } from '../components/AppNav';
 import {
   LineChart,
   Line,
@@ -159,6 +160,7 @@ export function ProgressPage() {
 
   return (
     <PageReveal className="stack page">
+      <ProgressSwitch />
       <header className="panel page-header">
         <h1>Progress proof</h1>
         <p className="muted">

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ProgressSwitch } from '../components/AppNav';
 import { Link } from 'react-router-dom';
 import {
   Bar,
@@ -383,6 +384,7 @@ export function BodyMapPage() {
 
   return (
     <div className="stack page physique">
+      <ProgressSwitch />
       <header className="panel page-header">
         <p className="briefing-kicker">My Physique</p>
         <h1>Measurements</h1>

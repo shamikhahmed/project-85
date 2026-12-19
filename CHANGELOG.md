@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.23.0 — Precision OS, phase 1 (2026-12-19)
+
+First step of the redesign: the look and the navigation. No data changes.
+
+- **Four tabs on phones:** Today, Log, Train, Progress. Body measurements and History moved under Progress (Proof · Body · History switch at the top). Settings and backup sit behind the person icon in the new top bar.
+- **New colours:** softer charcoal surfaces and warmer greys in dark mode; a new light theme with a deeper green accent. All text passes 4.5:1.
+- **Calmer cards:** 20 px corners, hairline borders, no shadows or glows. Screen titles sit on the page at 31 px instead of inside a box.
+- **Numbers line up:** weights, calories and table values use fixed-width digits.
+- **Press feedback:** buttons shrink slightly on press (80 ms); main buttons are 50 px tall; sheets have 24 px corners and a 45% backdrop.
+
 ## v0.22.0 — Easier to read and tap (2026-12-19)
 
 - **Weekly report:** now lists the week's squash matches (results and minutes on court) and any lift that set a new best.

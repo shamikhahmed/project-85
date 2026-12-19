@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ProgressSwitch } from '../components/AppNav';
 import { eachISODate, toLocalISODate } from '../lib/dates';
 import { buildDayAggregate } from '../lib/aggregates';
 import type { DayAggregate, ExerciseSwapLog } from '../domain/types';
@@ -95,6 +96,7 @@ export function HistoryPage() {
 
   return (
     <div className="stack page">
+      <ProgressSwitch />
       <header className="panel page-header">
         <h1>History</h1>
         <p className="muted" style={{ margin: 0 }}>
