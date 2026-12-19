@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.27.1 — Tap targets (2026-12-19)
+
+- "Set up supplements" and "Open Progress" are now full 44 px buttons instead of small links inside a sentence.
+
 ## v0.27.0 — Say it, shortcuts, faster start, offline checked (2026-12-19)
 
 Redesign phase 5.
