@@ -69,11 +69,9 @@ export function WeeklyReviewCard({ compact = false }: Props) {
                 Next: {summary.suggestions[0]}
               </p>
             )}
-            <p style={{ margin: '10px 0 0' }}>
-              <Link to="/progress" className="muted" style={{ fontWeight: 600, fontSize: 'var(--text-footnote)' }}>
-                Open progress proof →
-              </Link>
-            </p>
+            <Link to="/progress" className="link-btn" style={{ marginTop: 4 }}>
+              Open Progress →
+            </Link>
           </div>
           <div className="weekly-teaser-meta" aria-label="Week snapshot">
             <div>

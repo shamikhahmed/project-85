@@ -29,10 +29,14 @@ export function SupplementsCard({ date }: { date: string }) {
         )}
       </div>
       {stack.length === 0 ? (
-        <p className="muted" style={{ margin: 0 }}>
-          No stack yet. <Link to="/settings#supplements">Add creatine, whey or vitamins in Settings</Link> and
-          tick them off here each day.
-        </p>
+        <>
+          <p className="muted" style={{ margin: 0 }}>
+            No stack yet. Add creatine, whey or vitamins once, then tick them off here each day.
+          </p>
+          <Link to="/settings#supplements" className="link-btn">
+            Set up supplements
+          </Link>
+        </>
       ) : (
         groupByTiming(stack).map((g) => (
           <div key={g.timing} className="supp-group">
