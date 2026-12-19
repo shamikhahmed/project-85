@@ -274,6 +274,10 @@ export async function getFoodsByDate(date: string): Promise<FoodEntry[]> {
   return db.foods.where('date').equals(date).toArray();
 }
 
+export async function setFoodFavourite(id: string, favourite: boolean): Promise<void> {
+  await db.foodLibrary.update(id, { favourite, updatedAt: new Date().toISOString() });
+}
+
 export async function getFoodLibrary(): Promise<FoodLibraryItem[]> {
   return db.foodLibrary.orderBy('useCount').reverse().toArray();
 }

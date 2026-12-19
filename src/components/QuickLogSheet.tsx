@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { WATER_QUICK_ADDS } from '../domain/defaults';
-import type { FoodEntry, FoodLibraryItem } from '../domain/types';
+import type { FoodEntry, FoodLibraryItem, MealCategory } from '../domain/types';
+import { CATEGORY_LABEL, hoursBetween, orderLibrary, PORTION_LABEL, PORTIONS, scaleMeal, type Portion } from '../domain/quickLog';
 import * as repo from '../data/repository';
-import { previousISODate, toLocalISODate } from '../lib/dates';
+import { overnightWakeDate, previousISODate, toLocalISODate } from '../lib/dates';
 import { useAppStore } from '../store/useAppStore';
 import { weighInReaction } from '../domain/plan';
 
-export type QuickLogMode = 'meal' | 'water' | 'steps' | 'weight' | null;
+export type QuickLogMode = 'meal' | 'water' | 'steps' | 'weight' | 'sleep' | 'smoke' | null;
 
 interface Props {
   open: boolean;
@@ -35,6 +36,10 @@ export function QuickLogSheet({ open, initialMode = 'meal', onClose }: Props) {
   const [alsoWriteHealth, setAlsoWriteHealth] = useState(false);
   const [query, setQuery] = useState('');
   const [recentFoods, setRecentFoods] = useState<FoodEntry[]>([]);
+  const [portion, setPortion] = useState<Portion>(1);
+  const [category, setCategory] = useState<MealCategory | 'all'>('all');
+  const [bed, setBed] = useState('23:30');
+  const [wake, setWake] = useState('07:00');
   const savingRef = useRef(false);
 
   useEffect(() => {
@@ -45,7 +50,22 @@ export function QuickLogSheet({ open, initialMode = 'meal', onClose }: Props) {
     setSteps(agg?.steps != null ? String(agg.steps) : '');
     setWeight(agg?.primaryWeightKg != null ? String(agg.primaryWeightKg) : '');
     setAlsoWriteHealth(false);
+    setPortion(1);
+    setCategory('all');
   }, [open, initialMode, agg?.steps, agg?.primaryWeightKg]);
+
+  // Sleep: last night belongs to yesterday's date. Start from the times used last time.
+  const sleepNight = previousISODate(selectedDate);
+  useEffect(() => {
+    if (!open || mode !== 'sleep') return;
+    void (async () => {
+      const last = (await repo.getSleepByDate(sleepNight)) ?? (await repo.getSleepByDate(previousISODate(sleepNight)));
+      if (last) {
+        setBed(last.bedtime.slice(11, 16));
+        setWake(last.wakeTime.slice(11, 16));
+      }
+    })();
+  }, [open, mode, sleepNight]);
 
   useEffect(() => {
     if (!open || mode !== 'meal') return;
@@ -77,13 +97,18 @@ export function QuickLogSheet({ open, initialMode = 'meal', onClose }: Props) {
 
   const meals = useMemo(() => {
     const q = query.trim().toLowerCase();
-    let sorted = [...library].sort((a, b) => b.useCount - a.useCount || a.name.localeCompare(b.name));
+    let sorted = orderLibrary(library);
+    if (category !== 'all') sorted = sorted.filter((m) => m.category === category);
     if (settings?.avoidChai) {
       sorted = sorted.filter((m) => !/\bchai\b/i.test(m.name));
     }
     if (!q) return sorted.slice(0, 16);
     return sorted.filter((m) => m.name.toLowerCase().includes(q)).slice(0, 16);
-  }, [library, query, settings?.avoidChai]);
+  }, [library, query, settings?.avoidChai, category]);
+  const categories = useMemo(
+    () => [...new Set(library.map((m) => m.category))].filter((c) => c in CATEGORY_LABEL),
+    [library],
+  );
 
   const run = async (fn: () => Promise<void | (() => Promise<void>)>, okMsg: string) => {
     if (savingRef.current) return;
@@ -105,24 +130,25 @@ export function QuickLogSheet({ open, initialMode = 'meal', onClose }: Props) {
     }
   };
 
+  const toggleFavourite = async (item: FoodLibraryItem) => {
+    await repo.setFoodFavourite(item.id, !item.favourite);
+    await refreshDay();
+  };
+
   const logMeal = (item: FoodLibraryItem) =>
     void run(async () => {
+      const scaled = scaleMeal(item, portion);
       const row = await repo.addFood({
         date: selectedDate,
         category: item.category,
         name: item.name,
-        portion: item.defaultPortion,
-        calories: item.calories,
-        proteinG: item.proteinG,
-        carbsG: item.carbsG,
-        fatG: item.fatG,
-        fibreG: item.fibreG,
+        ...scaled,
         confidence: item.confidence,
         libraryItemId: item.id,
         enteredLate: selectedDate !== toLocalISODate(),
       });
       return () => repo.deleteFood(row.id);
-    }, `Logged ${item.name}`);
+    }, `Logged ${portion === 1 ? '' : `${PORTION_LABEL[portion]} × `}${item.name}`);
 
   const logRecent = (entry: FoodEntry) =>
     void run(async () => {
@@ -150,6 +176,37 @@ export function QuickLogSheet({ open, initialMode = 'meal', onClose }: Props) {
       const row = await repo.addWater(selectedDate, ml);
       return () => repo.deleteWater(row.id);
     }, `+${ml} ml water`);
+
+  const sleepHours = hoursBetween(bed, wake);
+  const saveSleep = () => {
+    if (sleepHours == null || sleepHours < 1 || sleepHours > 16) {
+      setError('Check the times: sleep should be between 1 and 16 hours');
+      return;
+    }
+    void run(async () => {
+      await repo.upsertSleep({
+        date: sleepNight,
+        bedtime: `${sleepNight}T${bed}:00`,
+        wakeTime: `${overnightWakeDate(sleepNight, bed, wake)}T${wake}:00`,
+      });
+    }, `Sleep saved · ${sleepHours} h`);
+  };
+
+  const addSmoke = () =>
+    void run(async () => {
+      const row = await repo.addCigarette({
+        date: selectedDate,
+        count: 1,
+        substance: 'tobacco',
+        timestamp: new Date().toISOString(),
+      });
+      return () => repo.deleteCigarette(row.id);
+    }, 'Cigarette logged');
+
+  const noSmoke = () =>
+    void run(async () => {
+      await repo.logZeroCigarettes(selectedDate);
+    }, 'Smoke-free so far today');
 
   const saveSteps = () => {
     const n = Math.round(Number(steps));
@@ -231,6 +288,8 @@ export function QuickLogSheet({ open, initialMode = 'meal', onClose }: Props) {
                   ['water', 'Water'],
                   ['steps', 'Steps'],
                   ['weight', 'Weight'],
+                  ['sleep', 'Sleep'],
+                  ['smoke', 'Smoking'],
                 ] as const
               ).map(([id, label]) => (
                 <button
@@ -267,9 +326,37 @@ export function QuickLogSheet({ open, initialMode = 'meal', onClose }: Props) {
                     autoComplete="off"
                   />
                 </label>
+                <div className="ql-chips" role="group" aria-label="Portion">
+                  <span className="label" style={{ margin: 0 }}>Portion</span>
+                  {PORTIONS.map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      className={`ql-chip${portion === p ? ' active' : ''}`}
+                      aria-pressed={portion === p}
+                      onClick={() => setPortion(p)}
+                    >
+                      {PORTION_LABEL[p]}×
+                    </button>
+                  ))}
+                </div>
+                {categories.length > 1 && !query.trim() && (
+                  <div className="ql-chips scroll" role="group" aria-label="Meal type">
+                    {(['all', ...categories] as const).map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        className={`ql-chip${category === c ? ' active' : ''}`}
+                        aria-pressed={category === c}
+                        onClick={() => setCategory(c)}
+                      >
+                        {c === 'all' ? 'All' : CATEGORY_LABEL[c]}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <p className="dim" style={{ margin: 0, fontSize: 'var(--text-footnote)' }}>
-                  One tap logs as-is — estimates stay labelled. Editing today’s entry never changes
-                  the template.
+                  One tap logs it. ☆ keeps a meal at the top. Estimates stay labelled.
                 </p>
                 {!query.trim() && recentFoods.length > 0 && (
                   <>
@@ -295,9 +382,9 @@ export function QuickLogSheet({ open, initialMode = 'meal', onClose }: Props) {
                     </div>
                   </>
                 )}
-                {!query.trim() && meals.some((m) => m.useCount > 0) && (
+                {!query.trim() && meals.some((m) => m.favourite || m.useCount > 0) && (
                   <p className="briefing-kicker" style={{ marginTop: 4 }}>
-                    Your frequent meals
+                    Favourites and frequent
                   </p>
                 )}
                 <div className="ql-meal-list">
@@ -306,21 +393,34 @@ export function QuickLogSheet({ open, initialMode = 'meal', onClose }: Props) {
                       No matching meals — add templates in Settings → Food library.
                     </p>
                   )}
-                  {meals.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className="ql-meal"
-                      disabled={busy}
-                      onClick={() => logMeal(item)}
-                    >
-                      <span className="ql-meal-name">{item.name}</span>
-                      <span className="dim" style={{ fontSize: 'var(--text-caption)' }}>
-                        {item.calories} kcal · P{item.proteinG} · {item.confidence}
-                        {item.useCount > 0 ? ` · used ${item.useCount}×` : ''}
-                      </span>
-                    </button>
-                  ))}
+                  {meals.map((item) => {
+                    const sc = scaleMeal(item, portion);
+                    return (
+                      <div key={item.id} className="ql-meal-row">
+                        <button
+                          type="button"
+                          className="ql-meal"
+                          disabled={busy}
+                          onClick={() => logMeal(item)}
+                        >
+                          <span className="ql-meal-name">{item.name}</span>
+                          <span className="dim" style={{ fontSize: 'var(--text-caption)' }}>
+                            {sc.calories} kcal · {sc.proteinG} g protein · {item.confidence}
+                            {sc.portion ? ` · ${sc.portion}` : ''}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className={`ql-star${item.favourite ? ' on' : ''}`}
+                          aria-label={item.favourite ? `Remove ${item.name} from favourites` : `Add ${item.name} to favourites`}
+                          aria-pressed={!!item.favourite}
+                          onClick={() => void toggleFavourite(item)}
+                        >
+                          {item.favourite ? '★' : '☆'}
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -365,6 +465,44 @@ export function QuickLogSheet({ open, initialMode = 'meal', onClose }: Props) {
                 <button type="button" className="btn btn-primary" disabled={busy} onClick={saveSteps}>
                   Save steps
                 </button>
+              </div>
+            )}
+
+            {mode === 'sleep' && (
+              <div className="stack">
+                <p className="dim" style={{ margin: 0, fontSize: '0.85rem' }}>
+                  Last night (from {sleepNight}). Times start from your last entry.
+                </p>
+                <div className="grid-2">
+                  <label>
+                    <span className="label">Bedtime</span>
+                    <input className="input" type="time" value={bed} onChange={(e) => setBed(e.target.value)} />
+                  </label>
+                  <label>
+                    <span className="label">Woke up</span>
+                    <input className="input" type="time" value={wake} onChange={(e) => setWake(e.target.value)} />
+                  </label>
+                </div>
+                <button type="button" className="btn btn-primary" disabled={busy} onClick={saveSleep}>
+                  Save {sleepHours != null ? `${sleepHours} h` : 'sleep'}
+                </button>
+              </div>
+            )}
+
+            {mode === 'smoke' && (
+              <div className="stack">
+                <p className="dim" style={{ margin: 0, fontSize: '0.85rem' }}>
+                  {agg?.cigarettesLogged ? `${agg.cigaretteCount} logged today.` : 'Nothing logged today yet.'} Honest
+                  counts help more than perfect days.
+                </p>
+                <button type="button" className="btn btn-primary" disabled={busy} onClick={addSmoke}>
+                  +1 cigarette
+                </button>
+                {!(agg?.cigaretteCount && agg.cigaretteCount > 0) && (
+                  <button type="button" className="btn" disabled={busy} onClick={noSmoke}>
+                    None today
+                  </button>
+                )}
               </div>
             )}
 

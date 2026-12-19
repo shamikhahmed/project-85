@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ProgressSwitch } from '../components/AppNav';
 import {
   LineChart,
@@ -446,6 +447,19 @@ export function ProgressPage() {
             {projection.paceNote}
           </p>
         )}
+      </section>
+
+      <section className="panel" aria-labelledby="more-insights">
+        <h2 id="more-insights" className="t-section">
+          More insights
+        </h2>
+        <ul className="link-list">
+          <li><Link to="/body">Body intelligence<span className="dim">Composition estimates from your measurements</span></Link></li>
+          <li><Link to="/discipline">Daily review<span className="dim">Scores and habits, day by day</span></Link></li>
+          <li><Link to="/timeline">Timeline<span className="dim">Your story so far</span></Link></li>
+          <li><Link to="/motivation">Motivation<span className="dim">Why you started</span></Link></li>
+          <li><Link to="/health">Health sources<span className="dim">What is connected, and what is not</span></Link></li>
+        </ul>
       </section>
     </PageReveal>
   );

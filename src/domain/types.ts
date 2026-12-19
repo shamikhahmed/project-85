@@ -382,6 +382,8 @@ export interface FoodLibraryItem {
   confidence: NutritionConfidence;
   category: MealCategory;
   useCount: number;
+  /** Starred in Quick Log; shown first */
+  favourite?: boolean;
   updatedAt: string;
 }
 
