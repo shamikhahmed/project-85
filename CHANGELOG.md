@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.27.0 — Say it, shortcuts, faster start, offline checked (2026-12-19)
+
+Redesign phase 5.
+
+- **Say it (Quick Log, and the mic button on Today):** speak or type one sentence, such as "500 ml water", "Weight is 95.8" or "8000 steps and 2 rotis". You see exactly what will be saved before anything is saved; anything not understood is listed back, never guessed. Meals must match a name in your food library. Undo removes everything that was added (weight and steps replace the day's value, so those are not undone).
+- **Home-screen shortcuts:** long-press the app icon (Android, desktop) for Say it, Water, Weight and Start workout.
+- **Faster start:** the animation engine now loads after first paint. Start-up script 159 → 130 kB gzipped.
+- **Offline checked:** with the server stopped, the installed app opened Today, Log, Train, Progress, Body and Settings from its cache.
+- **Not possible in the web app:** iPhone Home Screen widgets and Apple Health sync need the native iOS build (the Health bridge is already in the code for it).
+
 ## v0.26.0 — Progress: where you stand, calendar, milestones, photos (2026-12-19)
 
 Redesign phase 4.

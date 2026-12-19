@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import { CONSEQUENCE_CATALOG } from '../domain/defaults';
 import * as repo from '../data/repository';
 import { useAppStore } from '../store/useAppStore';
@@ -83,7 +83,7 @@ export function NightlyTruthCheck() {
   return (
     <AnimatePresence>
       {open && (
-        <motion.div
+        <m.div
           className="ntc-backdrop"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -92,7 +92,7 @@ export function NightlyTruthCheck() {
           aria-modal="true"
           aria-labelledby="ntc-title"
         >
-          <motion.div
+          <m.div
             className="ntc-panel panel"
             initial={{ y: 40, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
@@ -170,7 +170,7 @@ export function NightlyTruthCheck() {
             <button type="button" className="btn btn-primary" onClick={() => void finish()}>
               Lock in the truth
             </button>
-          </motion.div>
+          </m.div>
 
           <style>{`
             .ntc-backdrop {
@@ -189,7 +189,7 @@ export function NightlyTruthCheck() {
               display: flex; flex-direction: column; gap: 14px;
             }
           `}</style>
-        </motion.div>
+        </m.div>
       )}
     </AnimatePresence>
   );

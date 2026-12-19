@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from 'framer-motion';
+import { m, useReducedMotion } from 'framer-motion';
 import type { ReactNode } from 'react';
 import { pageReveal } from '../lib/motion';
 
@@ -11,10 +11,10 @@ export function PageReveal({
   className?: string;
 }) {
   const reduce = useReducedMotion();
-  const m = pageReveal(reduce);
+  const v = pageReveal(reduce);
   return (
-    <motion.div className={className} initial={m.initial} animate={m.animate} transition={m.transition}>
+    <m.div className={className} initial={v.initial} animate={v.animate} transition={v.transition}>
       {children}
-    </motion.div>
+    </m.div>
   );
 }

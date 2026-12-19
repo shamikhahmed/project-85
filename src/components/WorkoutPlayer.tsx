@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   SUPERSET_GAP_SEC,
@@ -318,7 +318,7 @@ export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onFi
       <div className="player-stage">
         <AnimatePresence mode="wait" initial={false}>
           {finished ? (
-            <motion.section
+            <m.section
               key="done"
               className="player-main player-done"
               initial={viewMotion.initial}
@@ -334,9 +334,9 @@ export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onFi
               <button type="button" className="btn btn-primary player-cta" onClick={onClose}>
                 Done
               </button>
-            </motion.section>
+            </m.section>
           ) : resting ? (
-            <motion.section
+            <m.section
               key={viewKey}
               className={`player-main player-rest${handoff ? ' handoff' : ''}${closing ? ' closing' : ''}${switching ? ' switching' : ''}`}
               initial={viewMotion.initial}
@@ -386,9 +386,9 @@ export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onFi
                   {handoff ? 'Go' : 'Skip rest'}
                 </button>
               </div>
-            </motion.section>
+            </m.section>
           ) : (
-            <motion.section
+            <m.section
               key={viewKey}
               className="player-main"
               initial={viewMotion.initial}
@@ -435,7 +435,7 @@ export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onFi
                 </p>
               )}
               {step.cue && <p className="player-cue">{step.cue}</p>}
-            </motion.section>
+            </m.section>
           )}
         </AnimatePresence>
       </div>

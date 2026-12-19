@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from 'framer-motion';
+import { m, useReducedMotion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { fadeUpItem, staggerChildren, weeklyStreakEarned } from '../lib/motion';
 import { CelebrationBurst } from './CelebrationBurst';
@@ -58,7 +58,7 @@ export function StreakMoment({
   const item = fadeUpItem(reduce);
 
   return (
-    <motion.section
+    <m.section
       className={`streak-moment${burst && !reduce ? ' burst' : ''}`}
       aria-label="Weekly training streak"
       variants={parent}
@@ -67,10 +67,10 @@ export function StreakMoment({
       style={{ position: 'relative', overflow: 'hidden' }}
     >
       <CelebrationBurst active={burst && !reduce} dense onDone={() => setBurst(false)} />
-      <motion.div className="streak-moment-mark" variants={item} aria-hidden>
+      <m.div className="streak-moment-mark" variants={item} aria-hidden>
         <span />
-      </motion.div>
-      <motion.div variants={item}>
+      </m.div>
+      <m.div variants={item}>
         <p className="briefing-kicker">Week locked in</p>
         <h2 style={{ fontSize: 'var(--text-lg)', margin: '4px 0 0' }}>
           {sessionsThisWeek} sessions this week
@@ -78,7 +78,7 @@ export function StreakMoment({
         <p className="muted" style={{ margin: '6px 0 0', fontSize: 'var(--text-sm)' }}>
           Earned from real logs — keep showing up; missed days pause the counter, never wipe history.
         </p>
-      </motion.div>
-    </motion.section>
+      </m.div>
+    </m.section>
   );
 }

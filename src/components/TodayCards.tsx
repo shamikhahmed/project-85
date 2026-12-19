@@ -306,9 +306,18 @@ const ACTIONS: { mode: Mode; label: string; icon: string }[] = [
 export function QuickActions({ onOpen }: { onOpen: (m: Mode) => void }) {
   return (
     <section className="panel" aria-labelledby="qa-title">
-      <h2 id="qa-title" className="t-section" style={{ marginBottom: 10 }}>
-        Log
-      </h2>
+      <div className="section-head" style={{ marginBottom: 10 }}>
+        <h2 id="qa-title" className="t-section">
+          Log
+        </h2>
+        <button type="button" className="link-btn qa-voice" onClick={() => onOpen('voice')}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
+            <rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" strokeWidth="2" />
+            <path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+          Say it
+        </button>
+      </div>
       <div className="qa-grid">
         {ACTIONS.map((a) => (
           <button key={a.mode} type="button" className="qa" onClick={() => onOpen(a.mode)}>
