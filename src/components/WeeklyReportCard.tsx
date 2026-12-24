@@ -101,7 +101,7 @@ export function WeeklyReportCard({ mode }: Props) {
             <span className="label">{r.label}</span>
             <strong>{r.value}</strong>
             <span className={`report-trend ${r.trend ?? ''}`}>
-              {r.previous != null ? `${r.trend === 'better' ? '▲' : r.trend === 'worse' ? '▼' : '='} ${r.previous}` : ''}
+              {r.previous != null ? `${r.trend === 'better' ? 'Better, was' : r.trend === 'worse' ? 'Worse, was' : 'Same as'} ${r.previous}` : ''}
             </span>
           </m.div>
         ))}
@@ -135,7 +135,7 @@ export function WeeklyReportCard({ mode }: Props) {
         )}
       </div>
       <p className="dim" style={{ margin: 0, fontSize: 'var(--text-caption)' }}>
-        Arrows compare with the week before. Built from logged days only.
+        Compared with the week before. Built from logged days only.
       </p>
     </m.section>
   );

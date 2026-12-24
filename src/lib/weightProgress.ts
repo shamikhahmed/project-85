@@ -74,8 +74,21 @@ export interface WeightProjection {
   paceNote: string;
 }
 
+const PACE_WINDOW_DAYS = 28;
+
+/** Least-squares line through (day, kg). `at` is the fitted value on the last day. */
+function fitLine(rows: { day: number; kg: number }[]): { perDay: number; at: number } {
+  const n = rows.length;
+  const mx = rows.reduce((s, r) => s + r.day, 0) / n;
+  const my = rows.reduce((s, r) => s + r.kg, 0) / n;
+  const sxx = rows.reduce((s, r) => s + (r.day - mx) ** 2, 0);
+  const perDay = sxx > 0 ? rows.reduce((s, r) => s + (r.day - mx) * (r.kg - my), 0) / sxx : 0;
+  return { perDay, at: my + perDay * (rows[n - 1].day - mx) };
+}
+
 /**
- * Linear projected weight from start→current rate.
+ * Projected weight from a line fitted to the last 28 days (all weigh-ins if those are too few).
+ * A fitted line uses every weigh-in, so one salty dinner on the first or last day cannot swing it.
  * Requires ≥3 primary weights spanning ≥7 days. Label as estimate only.
  */
 export function projectWeightAtDeadline(opts: {
@@ -108,17 +121,22 @@ export function projectWeightAtDeadline(opts: {
   if (spanDays < 7) {
     return insufficient(last.weightKg);
   }
-  const ratePerDay = (last.weightKg - first.weightKg) / spanDays;
+  const dayOf = (date: string) => differenceInCalendarDays(parseLocalDate(date), parseLocalDate(first.date));
+  const rows = sorted.map((w) => ({ day: dayOf(w.date), kg: w.weightKg }));
+  const recent = rows.filter((r) => r.day >= spanDays - PACE_WINDOW_DAYS);
+  const { perDay: ratePerDay, at: fittedKg } = fitLine(
+    recent.length >= 3 && spanDays - recent[0].day >= 7 ? recent : rows,
+  );
   const recentWeeklyRateKg = round2(ratePerDay * 7);
   const daysToDeadline = Math.max(
     0,
     differenceInCalendarDays(parseLocalDate(opts.deadline), parseLocalDate(last.date)),
   );
-  const projectedKg = round1(last.weightKg + ratePerDay * daysToDeadline);
+  const projectedKg = round1(fittedKg + ratePerDay * daysToDeadline);
 
   let estimatedArrivalDate: string | null = null;
-  if (ratePerDay < -0.01 && last.weightKg > opts.targetWeightKg) {
-    const daysNeeded = (last.weightKg - opts.targetWeightKg) / -ratePerDay;
+  if (ratePerDay < -0.01 && fittedKg > opts.targetWeightKg) {
+    const daysNeeded = (fittedKg - opts.targetWeightKg) / -ratePerDay;
     estimatedArrivalDate = addLocalCalendarDays(last.date, Math.ceil(daysNeeded));
   }
 

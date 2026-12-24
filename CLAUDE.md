@@ -32,4 +32,4 @@ claude --dangerously-skip-permissions
 npm run typecheck && npm test && npm run lint
 ```
 
-Expected ~123 tests on v0.10. Deploy: `npm run deploy:pages` then push `main`.
+Expected about 390 tests on v0.28. Deploy: `npm run deploy:pages` then push `main`.

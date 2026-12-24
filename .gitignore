@@ -38,3 +38,7 @@ ios/DerivedData
 **/xcuserdata/
 *.xcuserstate
 .DS_Store
+
+# Personal: stays on this Mac
+PERSONAL_PROFILE.md
+qa-live/

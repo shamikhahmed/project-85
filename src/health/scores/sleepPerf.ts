@@ -54,7 +54,11 @@ function minutesFromMidnight(iso: string): number {
   return d.getHours() * 60 + d.getMinutes();
 }
 
-function stdDevMinutes(values: number[]): number {
+const DAY_MIN = 24 * 60;
+
+/** Spread of clock times. Measured around the first one, so 23:50 and 00:10 are 20 minutes apart. */
+function stdDevMinutes(clock: number[]): number {
+  const values = clock.map((m) => ((m - clock[0]! + DAY_MIN * 1.5) % DAY_MIN) - DAY_MIN / 2);
   const avg = values.reduce((a, b) => a + b, 0) / values.length;
   const variance =
     values.reduce((s, x) => s + (x - avg) ** 2, 0) / (values.length - 1);

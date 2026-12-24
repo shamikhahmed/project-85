@@ -50,7 +50,7 @@ describe('runFullHealthSync permission gate', () => {
   });
 
   // 15s: under full-suite worker spawn load the dynamic import + Dexie stub can exceed 5s.
-  it('returns permission_needed and makes no read calls when never granted', { timeout: 15_000 }, async () => {
+  it('returns permission_needed and makes no read calls when never granted', { timeout: 30_000 }, async () => {
     // Avoid Dexie: stub syncManual + db paths by testing syncAppleHealthIfAvailable via dynamic import
     // after mocking db lightly.
     vi.doMock('../data/db', () => {

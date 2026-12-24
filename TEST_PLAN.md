@@ -25,6 +25,8 @@
 - [x] **v0.11** `fallbackFor` covers every trainingPlan muscle; shoulder-caution excludes dips; displayName priority; swap date reset; last-log separation by real name
 - [x] **v0.11** auto-sync throttle (15 min), overlap window, PWA unsupported; manual > Apple > Google; no Apple+Google step sum
 
+- [x] **v0.28** `calcTruth.test.ts`: body fat, BMI, BMR, waist-to-height, steps average, bedtime spread, recovery percent and forecast, each against a value worked out outside the app
+
 ## Quality gates — v0.12
 - [x] `npm run typecheck` (exit 0)
 - [x] `npm run lint` (exit 0; pre-existing warnings only; no errors)

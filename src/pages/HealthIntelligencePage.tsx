@@ -11,8 +11,8 @@ import {
   type JournalTagRow,
   type LabPanel,
 } from '../domain/types';
-import { ageFromBirthYear, buildBodyIntelligence, computeBmi } from '../lib/bodyMetrics';
-import { previousISODate, sleepDurationHours, toLocalISODate } from '../lib/dates';
+import { ageFromBirthYear, averageRecentSteps, buildBodyIntelligence, computeBmi } from '../lib/bodyMetrics';
+import { addLocalCalendarDays, previousISODate, sleepDurationHours, toLocalISODate } from '../lib/dates';
 import {
   FITNESS_AGE_CITATION,
   PHENOAGE_CITATION,
@@ -124,6 +124,7 @@ export function HealthIntelligencePage() {
   const [weights, setWeights] = useState<{ date: string; weightKg: number }[]>([]);
   const [sleepAvg, setSleepAvg] = useState<number | null>(null);
   const [stepsAvg, setStepsAvg] = useState<number | null>(null);
+  const [avgDailySteps, setAvgDailySteps] = useState<number | null>(null);
   const [syncBusy, setSyncBusy] = useState(false);
   const [syncNote, setSyncNote] = useState<string | null>(null);
   const [labPanels, setLabPanels] = useState<LabPanel[]>([]);
@@ -188,6 +189,7 @@ export function HealthIntelligencePage() {
       }
       setSleepAvg(sleepN ? Math.round((sleepSum / sleepN) * 10) / 10 : null);
       setStepsAvg(stepN ? Math.round(stepSum / stepN) : null);
+      setAvgDailySteps(averageRecentSteps(await repo.getStepsInRange(addLocalCalendarDays(today, -7), today), today));
 
       setLabPanels(await repo.listLabPanels());
       setDailyRow(await repo.getDailyScore(today));
@@ -288,12 +290,12 @@ export function HealthIntelligencePage() {
         heightCm: settings.heightCm,
         biologicalSex: settings.biologicalSex,
         ageYears: ageFromBirthYear(settings.birthYear),
-        stepsToday: agg?.steps ?? null,
+        avgDailySteps,
         stepsTarget: settings.stepsTarget,
       },
       settings.targetWeightKg,
     );
-  }, [settings, agg]);
+  }, [settings, agg, avgDailySteps]);
 
   const chronoAge = ageFromBirthYear(settings?.birthYear ?? null);
   const fitnessSex: FitnessSex =

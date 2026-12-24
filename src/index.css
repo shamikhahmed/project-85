@@ -1661,12 +1661,13 @@ button {
   min-width: 0;
 }
 
-.cal-cell {
+.hist-cell {
   min-height: 48px;
   min-width: 0;
   border-radius: 8px;
   border: 1px solid var(--border-subtle);
   background: var(--bg);
+  color: var(--text);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1675,32 +1676,37 @@ button {
   padding: 4px 2px;
 }
 
-.cal-day {
+.hist-day {
   font-size: 0.85rem;
   font-weight: 700;
 }
 
-.cal-meta {
-  font-size: 0.65rem;
-  color: var(--text-dim);
+.hist-meta {
+  font-size: 0.75rem;
+  color: var(--text-muted);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.cal-cell.good {
+.hist-cell.good {
   border-color: var(--success);
   background: rgba(61, 214, 140, 0.08);
 }
-.cal-cell.mid {
+.hist-cell.mid {
   border-color: var(--accent);
 }
-.cal-cell.miss {
+.hist-cell.miss {
   border-color: var(--warning);
   background: rgba(245, 197, 66, 0.06);
 }
-.cal-cell.empty {
-  opacity: 0.55;
+.hist-cell[aria-pressed='true'] {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+.hist-cell.empty {
+  border-style: dashed;
+  color: var(--text-dim);
 }
 
 /* Metric catalogue: cards on phone, table on wider screens */
@@ -2454,7 +2460,8 @@ input[inputmode='numeric'] {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.p-head span {
+.p-head .p-note {
+  font-weight: 400;
   font-size: var(--text-caption);
   color: var(--text-muted);
 }
@@ -2478,7 +2485,9 @@ input[inputmode='numeric'] {
   display: grid;
   place-items: center;
   aspect-ratio: 1;
-  max-height: 40px;
+  width: 100%;
+  max-width: 40px;
+  justify-self: center;
   border-radius: 8px;
   background: var(--bg-surface-2);
   border: 1px solid var(--border-subtle);
@@ -2708,4 +2717,53 @@ input[inputmode='numeric'] {
 }
 .voice-preview li .dim {
   font-weight: 400;
+}
+
+/* One tick, one line of text, easy to hit */
+.stack > .check-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  min-height: 44px;
+}
+.check-row input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.food-pick {
+  display: grid;
+  gap: 2px;
+  align-content: center;
+  padding: 10px 12px;
+  white-space: normal;
+  line-height: 1.25;
+}
+.food-pick .dim {
+  font-size: var(--text-caption);
+  font-weight: 500;
+}
+
+/* Light theme: small coloured words need more ink */
+[data-theme='light'] .badge-info,
+[data-theme='light'] .bi-hint { color: #005f8a; }
+[data-theme='light'] .bi-hint { color: var(--text-muted); }
+[data-theme='light'] .report-verdict.behind { color: var(--warning); }
+
+/* A wide window reads in two columns instead of one stretched phone column */
+@media (min-width: 1180px) {
+  .page.page-cols {
+    display: block;
+    columns: 2;
+    column-gap: var(--space-3);
+  }
+  .page-cols > * { break-inside: avoid; }
+  .page-cols > .panel,
+  .page-cols > .panel + .panel,
+  .page-cols > section { margin: 0 0 var(--space-3); }
+  .page-cols > .greeting,
+  .page-cols > .page-header { column-span: all; margin-bottom: var(--space-3); }
+  .page-cols > .btn { width: auto; }
 }

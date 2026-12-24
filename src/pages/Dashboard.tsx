@@ -206,7 +206,7 @@ export function Dashboard() {
   };
 
   return (
-    <PageReveal className="stack page">
+    <PageReveal className="stack page page-cols">
       <p className="greeting">
         <strong>{format(parseISO(today), 'EEEE d MMMM')}</strong>{' · '}
         {today < settings.startDate

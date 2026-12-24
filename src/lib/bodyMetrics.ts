@@ -6,6 +6,7 @@
 
 import type { BiologicalSex } from '../domain/types';
 import { estimateLeanMassKg, estimateNavyBodyFatPct } from './bodyComposition';
+import { addLocalCalendarDays } from './dates';
 
 export type { BiologicalSex };
 
@@ -36,8 +37,11 @@ export interface BodyMetricInputs {
   waistCm?: number | null;
   neckCm?: number | null;
   hipCm?: number | null;
-  /** Steps today if logged — used only to hint activity factor confidence */
-  stepsToday?: number | null;
+  /**
+   * Average steps over recent finished days. Not today's count: a day in progress
+   * would read as sedentary every morning.
+   */
+  avgDailySteps?: number | null;
   stepsTarget?: number;
 }
 
@@ -125,15 +129,15 @@ export function computeBmrMifflinStJeor(opts: {
   };
 }
 
-export function suggestActivityKey(stepsToday: number | null | undefined, stepsTarget = 10000): {
+export function suggestActivityKey(avgDailySteps: number | null | undefined, stepsTarget = 10000): {
   key: ActivityMultiplierKey;
   confidence: 'profile_default' | 'steps_hint';
 } {
-  if (stepsToday == null || !Number.isFinite(stepsToday)) {
+  if (avgDailySteps == null || !Number.isFinite(avgDailySteps)) {
     return { key: 'light', confidence: 'profile_default' };
   }
   const target = Number.isFinite(stepsTarget) && stepsTarget > 0 ? stepsTarget : 10000;
-  const ratio = stepsToday / target;
+  const ratio = avgDailySteps / target;
   if (ratio < 0.4) return { key: 'sedentary', confidence: 'steps_hint' };
   if (ratio < 0.8) return { key: 'light', confidence: 'steps_hint' };
   if (ratio < 1.2) return { key: 'moderate', confidence: 'steps_hint' };
@@ -159,7 +163,19 @@ export function suggestedProteinG(weightKg: number): number {
 
 export function waistToHeightRatio(waistCm: number, heightCm: number): number | null {
   if (waistCm < 40 || waistCm > 200 || heightCm < 120) return null;
-  return round1(waistCm / heightCm);
+  // Two decimals: the usual cut-off is 0.5, so one decimal would hide which side you are on.
+  return Math.round((waistCm / heightCm) * 100) / 100;
+}
+
+/** Mean steps over the 7 days before `today` that have steps logged. Null when none do. */
+export function averageRecentSteps(
+  rows: { date: string; totalSteps: number }[],
+  today: string,
+): number | null {
+  const from = addLocalCalendarDays(today, -7);
+  const byDate = new Map(rows.filter((r) => r.date >= from && r.date < today).map((r) => [r.date, r.totalSteps]));
+  if (byDate.size === 0) return null;
+  return round0([...byDate.values()].reduce((s, n) => s + n, 0) / byDate.size);
 }
 
 /** Full Body Intelligence bundle from profile + latest weight. */
@@ -191,14 +207,14 @@ export function buildBodyIntelligence(
     notes.push('Add height, age, and sex in Settings to estimate BMR and TDEE.');
   }
 
-  const act = suggestActivityKey(input.stepsToday, input.stepsTarget ?? 10000);
+  const act = suggestActivityKey(input.avgDailySteps, input.stepsTarget ?? 10000);
   const activityKey = act.key;
   const activityLabel = ACTIVITY_MULTIPLIERS[activityKey].label;
   const activityConfidence = act.confidence;
   if (activityConfidence === 'profile_default') {
     notes.push('TDEE uses a default activity factor until steps are logged (optional).');
   } else {
-    notes.push('Activity factor hinted from today’s logged steps — not a device calorie burn.');
+    notes.push('Activity factor comes from your average steps over the last 7 finished days, not a device calorie burn.');
   }
 
   const tdeeKcal = bmrKcal != null ? computeTdee(bmrKcal, activityKey) : null;

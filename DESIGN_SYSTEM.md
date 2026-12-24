@@ -26,7 +26,10 @@ Tabular numerals via `font-variant-numeric: tabular-nums`. Rem scale respects te
 `panel`, `panel-hero`, `MetricChip`, `ProgressRing`, Quick Log sheet, bottom nav, toast, badges.
 
 ## Themes
-Dark default. Light + system in Settings.
+Dark default. Light + system in Settings. In light, lime becomes `#486818` so small words stay readable.
+
+## Wide windows
+From 1180 px, `.page-cols` puts Today and Progress in two columns. Never stretch one phone column across a computer.
 
 ## Motion
 Short ease-out transitions; Framer for sheets + ritual beats (session start/end, set-complete flash, rest hero, rest→next handoff, weekly earned reveal, page enter on Today/Train/Progress). Helpers in `src/lib/motion.ts`. Logging is never gated on animation. `prefers-reduced-motion` → durations collapse to 0.

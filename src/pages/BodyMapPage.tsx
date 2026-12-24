@@ -423,7 +423,7 @@ export function BodyMapPage() {
             key={id}
             type="button"
             className={tab === id ? 'active' : ''}
-            aria-selected={tab === id}
+            aria-pressed={tab === id}
             onClick={() => setTab(id)}
           >
             {label}

@@ -4,8 +4,10 @@ import * as repo from '../data/repository';
 import type { BodyMeasurement } from '../domain/types';
 import {
   ageFromBirthYear,
+  averageRecentSteps,
   buildBodyIntelligence,
 } from '../lib/bodyMetrics';
+import { addLocalCalendarDays, toLocalISODate } from '../lib/dates';
 import { assessWeightTrend } from '../lib/weightTrend';
 import { useAppStore, useWeightProgress } from '../store/useAppStore';
 
@@ -37,11 +39,14 @@ export function BodyIntelligencePage() {
   const agg = useAppStore((s) => s.todayAgg);
   const progress = useWeightProgress();
   const [measurements, setMeasurements] = useState<BodyMeasurement[]>([]);
+  const [avgDailySteps, setAvgDailySteps] = useState<number | null>(null);
   const [weights, setWeights] = useState<{ date: string; weightKg: number }[]>([]);
 
   useEffect(() => {
     void (async () => {
       setMeasurements(await repo.getAllBodyMeasurements());
+      const today = toLocalISODate(new Date());
+      setAvgDailySteps(averageRecentSteps(await repo.getStepsInRange(addLocalCalendarDays(today, -7), today), today));
       const all = await repo.getAllWeights();
       setWeights(
         all.filter((w) => w.isPrimaryMorning).map((w) => ({ date: w.date, weightKg: w.weightKg })),
@@ -58,8 +63,13 @@ export function BodyIntelligencePage() {
       return rows.at(-1)?.valueCm ?? null;
     };
     const heightCm = settings.heightCm ?? latestOf('height');
+    // The Navy formula was fitted at the navel for men and the narrowest point for women.
     const waistCm =
-      latestOf('waist_natural') ?? latestOf('waist_navel') ?? agg?.waistCm ?? null;
+      (settings.biologicalSex === 'male'
+        ? latestOf('waist_navel') ?? latestOf('waist_natural')
+        : latestOf('waist_natural') ?? latestOf('waist_navel')) ??
+      agg?.waistCm ??
+      null;
     const neckCm = latestOf('neck');
     const hipCm = latestOf('hips');
     const latest = useAppStore.getState().latestWeightKg;
@@ -73,12 +83,12 @@ export function BodyIntelligencePage() {
         waistCm,
         neckCm,
         hipCm,
-        stepsToday: agg?.steps ?? null,
+        avgDailySteps,
         stepsTarget: settings.stepsTarget,
       },
       settings.targetWeightKg,
     );
-  }, [settings, measurements, agg]);
+  }, [settings, measurements, agg, avgDailySteps]);
 
   const trend = useMemo(() => assessWeightTrend(weights), [weights]);
 
@@ -127,15 +137,15 @@ export function BodyIntelligencePage() {
           estimate
         />
         <MetricBlock
-          label="Estimated TDEE"
+          label="Daily burn"
           value={bi.tdeeKcal != null ? `${bi.tdeeKcal} kcal` : '—'}
-          hint={`${bi.activityLabel} · ${bi.activityConfidence === 'steps_hint' ? 'steps-hinted' : 'default factor'}`}
+          hint={`${bi.activityLabel} · ${bi.activityConfidence === 'steps_hint' ? 'from your 7-day steps' : 'default, no steps logged yet'}`}
           estimate
         />
         <MetricBlock
-          label="Suggested calorie floor"
+          label="Suggested daily calories"
           value={bi.suggestedCalorieFloor != null ? `${bi.suggestedCalorieFloor} kcal` : '—'}
-          hint="Soft floor ~1.2× BMR — not a crash diet"
+          hint="About 500 under your estimated burn, never below 1.2× BMR"
           estimate
         />
         <MetricBlock
@@ -147,25 +157,25 @@ export function BodyIntelligencePage() {
         <MetricBlock
           label="Waist-to-height"
           value={bi.waistToHeight != null ? String(bi.waistToHeight) : '—'}
-          hint="From latest natural/navel waist ÷ height"
+          hint="Waist ÷ height. Under 0.5 is the usual goal"
         />
         <MetricBlock
-          label="Body-fat estimate"
+          label="Body fat"
           value={bi.bodyFatPctEstimate != null ? `${bi.bodyFatPctEstimate}%` : '—'}
           hint={bi.bodyFatFormula ?? 'Needs sex + neck + waist (+ hips for female)'}
           estimate
         />
         <MetricBlock
-          label="Lean mass estimate"
+          label="Lean mass"
           value={bi.leanMassKgEstimate != null ? `${bi.leanMassKgEstimate} kg` : '—'}
-          hint="Only when a body-fat estimate exists"
+          hint="Weight without the estimated fat"
           estimate
         />
         <MetricBlock
           label="7-day weight trend"
           value={
             trend.avg7ChangeKg != null
-              ? `${trend.avg7ChangeKg > 0 ? '+' : ''}${trend.avg7ChangeKg} kg / week-ish`
+              ? `${trend.avg7ChangeKg > 0 ? '+' : ''}${trend.avg7ChangeKg} kg a week`
               : 'Insufficient data'
           }
           hint={trend.message}

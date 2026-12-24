@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import * as repo from '../data/repository';
-import { rollingWeekBounds, toLocalISODate } from '../lib/dates';
+import { rollingWeekBounds, toLocalISODate, readableDate } from '../lib/dates';
 import { buildWeeklyReview, type WeeklyReviewSummary } from '../lib/weeklyReview';
 import { useAppStore } from '../store/useAppStore';
 
@@ -70,7 +70,7 @@ export function WeeklyReviewCard({ compact = false }: Props) {
               </p>
             )}
             <Link to="/progress" className="link-btn" style={{ marginTop: 4 }}>
-              Open Progress →
+              Open Progress
             </Link>
           </div>
           <div className="weekly-teaser-meta" aria-label="Week snapshot">
@@ -88,7 +88,7 @@ export function WeeklyReviewCard({ compact = false }: Props) {
                   ? `${summary.weightChangeKg > 0 ? '+' : ''}${summary.weightChangeKg}`
                   : '—'}
               </strong>
-              kg Δ
+              kg change
             </div>
           </div>
         </div>
@@ -104,7 +104,7 @@ export function WeeklyReviewCard({ compact = false }: Props) {
             Weekly review
           </h2>
           <p className="muted" style={{ margin: 0 }}>
-            {summary.weekStart} → {summary.weekEnd}
+            {readableDate(summary.weekStart)} to {readableDate(summary.weekEnd)}
           </p>
         </div>
       </div>
@@ -123,7 +123,7 @@ export function WeeklyReviewCard({ compact = false }: Props) {
           </div>
         </div>
         <div className="metric">
-          <div className="label">Step hit %</div>
+          <div className="label">Step target hit</div>
           <div className="value" style={{ fontSize: 'var(--text-md)' }}>
             {summary.stepHitRate != null ? `${summary.stepHitRate}%` : '—'}
           </div>
@@ -141,7 +141,7 @@ export function WeeklyReviewCard({ compact = false }: Props) {
           </div>
         </div>
         <div className="metric">
-          <div className="label">Weight Δ</div>
+          <div className="label">Weight change</div>
           <div className="value" style={{ fontSize: 'var(--text-md)' }}>
             {summary.weightChangeKg != null
               ? `${summary.weightChangeKg > 0 ? '+' : ''}${summary.weightChangeKg} kg`
@@ -150,8 +150,8 @@ export function WeeklyReviewCard({ compact = false }: Props) {
         </div>
       </div>
       <p className="dim" style={{ fontSize: 'var(--text-footnote)', margin: 0 }}>
-        Weight Δ is first vs last logged morning in this window (missing days are not invented) —
-        not a fat-gain verdict. Prefer the 7-day average on Progress.
+        Weight change compares the first and last weigh-in of these 7 days. The 7-day average is the better guide.
+        {summary.avgProtein == null ? ' Average protein needs the honesty check answered on days with food logged.' : ''}
       </p>
       <div>
         <h3 style={{ fontSize: 'var(--text-sm)', marginBottom: 8 }}>One or two adjustments</h3>

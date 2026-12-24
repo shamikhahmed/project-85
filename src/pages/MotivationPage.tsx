@@ -376,6 +376,7 @@ export function MotivationPage() {
         <textarea
           className="input"
           rows={5}
+          aria-label="Your letter"
           value={letterBody}
           onChange={(e) => setLetterBody(e.target.value)}
           placeholder="Write privately…"
@@ -438,6 +439,7 @@ export function MotivationPage() {
         <textarea
           className="input"
           rows={4}
+          aria-label="Journal entry"
           value={journalBody}
           onChange={(e) => setJournalBody(e.target.value)}
         />

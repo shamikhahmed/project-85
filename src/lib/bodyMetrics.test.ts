@@ -84,7 +84,7 @@ describe('buildBodyIntelligence', () => {
         biologicalSex: 'male',
         ageYears: 35,
         waistCm: 102,
-        stepsToday: 10000,
+        avgDailySteps: 10000,
         stepsTarget: 10000,
       },
       85,

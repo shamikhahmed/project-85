@@ -20,6 +20,7 @@ import {
   eachISODate,
   rollingWeekBounds,
   toLocalISODate,
+  readableDate,
 } from '../lib/dates';
 import {
   projectWeightAtDeadline,
@@ -89,7 +90,8 @@ export function ProgressPage() {
         const foods = await repo.getFoodsByDate(d);
         const cals = foods.length ? foods.reduce((s, f) => s + f.calories, 0) : null;
         const pro = foods.length ? foods.reduce((s, f) => s + f.proteinG, 0) : null;
-        nut.push({ date: d, calories: cals, protein: pro });
+        // A day still being logged would look like a crash in intake.
+        nut.push(d === today ? { date: d, calories: null, protein: null } : { date: d, calories: cals, protein: pro });
         if (foods.length) foodDays += 1;
         const st = stepMap.get(d);
         if (st != null) {
@@ -162,7 +164,7 @@ export function ProgressPage() {
   });
 
   return (
-    <PageReveal className="stack page">
+    <PageReveal className="stack page page-cols">
       <ProgressSwitch />
       <header className="panel page-header">
         <h1>Progress</h1>
@@ -184,7 +186,7 @@ export function ProgressPage() {
         <p className="dim" style={{ margin: 0, fontSize: 'var(--text-footnote)' }}>
           Status: {trend.status.replace(/_/g, ' ')}
           {trend.sampleSize > 0 ? ` · ${trend.sampleSize} weigh-ins` : ''}
-          {trend.avg7ChangeKg != null ? ` · Δ7d avg ${trend.avg7ChangeKg > 0 ? '+' : ''}${trend.avg7ChangeKg} kg` : ''}
+          {trend.avg7ChangeKg != null ? ` · 7-day average ${trend.avg7ChangeKg > 0 ? '+' : ''}${trend.avg7ChangeKg} kg` : ''}
           . Single mornings do not rewrite the plan.
         </p>
       </section>
@@ -317,9 +319,9 @@ export function ProgressPage() {
       </section>
 
       <section className="panel">
-        <h2 style={{ fontSize: '1.05rem' }}>Nutrition trends (28d)</h2>
+        <h2 style={{ fontSize: '1.05rem' }}>Food, last 28 days</h2>
         <p className="dim" style={{ fontSize: '0.8rem' }}>
-          Gaps = no log (not zero intake).
+          Gold is calories, green is protein in grams. A gap means nothing was logged. Today joins when it is over.
         </p>
         <div className="chart-frame">
           <ResponsiveContainer width="100%" height="100%">
@@ -396,7 +398,7 @@ export function ProgressPage() {
         <h2 style={{ fontSize: '1.05rem' }}>Birthday forecast</h2>
         <p className="muted" style={{ margin: 0 }}>
           Required average weekly loss to hit {settings.targetWeightKg} kg by{' '}
-          {settings.deadline}:{' '}
+          {readableDate(settings.deadline)}:{' '}
           <strong className="mono">
             {weekly == null ? 'n/a' : `${weekly} kg/week`}
           </strong>
@@ -407,7 +409,7 @@ export function ProgressPage() {
             ? projection.paceNote
             : `At recent pace, estimate ~${projection.projectedKg} kg by deadline${
                 projection.estimatedArrivalDate
-                  ? ` · ~${projection.estimatedArrivalDate} to target (linear estimate)`
+                  ? ` · ${settings.targetWeightKg} kg around ${readableDate(projection.estimatedArrivalDate)} if it continues`
                   : ''
               }.`}
         </p>

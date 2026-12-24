@@ -123,6 +123,13 @@ export function computeRecovery(
     sleepZ = zScore(today.sleepPerf, avg, stdDev(values, avg));
   }
 
+  /** How far today is from the baseline average, in real percent */
+  const offBy = { hrv: 0, rhr: 0, sleep: 0 };
+  const pctOff = (value: number, base: number) => (base > 0 ? Math.round(Math.abs(value / base - 1) * 100) : 0);
+  if (today.hrv && kind) offBy.hrv = pctOff(today.hrv.value, Math.exp(mean(hrvHistory.map((d) => Math.log(d.hrv!.value)))));
+  if (today.rhr != null) offBy.rhr = pctOff(today.rhr, mean(rhrHistory.map((d) => d.rhr!)));
+  if (today.sleepPerf != null) offBy.sleep = pctOff(today.sleepPerf, mean(sleepHistory.map((d) => d.sleepPerf!)));
+
   const parts: { key: RecoveryDrag['input']; z: number; weight: number }[] = [];
   if (hrvZ != null) parts.push({ key: 'hrv', z: hrvZ, weight: 0.5 });
   if (rhrZ != null) parts.push({ key: 'rhr', z: rhrZ, weight: 0.25 });
@@ -141,8 +148,8 @@ export function computeRecovery(
   }, null);
 
   let drag: RecoveryDrag | null = null;
-  if (worst && worst.z < -0.05) {
-    const pct = Math.round(Math.abs(worst.z) * 10);
+  if (worst && worst.z < -0.05 && offBy[worst.key] >= 1) {
+    const pct = offBy[worst.key];
     if (worst.key === 'hrv') {
       drag = { input: 'hrv', message: `HRV ${pct}% below your normal` };
     } else if (worst.key === 'rhr') {

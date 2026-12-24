@@ -1064,7 +1064,19 @@ export async function restoreBackup(
       // merge_keep_newer (default)
       const localSettings = await db.settings.get('settings');
       // Same tie-break as mergeRowsKeepNewer: local wins when local timestamp >= backup.
-      if (!localSettings || rowTimestamp(localSettings) < rowTimestamp(data.settings)) {
+      // A new install writes default settings dated today. They must not beat the owner's real
+      // profile from the backup, so on a device with no entries yet the backup's settings win.
+      const entries = await Promise.all(
+        [db.weights, db.foods, db.steps, db.water, db.workouts, db.sleep, db.bodyMeasurements].map(
+          (table) => table.count(),
+        ),
+      );
+      const blankDevice = entries.every((n) => n === 0);
+      if (
+        !localSettings ||
+        blankDevice ||
+        rowTimestamp(localSettings) < rowTimestamp(data.settings)
+      ) {
         await db.settings.put(migrateSettings(data.settings));
         imported += 1;
       } else {
