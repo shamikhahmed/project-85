@@ -401,11 +401,9 @@ function FoodPanel({
         <h3 style={{ fontSize: '0.95rem' }}>Food library</h3>
         <div className="quick-grid">
           {library.slice(0, 8).map((item) => (
-            <button key={item.id} type="button" className="btn" onClick={() => void add(item)}>
-              {item.name}
-              <span className="dim" style={{ fontSize: '0.7rem' }}>
-                {item.confidence}
-              </span>
+            <button key={item.id} type="button" className="btn food-pick" onClick={() => void add(item)}>
+              {item.name.replace(/ \((?:best )?estimated?\)$/, '')}
+              <span className="dim">{item.confidence}</span>
             </button>
           ))}
         </div>
@@ -427,7 +425,7 @@ function FoodPanel({
             <div>
               <strong>{f.name}</strong>
               <div className="dim" style={{ fontSize: '0.8rem' }}>
-                {f.category} · {f.calories} kcal · P{f.proteinG} ·{' '}
+                {f.category} · {f.calories} kcal · {f.proteinG} g protein{' '}
                 <span className="badge badge-info">{f.confidence}</span>
               </div>
             </div>
@@ -479,13 +477,13 @@ function FoodPanel({
             ['unplannedMeals', 'Unplanned meals'],
           ] as const
         ).map(([key, label]) => (
-          <label key={key} className="row">
+          <label key={key} className="check-row">
             <input
               type="checkbox"
               checked={honesty[key]}
               onChange={(e) => setHonesty({ ...honesty, [key]: e.target.checked })}
             />
-            Checked: {label}
+            <span>{label}</span>
           </label>
         ))}
         <button type="button" className="btn btn-primary" onClick={() => void saveHonesty()}>

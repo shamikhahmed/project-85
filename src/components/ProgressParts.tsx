@@ -29,22 +29,22 @@ export function ProgressHeader({
         <div>
           <dt>Start</dt>
           <dd>{settings.startingWeightKg} kg</dd>
-          <span>{d(settings.startDate)}</span>
+          <dd className="p-note">{d(settings.startDate)}</dd>
         </div>
         <div>
           <dt>Latest</dt>
           <dd>{latest ? `${latest.weightKg} kg` : '—'}</dd>
-          <span>{latest ? d(latest.date) : 'No weigh-in'}</span>
+          <dd className="p-note">{latest ? d(latest.date) : 'No weigh-in'}</dd>
         </div>
         <div>
           <dt>Target</dt>
           <dd>{settings.targetWeightKg} kg</dd>
-          <span>{lost != null ? `${Math.abs(lost)} kg ${lost >= 0 ? 'lost' : 'up'}` : ' '}</span>
+          <dd className="p-note">{lost != null ? `${Math.abs(lost)} kg ${lost >= 0 ? 'lost' : 'up'}` : ' '}</dd>
         </div>
         <div>
           <dt>Deadline</dt>
           <dd>{d(settings.deadline)}</dd>
-          <span>{daysLeft > 0 ? `${daysLeft} days left` : 'Reached'}</span>
+          <dd className="p-note">{daysLeft > 0 ? `${daysLeft} days left` : 'Reached'}</dd>
         </div>
       </dl>
     </section>
@@ -179,7 +179,7 @@ export function MilestonesCard({
                 {KIND_LABEL[m.kind]} · {m.reached ? format(parseLocalDate(m.reached), 'd MMM') : 'Next'}
               </span>
               {!m.reached && m.progress != null && (
-                <span className="meter-bar" aria-label={`${Math.round(m.progress * 100)}% of the way`}>
+                <span className="meter-bar" role="img" aria-label={`${Math.round(m.progress * 100)}% of the way`}>
                   <span style={{ transform: `scaleX(${m.progress})` }} />
                 </span>
               )}

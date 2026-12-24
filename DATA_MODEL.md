@@ -1,7 +1,7 @@
 # Data Model — PROJECT 85
 
 ## Storage
-Dexie IndexedDB database `project85` (**v4**). Local-only; no sync.
+Dexie IndexedDB database `project85` (**v5**). Local-only; no sync.
 
 ## Tables
 `settings`, `weights`, `foods`, `foodLibrary`, `steps`, `water`, `workouts`, `sleep`, `cigarettes`, `notes`, `scores`, `xp`, `achievements`

@@ -25,8 +25,8 @@ Personal birthday transformation mission control. Single-user, local-first PWA.
 3. Progress — charts, projections, habit consistency
 4. Discipline — score, consequences, rewards, Nightly Truth Check
 5. History — calendar 3 Nov 2026 → 15 Jan 2027
-7. Train — plan sessions, top-set logging with progression hints, missions, checkpoints, check-in, PDF library
-6. Settings — targets, theme, export/backup
+6. Train — plan sessions, top-set logging with progression hints, missions, checkpoints, check-in, PDF library
+7. Settings — targets, theme, export/backup
 
 ## Non-negotiables
 - No mock data in operational views

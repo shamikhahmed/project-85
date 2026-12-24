@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { format } from 'date-fns';
 import { ProgressSwitch } from '../components/AppNav';
-import { eachISODate, toLocalISODate } from '../lib/dates';
+import { eachISODate, parseLocalDate, readableDate, toLocalISODate } from '../lib/dates';
 import { buildDayAggregate } from '../lib/aggregates';
 import type { DayAggregate, ExerciseSwapLog } from '../domain/types';
 import { reasonLabel } from '../domain/exerciseSwap';
@@ -14,6 +15,10 @@ export function HistoryPage() {
   const navigate = useNavigate();
   const [days, setDays] = useState<DayAggregate[]>([]);
   const [selected, setSelected] = useState<DayAggregate | null>(null);
+  const dayRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    dayRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [selected]);
   const [swaps, setSwaps] = useState<ExerciseSwapLog[]>([]);
 
   useEffect(() => {
@@ -94,13 +99,96 @@ export function HistoryPage() {
     return acc;
   }, {});
 
+  const dayPanel = selected && (
+    <section className="panel stack" aria-live="polite" ref={dayRef}>
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <h2 style={{ fontSize: '1.1rem' }}>{format(parseLocalDate(selected.date), 'EEEE d MMMM')}</h2>
+        <button type="button" className="btn" onClick={() => setSelected(null)}>
+          Close
+        </button>
+      </div>
+      <div className="grid-metrics">
+        <div className="metric">
+          <div className="label">Weight</div>
+          <div className="value" style={{ fontSize: '1rem' }}>
+            {selected.primaryWeightKg ?? '—'}
+          </div>
+        </div>
+        <div className="metric">
+          <div className="label">Steps</div>
+          <div className="value" style={{ fontSize: '1rem' }}>
+            {selected.steps ?? 'unlogged'}
+          </div>
+        </div>
+        <div className="metric">
+          <div className="label">Calories</div>
+          <div className="value" style={{ fontSize: '1rem' }}>
+            {selected.foodEntryCount ? selected.calories : 'unlogged'}
+          </div>
+        </div>
+        <div className="metric">
+          <div className="label">Protein</div>
+          <div className="value" style={{ fontSize: '1rem' }}>
+            {selected.foodEntryCount ? `${selected.proteinG} g` : '—'}
+          </div>
+        </div>
+        <div className="metric">
+          <div className="label">Water</div>
+          <div className="value" style={{ fontSize: '1rem' }}>
+            {selected.waterMl || 'unlogged'}
+          </div>
+        </div>
+        <div className="metric">
+          <div className="label">Workout</div>
+          <div className="value" style={{ fontSize: '1rem' }}>
+            {selected.workoutTypes.join(', ') || 'unlogged'}
+          </div>
+        </div>
+        <div className="metric">
+          <div className="label">Sleep</div>
+          <div className="value" style={{ fontSize: '1rem' }}>
+            {selected.sleepHours ?? 'unlogged'}
+          </div>
+        </div>
+        <div className="metric">
+          <div className="label">Cigarettes</div>
+          <div className="value" style={{ fontSize: '1rem' }}>
+            {selected.cigarettesLogged ? selected.cigaretteCount : 'unlogged'}
+          </div>
+        </div>
+        <div className="metric">
+          <div className="label">Score</div>
+          <div className="value" style={{ fontSize: '1rem' }}>
+            {selected.score ?? '—'}
+          </div>
+        </div>
+        <div className="metric">
+          <div className="label">Completeness</div>
+          <div className="value" style={{ fontSize: '1rem' }}>
+            {Math.round(selected.loggingCompleteness * 100)}%
+          </div>
+        </div>
+      </div>
+      <button
+        type="button"
+        className="btn btn-primary"
+        onClick={async () => {
+          await setDate(selected.date);
+          navigate('/log');
+        }}
+      >
+        Edit this day
+      </button>
+    </section>
+  );
+
   return (
     <div className="stack page">
       <ProgressSwitch />
       <header className="panel page-header">
         <h1>History</h1>
         <p className="muted" style={{ margin: 0 }}>
-          {settings.startDate} → {settings.deadline}. Tap a day to inspect or edit.
+          {readableDate(settings.startDate)} to {readableDate(settings.deadline)}. Tap a day to inspect or edit.
         </p>
       </header>
 
@@ -140,10 +228,16 @@ export function HistoryPage() {
       )}
 
       {Object.entries(byMonth).map(([month, list]) => (
-        <section key={month} className="panel">
-          <h2 style={{ fontSize: '1rem', marginBottom: 12 }}>{month}</h2>
+        <Fragment key={month}>
+        <section className="panel">
+          <h2 style={{ fontSize: '1rem', marginBottom: 12 }}>{format(parseLocalDate(`${month}-01`), 'MMMM yyyy')}</h2>
           <div className="cal-grid">
-            {list.map((d) => {
+            {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((l, i) => (
+              <span key={i} className="cal-dow" aria-hidden>
+                {l}
+              </span>
+            ))}
+            {list.map((d, i) => {
               const tone =
                 d.loggingCompleteness === 0
                   ? 'empty'
@@ -156,12 +250,15 @@ export function HistoryPage() {
                 <button
                   key={d.date}
                   type="button"
-                  className={`cal-cell ${tone}`}
+                  className={`hist-cell ${tone}`}
+                  // The first day of the month sits under its own weekday.
+                  style={i === 0 ? { gridColumnStart: ((parseLocalDate(d.date).getDay() + 6) % 7) + 1 } : undefined}
+                  aria-pressed={selected?.date === d.date}
                   onClick={() => setSelected(d)}
-                  aria-label={`Open ${d.date}`}
+                  aria-label={`Open ${format(parseLocalDate(d.date), 'EEEE d MMMM')}`}
                 >
-                  <span className="cal-day">{Number(d.date.slice(8))}</span>
-                  <span className="cal-meta mono">
+                  <span className="hist-day">{Number(d.date.slice(8))}</span>
+                  <span className="hist-meta mono">
                     {d.steps != null ? `${Math.round(d.steps / 1000)}k` : '·'}
                   </span>
                 </button>
@@ -169,90 +266,10 @@ export function HistoryPage() {
             })}
           </div>
         </section>
+        {selected?.date.startsWith(month) && dayPanel}
+        </Fragment>
       ))}
 
-      {selected && (
-        <section className="panel stack" aria-live="polite">
-          <div className="row" style={{ justifyContent: 'space-between' }}>
-            <h2 style={{ fontSize: '1.1rem' }}>{selected.date}</h2>
-            <button type="button" className="btn" onClick={() => setSelected(null)}>
-              Close
-            </button>
-          </div>
-          <div className="grid-metrics">
-            <div className="metric">
-              <div className="label">Weight</div>
-              <div className="value" style={{ fontSize: '1rem' }}>
-                {selected.primaryWeightKg ?? '—'}
-              </div>
-            </div>
-            <div className="metric">
-              <div className="label">Steps</div>
-              <div className="value" style={{ fontSize: '1rem' }}>
-                {selected.steps ?? 'unlogged'}
-              </div>
-            </div>
-            <div className="metric">
-              <div className="label">Calories</div>
-              <div className="value" style={{ fontSize: '1rem' }}>
-                {selected.foodEntryCount ? selected.calories : 'unlogged'}
-              </div>
-            </div>
-            <div className="metric">
-              <div className="label">Protein</div>
-              <div className="value" style={{ fontSize: '1rem' }}>
-                {selected.foodEntryCount ? `${selected.proteinG} g` : '—'}
-              </div>
-            </div>
-            <div className="metric">
-              <div className="label">Water</div>
-              <div className="value" style={{ fontSize: '1rem' }}>
-                {selected.waterMl || 'unlogged'}
-              </div>
-            </div>
-            <div className="metric">
-              <div className="label">Workout</div>
-              <div className="value" style={{ fontSize: '1rem' }}>
-                {selected.workoutTypes.join(', ') || 'unlogged'}
-              </div>
-            </div>
-            <div className="metric">
-              <div className="label">Sleep</div>
-              <div className="value" style={{ fontSize: '1rem' }}>
-                {selected.sleepHours ?? 'unlogged'}
-              </div>
-            </div>
-            <div className="metric">
-              <div className="label">Cigarettes</div>
-              <div className="value" style={{ fontSize: '1rem' }}>
-                {selected.cigarettesLogged ? selected.cigaretteCount : 'unlogged'}
-              </div>
-            </div>
-            <div className="metric">
-              <div className="label">Score</div>
-              <div className="value" style={{ fontSize: '1rem' }}>
-                {selected.score ?? '—'}
-              </div>
-            </div>
-            <div className="metric">
-              <div className="label">Completeness</div>
-              <div className="value" style={{ fontSize: '1rem' }}>
-                {Math.round(selected.loggingCompleteness * 100)}%
-              </div>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={async () => {
-              await setDate(selected.date);
-              navigate('/log');
-            }}
-          >
-            Edit this day
-          </button>
-        </section>
-      )}
 
     </div>
   );

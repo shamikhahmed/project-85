@@ -2,6 +2,7 @@ import type { AppSettings, DayAggregate, DayScore } from '../domain/types';
 import type { WeightTrendAssessment } from './weightTrend';
 import { dailyWeightVsTrendMessage } from './weightTrend';
 import { calorieTargetFor, sessionFor } from '../domain/plan';
+import { isHotSeason } from './season';
 
 export interface BriefingInput {
   settings: AppSettings;
@@ -285,7 +286,9 @@ function choosePrimary(
       quickAction: 'steps',
       narrative: softRecovery
         ? 'If you’re tired, take an easy walk — don’t trade more sleep for steps.'
-        : 'Karachi heat: walk early, late, or indoors — don’t trade sleep for steps.',
+        : isHotSeason(agg.date)
+          ? 'In this heat, walk early, late or indoors. Don’t trade sleep for steps.'
+          : 'A walk after a meal counts. Don’t trade sleep for steps.',
     };
   }
 

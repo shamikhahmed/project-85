@@ -1,4 +1,5 @@
 import type { AppSettings, DayAggregate } from '../domain/types';
+import { isHotSeason } from './season';
 
 export interface WeeklyReviewSummary {
   weekStart: string;
@@ -85,7 +86,11 @@ export function buildWeeklyReview(
 
   const suggestions: string[] = [];
   if (stepHitRate != null && stepHitRate < 70) {
-    suggestions.push('Plan three short walking breaks on office days — Karachi heat: walk early/late or indoors.');
+    suggestions.push(
+      isHotSeason(weekEnd)
+        ? 'Plan three short walking breaks on office days. In this heat, walk early, late or indoors.'
+        : 'Plan three short walking breaks on office days.',
+    );
   }
   if ((avgProtein ?? 0) < settings.proteinTargetG * 0.85 && foodDays.length > 0) {
     suggestions.push('Anchor dinner with a clear protein source (tikka, boti, whey, daal + egg).');

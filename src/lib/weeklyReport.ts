@@ -117,7 +117,8 @@ export function buildWeeklyReport(
   const lifted = new Set(days.filter((d) => d.workoutTypes.length > 0).map((d) => d.date));
   const liftDays = (a: ISODate, b: ISODate) => eachISODate(a, b).filter((d) => ['lift', 'squash'].includes(sessionFor(d, settings.routines).kind));
   const sessionsPlanned = liftDays(weekStart, weekEnd).length;
-  const sessionsDone = Math.min(sessionsPlanned, eachISODate(weekStart, weekEnd).filter((d) => lifted.has(d)).length);
+  const trainedDays = eachISODate(weekStart, weekEnd).filter((d) => lifted.has(d)).length;
+  const sessionsDone = Math.min(sessionsPlanned, trainedDays);
   const prevDone = eachISODate(prevStart, prevEnd).filter((d) => lifted.has(d)).length;
 
   const fmt = (x: number | null, unit = '') => (x == null ? '—' : `${x.toLocaleString()}${unit}`);
@@ -155,7 +156,7 @@ export function buildWeeklyReport(
       label: 'Sessions',
       value: `${sessionsDone}/${sessionsPlanned}`,
       previous: prevStart < settings.startDate ? null : String(prevDone),
-      trend: prevStart < settings.startDate ? null : trend(sessionsDone, prevDone, true),
+      trend: prevStart < settings.startDate ? null : trend(trainedDays, prevDone, true),
     },
     {
       id: 'logged',

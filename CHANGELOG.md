@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.28.0 — Right numbers, clearer screens (2026-12-24)
+
+Full check of every formula against values worked out separately, and of every screen on phone and computer in both themes.
+
+**Numbers**
+- **Restore on a new phone** now brings back your profile (height, birth year, targets), not only your entries. Before, the blank app's own settings won. Three tests guard it.
+- **Body fat was too low.** The formula takes centimetres and was given inches. One worked example showed 18.9%; the right answer is 25.5%. It now agrees with the separate inch-based Navy equations to within half a point.
+- **Waist for body fat** is the navel for men and the narrowest point for women, the places the formula was made for.
+- **Daily burn** uses the average steps of the last 7 finished days. It used today's unfinished count, so every morning looked sedentary.
+- **Waist-to-height** keeps two decimals. The usual goal is 0.5 and one decimal hid which side of it you were on.
+- **Bedtimes around midnight** count as minutes apart, not a day apart.
+- **Recovery message** shows the real difference from normal. A 20% drop used to read as 86%.
+- **Weight forecast** fits a line through the last 28 days. One salty dinner on the last day no longer turns a steady loss into a gain.
+- **Weekly report** compares sessions fairly with the week before.
+
+**Screens**
+- History names its months, puts each day under its weekday, and opens a day right under its month. It used to open at the very bottom, out of sight.
+- History day numbers were almost invisible: two calendars shared one set of style names. Fixed.
+- The honesty checklist is a proper list with ticks you can hit.
+- On a computer, Today and Progress use two columns instead of one stretched phone column.
+- Pinch-zoom works. It was blocked.
+- The food chart leaves out the unfinished day, which looked like a crash in intake.
+- Heat advice only shows from March to October.
+- Plainer words: "Daily burn" for TDEE, "Weight change" for "Weight Δ", "Better, was 80.0 kg" for an arrow that could be read either way. Average protein says why it is blank.
+- Light theme: small coloured words have enough contrast.
+
+
 ## v0.27.1 — Tap targets (2026-12-19)
 
 - "Set up supplements" and "Open Progress" are now full 44 px buttons instead of small links inside a sentence.

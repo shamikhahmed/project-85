@@ -20,6 +20,11 @@ export function parseLocalDate(iso: ISODate): Date {
   return d;
 }
 
+/** 24 Dec 2026, for sentences people read. */
+export function readableDate(iso: ISODate): string {
+  return format(parseLocalDate(iso), 'd MMM yyyy');
+}
+
 export function calendarDaysRemaining(deadline: ISODate, from: ISODate = toLocalISODate()): number {
   return Math.max(0, differenceInCalendarDays(parseLocalDate(deadline), parseLocalDate(from)));
 }

@@ -7,35 +7,31 @@ export interface NavyBodyFatInput {
   sex: 'male' | 'female';
   heightCm: number;
   neckCm: number;
-  /** Prefer natural or navel waist — caller chooses */
+  /** Men: at the navel. Women: the narrowest point. The formula was fitted to those sites */
   waistCm: number;
   /** Required for female Navy formula */
   hipCm?: number;
 }
 
 /**
- * US Navy circumference method (cm inputs converted to inches for the classic formula).
+ * US Navy circumference method (Hodgdon & Beckett 1984), body-density form.
+ * These constants take centimetres. The better-known inch version (86.010, 70.041, 36.76)
+ * uses different constants, so never convert the inputs here.
  * Returns percent body fat estimate or null if inputs incomplete/implausible.
  */
 export function estimateNavyBodyFatPct(input: NavyBodyFatInput): number | null {
   const { sex, heightCm, neckCm, waistCm, hipCm } = input;
   if (heightCm < 120 || neckCm < 20 || waistCm < 40) return null;
 
-  const h = heightCm / 2.54;
-  const n = neckCm / 2.54;
-  const w = waistCm / 2.54;
-
   let density: number;
   if (sex === 'male') {
-    if (w - n <= 0) return null;
-    density =
-      1.0324 - 0.19077 * Math.log10(w - n) + 0.15456 * Math.log10(h);
+    if (waistCm - neckCm <= 0) return null;
+    density = 1.0324 - 0.19077 * Math.log10(waistCm - neckCm) + 0.15456 * Math.log10(heightCm);
   } else {
     if (hipCm == null || hipCm < 40) return null;
-    const hip = hipCm / 2.54;
-    if (w + hip - n <= 0) return null;
+    if (waistCm + hipCm - neckCm <= 0) return null;
     density =
-      1.29579 - 0.35004 * Math.log10(w + hip - n) + 0.221 * Math.log10(h);
+      1.29579 - 0.35004 * Math.log10(waistCm + hipCm - neckCm) + 0.221 * Math.log10(heightCm);
   }
 
   if (!Number.isFinite(density) || density <= 0) return null;

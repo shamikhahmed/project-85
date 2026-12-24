@@ -64,7 +64,7 @@ Research agent: [Health API research](d0eb3cb1-d7e8-44e2-8c3b-2e8973fdc581).
 | PWA alone | No | Possibly (with backend) |
 | Zepp fidelity | Best via AH | Lossy if only via Google Health reconciled stream |
 
-**PROJECT 85 decision (aligned with `PRODUCT_ROADMAP.md`):** ship local Mission / Trend / Quick Log first. When ready for Phase 3, implement **Approach A** (Capacitor + HealthKit) for iPhone; add Google Health (B) only if Fitbit Air data does not reach HealthKit adequately. Skip direct Zepp Open Platform unless enterprise onboarding is acceptable.
+**PROJECT 85 decision :** ship local Mission / Trend / Quick Log first. When ready for Phase 3, implement **Approach A** (Capacitor + HealthKit) for iPhone; add Google Health (B) only if Fitbit Air data does not reach HealthKit adequately. Skip direct Zepp Open Platform unless enterprise onboarding is acceptable.
 
 ---
 
