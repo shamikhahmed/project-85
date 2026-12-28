@@ -5,9 +5,11 @@
 
 import * as repo from '../data/repository';
 import type { AppSettings, ISODate, SleepEntry } from '../domain/types';
-import { addLocalCalendarDays, localCalendarDay, sleepDurationHours } from '../lib/dates';
+import { addLocalCalendarDays, localCalendarDay, previousISODate, sleepDurationHours } from '../lib/dates';
 import { ageFromBirthYear } from '../lib/bodyMetrics';
 import type { HealthMetricRecord, HealthProvider } from './types';
+import { sourceKey, sourceRank } from './consolidate';
+import { dayLoad } from '../domain/readiness';
 import {
   computeRecovery,
   computeSleepPerf,
@@ -17,7 +19,7 @@ import {
   type RecoveryResult,
 } from './scores';
 
-export const DAILY_SCORE_FORMULA_VERSION = 'v0.12';
+export const DAILY_SCORE_FORMULA_VERSION = 'v1.0';
 
 function hrvKindForProvider(provider: HealthProvider): HrvKind {
   return provider === 'google_health' ? 'rmssd' : 'sdnn';
@@ -34,8 +36,15 @@ function recordsForDay(records: HealthMetricRecord[], date: ISODate): HealthMetr
   );
 }
 
+/** Two apps measuring the same heart: use the best source, never an average of both. */
+function bestSource(rows: HealthMetricRecord[]): HealthMetricRecord[] {
+  if (rows.length < 2) return rows;
+  const best = [...rows].sort((a, b) => sourceRank(a) - sourceRank(b))[0];
+  return rows.filter((r) => sourceKey(r) === sourceKey(best));
+}
+
 function dailyRhr(records: HealthMetricRecord[], date: ISODate): number | null {
-  const rows = recordsForDay(records, date).filter((r) => r.metricId === 'resting_heart_rate');
+  const rows = bestSource(recordsForDay(records, date).filter((r) => r.metricId === 'resting_heart_rate'));
   return mean(rows.map((r) => r.value));
 }
 
@@ -43,7 +52,7 @@ function dailyHrv(
   records: HealthMetricRecord[],
   date: ISODate,
 ): { value: number; kind: HrvKind } | null {
-  const rows = recordsForDay(records, date).filter((r) => r.metricId === 'hrv');
+  const rows = bestSource(recordsForDay(records, date).filter((r) => r.metricId === 'hrv'));
   const avg = mean(rows.map((r) => r.value));
   if (avg == null) return null;
   const provider = rows[0]?.provider ?? 'apple_health';
@@ -54,13 +63,13 @@ function hrSamplesForDay(
   records: HealthMetricRecord[],
   date: ISODate,
 ): { at: string; bpm: number }[] {
-  return recordsForDay(records, date)
-    .filter((r) => r.metricId === 'heart_rate' && r.value > 0)
+  return bestSource(recordsForDay(records, date).filter((r) => r.metricId === 'heart_rate' && r.value > 0))
     .map((r) => ({ at: r.startAt, bpm: r.value }));
 }
 
-function asleepMinutesFromSleep(sleep: SleepEntry | undefined): number {
+export function asleepMinutesFromSleep(sleep: SleepEntry | undefined): number {
   if (!sleep) return 0;
+  if (sleep.asleepMin != null) return sleep.asleepMin;
   const h = sleepDurationHours(sleep.bedtime, sleep.wakeTime);
   if (h == null || h <= 0) return 0;
   return Math.round(h * 60);
@@ -91,8 +100,11 @@ export function computeDayScoresChronological(input: {
   orderedDates: ISODate[];
   settings: AppSettings;
   healthRecords: HealthMetricRecord[];
+  /** Keyed by the morning it ended */
   sleepByDate: Map<ISODate, SleepEntry | undefined>;
   stepsByDate: Map<ISODate, number | null>;
+  /** Effort × minutes logged that day, for days without heart rate */
+  loadByDate?: Map<ISODate, number>;
 }): Map<ISODate, DayComputeBundle> {
   const age = ageFromBirthYear(input.settings.birthYear) ?? 35;
   const baselineNeedMin = (input.settings.sleepNeedBaselineHours ?? 8) * 60;
@@ -106,6 +118,7 @@ export function computeDayScoresChronological(input: {
       hrMaxOverride: input.settings.hrMaxOverrideBpm,
       hrSamples: hrSamplesForDay(input.healthRecords, date),
       steps,
+      sessionLoad: input.loadByDate?.get(date) ?? 0,
     });
     const strain = strainDetail.strain;
 
@@ -184,11 +197,15 @@ export async function recomputeDailyScoresForDates(
   const ordered = buildDayComputeOrder(touch);
   const sleepByDate = new Map<ISODate, SleepEntry | undefined>();
   const stepsByDate = new Map<ISODate, number | null>();
+  const loadByDate = new Map<ISODate, number>();
 
   for (const date of ordered) {
-    sleepByDate.set(date, await repo.getSleepByDate(date));
+    // Nights are stored under the evening they began; recovery on a day uses the night before it.
+    sleepByDate.set(date, await repo.getSleepByDate(previousISODate(date)));
     const steps = await repo.getStepsByDate(date);
     stepsByDate.set(date, steps?.totalSteps ?? null);
+    const done = (await repo.getWorkoutsByDate(date)).filter((w) => w.type !== 'walking' && w.type !== 'rest');
+    loadByDate.set(date, dayLoad(done));
   }
 
   const computed = computeDayScoresChronological({
@@ -197,6 +214,7 @@ export async function recomputeDailyScoresForDates(
     healthRecords,
     sleepByDate,
     stepsByDate,
+    loadByDate,
   });
 
   let written = 0;

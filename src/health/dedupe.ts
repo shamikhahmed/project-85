@@ -1,23 +1,14 @@
 import { localCalendarDay } from '../lib/dates';
+import { dayTotal, sourceRank } from './consolidate';
 import type { HealthMetricRecord } from './types';
 
 /**
  * Deduplication / conflict rules:
  * 1. Same sourceRecordId + provider → keep newer updatedAt (correction).
- * 2. Same metricId + overlapping time window from different providers → keep both
- *    originals; for *day totals* (steps, active_energy) prefer a single priority chain
- *    when computing aggregates — never sum them.
+ * 2. Same metricId + overlapping time from different apps → keep both originals; day totals
+ *    come from consolidate.ts, which uses one source per hour and never adds them up.
  * 3. Calculated/estimated never overwrite imported/manual originals.
  */
-
-export const PROVIDER_PRIORITY_FOR_DAY_TOTALS: HealthMetricRecord['provider'][] = [
-  'manual',
-  'apple_health',
-  'zepp_via_apple',
-  'google_health',
-  'unknown',
-  'project85_estimate',
-];
 
 export function sameSourceKey(a: HealthMetricRecord, b: HealthMetricRecord): boolean {
   if (!a.sourceRecordId || !b.sourceRecordId) return false;
@@ -64,56 +55,21 @@ export function mergeHealthRecords(
   return [...byId.values()].filter((r) => !r.deletedAt);
 }
 
-/** Metrics where same-provider interval samples should be summed for a calendar day. */
-const CUMULATIVE_DAY_METRICS = new Set(['steps', 'active_energy', 'hydration', 'distance']);
+/** Metrics that add up over a day. They are fused hour by hour in consolidate.ts. */
+const CUMULATIVE_DAY_METRICS = new Set(['steps', 'active_energy', 'basal_energy', 'hydration', 'distance']);
 
-/**
- * Heuristic: full-day aggregate (do not sum with interval samples).
- * Matches PROJECT 85 manual mirrors (T00:00–T23:59) and long single windows (≥20h).
- */
-export function isLikelyDayTotal(r: HealthMetricRecord, dayIso: string): boolean {
-  const startDay = localCalendarDay(r.startAt);
-  const endDay = localCalendarDay(r.endAt ?? r.startAt);
-  if (startDay !== dayIso || endDay !== dayIso) return false;
-  if (r.startAt.includes('T00:00:00') && (r.endAt?.includes('T23:59:') ?? false)) {
-    return true;
-  }
-  const startMs = Date.parse(r.startAt);
-  const endMs = Date.parse(r.endAt ?? r.startAt);
-  if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return false;
-  return endMs - startMs >= 20 * 60 * 60 * 1000;
-}
-
-/** Pick one day-total for a metric without summing across providers. */
+/** One day value for a metric. Never adds two apps that saw the same thing. */
 export function pickDayTotal(
   rows: HealthMetricRecord[],
   metricId: string,
   dayIso: string,
 ): HealthMetricRecord | null {
-  const dayRows = rows.filter(
-    (r) =>
-      r.metricId === metricId &&
-      !r.deletedAt &&
-      localCalendarDay(r.startAt) <= dayIso &&
-      localCalendarDay(r.endAt ?? r.startAt) >= dayIso,
-  );
-  if (dayRows.length === 0) return null;
-
-  const cumulative = CUMULATIVE_DAY_METRICS.has(metricId);
-
-  for (const p of PROVIDER_PRIORITY_FOR_DAY_TOTALS) {
-    const providerRows = dayRows.filter((r) => r.provider === p);
-    if (providerRows.length === 0) continue;
-    if (!cumulative) {
-      return providerRows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0] ?? null;
-    }
-    const dayTotals = providerRows.filter((r) => isLikelyDayTotal(r, dayIso));
-    if (dayTotals.length > 0) {
-      return dayTotals.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0] ?? null;
-    }
-    const sum = providerRows.reduce((acc, r) => acc + r.value, 0);
-    const newest = providerRows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]!;
-    return { ...newest, value: sum, originalValue: sum };
+  if (CUMULATIVE_DAY_METRICS.has(metricId)) {
+    const t = dayTotal(rows, metricId, dayIso);
+    return t && { ...t.main, value: t.value, originalValue: t.value };
   }
-  return dayRows.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0] ?? null;
+  const dayRows = rows.filter((r) => r.metricId === metricId && !r.deletedAt && localCalendarDay(r.startAt) === dayIso);
+  return (
+    dayRows.sort((a, b) => sourceRank(a) - sourceRank(b) || b.updatedAt.localeCompare(a.updatedAt))[0] ?? null
+  );
 }

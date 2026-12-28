@@ -1,5 +1,4 @@
 export { localCalendarDay } from './localDay';
-export { groupSleepNights, type SleepNight, type SleepSegment } from './sleepNights';
 export {
   FITNESS_AGE_CITATION,
   fitnessAgeFromVo2,

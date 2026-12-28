@@ -9,10 +9,15 @@ describe('hrMaxFromAge', () => {
 });
 
 describe('strainFromTrimp', () => {
-  it('maps hard session TRIMP ~50 to strain ~14–16', () => {
-    const s = strainFromTrimp(50, STRAIN_K);
-    expect(s).toBeGreaterThanOrEqual(14);
-    expect(s).toBeLessThanOrEqual(16);
+  it('leaves room above an ordinary hard hour', () => {
+    const easy = strainFromTrimp(30, STRAIN_K);
+    const hour = strainFromTrimp(180, STRAIN_K);
+    const huge = strainFromTrimp(420, STRAIN_K);
+    expect(easy).toBeLessThan(5);
+    expect(hour).toBeGreaterThan(12);
+    expect(hour).toBeLessThan(16);
+    expect(huge - hour).toBeGreaterThan(3);
+    expect(huge).toBeLessThan(21);
   });
 });
 
@@ -35,7 +40,7 @@ describe('computeStrain', () => {
   it('estimates from steps when HR missing', () => {
     const res = computeStrain({ age: 40, steps: 8000 });
     expect(res.estimatedFromSteps).toBe(true);
-    expect(res.trimp).toBe(10);
+    expect(res.trimp).toBeCloseTo(72.7, 1);
     expect(res.strain).toBeGreaterThan(0);
   });
 });

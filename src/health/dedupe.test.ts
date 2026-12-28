@@ -94,8 +94,9 @@ describe('pickDayTotal', () => {
       row({ id: '2', provider: 'google_health', value: 7000, sourceRecordId: 'g' }),
     ];
     const pick = pickDayTotal(rows, 'steps', '2026-10-28');
-    expect(pick?.provider).toBe('apple_health');
-    expect(pick?.value).toBe(8000);
+    // The band is worn day and night, so it leads. Never 15,000.
+    expect(pick?.provider).toBe('google_health');
+    expect(pick?.value).toBe(7000);
   });
 
   it('sums same-provider cumulative samples for a day', () => {

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { localCalendarDay } from '../lib/dates';
-import { isLikelyDayTotal, pickDayTotal } from './dedupe';
+import { isWholeDay } from './consolidate';
+import { pickDayTotal } from './dedupe';
 import type { HealthMetricRecord } from './types';
 
 function sample(
@@ -57,7 +58,7 @@ describe('localCalendarDay timezone', () => {
     expect(pickDayTotal(rows, 'steps', '2026-11-02')).toBeNull();
   });
 
-  it('isLikelyDayTotal uses local days', () => {
+  it('a one-minute sample is not a whole-day total', () => {
     vi.stubEnv('TZ', 'Asia/Karachi');
     const r = sample({
       id: 'd',
@@ -67,6 +68,6 @@ describe('localCalendarDay timezone', () => {
       startAt: '2026-11-02T19:00:00.000Z',
       endAt: '2026-11-02T19:01:00.000Z',
     });
-    expect(isLikelyDayTotal(r, '2026-11-03')).toBe(false);
+    expect(isWholeDay(r)).toBe(false);
   });
 });

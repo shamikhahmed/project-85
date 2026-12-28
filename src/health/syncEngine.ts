@@ -221,6 +221,8 @@ function samplesToRecords(
       deviceName: s.deviceName,
       sourceApp: s.sourceApp,
       sourceRecordId: s.sourceRecordId,
+      stage: s.sleepState ?? null,
+      ...(s.meta ? { provenanceJson: JSON.stringify(s.meta) } : {}),
       kind: 'imported' as const,
       quality: 'high' as const,
       deletedAt: null,
@@ -234,7 +236,7 @@ function samplesToRecords(
 export async function syncAppleHealthIfAvailable(opts?: {
   from?: string;
   to?: string;
-}): Promise<{ imported: number; status: string; projected?: { steps: number; weights: number; sleep: number; water: number } }> {
+}): Promise<{ imported: number; status: string; projected?: { steps: number; weights: number; sleep: number; water: number; workouts: number } }> {
   return withHealthSyncLock(async () => {
     const bridge = await checkNativeHealthAvailability();
     if (!bridge.available) {

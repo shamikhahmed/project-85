@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PROVIDER_PRIORITY_FOR_DAY_TOTALS, pickDayTotal } from './dedupe';
+import { pickDayTotal } from './dedupe';
 import type { HealthMetricRecord } from './types';
 
 function sample(
@@ -34,7 +34,6 @@ describe('manual beats synced + no double counting', () => {
       sample({ id: 'm', metricId: 'steps', provider: 'manual', value: 9500, kind: 'manual' }),
     ];
     expect(pickDayTotal(rows, 'steps', '2026-11-03')?.value).toBe(9500);
-    expect(PROVIDER_PRIORITY_FOR_DAY_TOTALS[0]).toBe('manual');
   });
 
   it('never sums Apple + Google step day totals', () => {

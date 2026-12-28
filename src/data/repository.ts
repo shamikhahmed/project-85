@@ -22,6 +22,7 @@ import type {
   PersonalLetter,
   PhotoPose,
   ProgressPhoto,
+  RecordedInfo,
   SleepEntry,
   StepEntry,
   WaterEntry,
@@ -37,6 +38,7 @@ import { buildDayAggregate } from '../lib/aggregates';
 import { eachISODate } from '../lib/dates';
 import { mergeRowsKeepNewer, rowTimestamp, validateBackupPayload } from './backup';
 import { db, newId } from './db';
+import { sameActivity, type MergedActivity } from '../health/consolidate';
 import { CUSTOM_NOTE_PREFIX, mergeExercise, PLAN_NOTE_PREFIX } from '../lib/trainingLog';
 
 export { backupToCsv, validateBackupPayload } from './backup';
@@ -483,6 +485,8 @@ export async function upsertWorkout(
     perceivedEffort: entry.perceivedEffort,
     exercises: entry.exercises,
     ...(entry.squash ? { squash: entry.squash } : {}),
+    ...(entry.startedAt ? { startedAt: entry.startedAt } : {}),
+    ...(entry.endedAt ? { endedAt: entry.endedAt } : {}),
     notes: entry.notes,
     createdAt: now,
     updatedAt: now,
@@ -693,6 +697,7 @@ export async function applyHealthSleepIfAllowed(
   bedtime: string,
   wakeTime: string,
   source: MetricSource,
+  measured: Pick<SleepEntry, 'asleepMin' | 'stages' | 'segments'> = {},
 ): Promise<'applied' | 'skipped_manual'> {
   const existing = await getSleepByDate(date);
   if (existing && (existing.source === 'manual' || existing.source == null)) {
@@ -704,10 +709,69 @@ export async function applyHealthSleepIfAllowed(
     bedtime,
     wakeTime,
     source,
+    ...measured,
     notes: existing?.notes,
     quality: existing?.quality,
   });
   return 'applied';
+}
+
+/**
+ * Attach recorded workouts to a day. Rebuilds the day's imported entries every time, so a second
+ * app arriving later joins the same workout instead of adding another one.
+ */
+export async function applyRecordedWorkouts(
+  date: string,
+  recorded: MergedActivity[],
+  matches: (logged: WorkoutEntry, rec: MergedActivity) => boolean,
+): Promise<number> {
+  return db.transaction('rw', db.workouts, async () => {
+    const all = await db.workouts.where('date').equals(date).toArray();
+    const typed = all.filter((w) => !w.imported);
+    const imported = all.filter((w) => w.imported);
+    const now = new Date().toISOString();
+    const taken = new Set<string>();
+    const info = (r: MergedActivity): RecordedInfo => ({
+      startAt: r.startAt, endAt: r.endAt, minutes: r.minutes, kcal: r.kcal, avgHr: r.avgHr, maxHr: r.maxHr, distanceM: r.distanceM, sources: r.sources,
+    });
+    const left: MergedActivity[] = [];
+    for (const r of recorded) {
+      const hit = typed
+        .filter((w) => !taken.has(w.id) && w.type !== 'rest' && matches(w, r))
+        // A clock match beats the same kind of workout, which beats a vague one.
+        .sort((a, b) => Number(!!b.startedAt) - Number(!!a.startedAt) || Number(b.type === r.type) - Number(a.type === r.type) || Math.abs((a.durationMin ?? 60) - r.minutes) - Math.abs((b.durationMin ?? 60) - r.minutes))[0];
+      if (!hit) {
+        left.push(r);
+        continue;
+      }
+      taken.add(hit.id);
+      const next = info(r);
+      if (JSON.stringify(hit.recorded) !== JSON.stringify(next)) await db.workouts.put({ ...hit, recorded: next, updatedAt: hit.updatedAt });
+    }
+    const keep = new Set<string>();
+    for (const r of left) {
+      // Same workout as an entry imported before: keep its id and anything added by hand (effort).
+      const prev = imported.find((w) => !keep.has(w.id) && w.recorded && sameActivity(w.recorded, r));
+      const id = prev?.id ?? newId('wo');
+      keep.add(id);
+      await db.workouts.put({
+        ...prev,
+        id,
+        date,
+        type: r.type,
+        durationMin: r.minutes,
+        notes: prev?.notes ?? r.name,
+        startedAt: r.startAt,
+        endedAt: r.endAt,
+        recorded: info(r),
+        imported: true,
+        createdAt: prev?.createdAt ?? now,
+        updatedAt: prev?.updatedAt ?? now,
+      });
+    }
+    await db.workouts.bulkDelete(imported.filter((w) => !keep.has(w.id)).map((w) => w.id));
+    return recorded.length;
+  });
 }
 
 export async function getWorkoutsByDate(date: string): Promise<WorkoutEntry[]> {
@@ -723,6 +787,12 @@ export async function upsertSleep(
     : await db.sleep.where('date').equals(entry.date).first();
   if (existing) {
     const next = { ...existing, ...entry, id: existing.id, updatedAt: now };
+    // Typed over a measured night: the measured minutes no longer describe it.
+    if (entry.asleepMin == null && (entry.bedtime !== existing.bedtime || entry.wakeTime !== existing.wakeTime)) {
+      delete next.asleepMin;
+      delete next.stages;
+      delete next.segments;
+    }
     await db.sleep.put(next);
     return next;
   }
@@ -734,6 +804,9 @@ export async function upsertSleep(
     quality: entry.quality,
     notes: entry.notes,
     source: entry.source,
+    ...(entry.asleepMin != null ? { asleepMin: entry.asleepMin } : {}),
+    ...(entry.stages ? { stages: entry.stages } : {}),
+    ...(entry.segments ? { segments: entry.segments } : {}),
     createdAt: now,
     updatedAt: now,
   };
@@ -1564,4 +1637,31 @@ export async function loadDayBundle(date: string) {
     notes,
     score,
   };
+}
+
+/** Save a whole lifting session at once: every set, the clock times and how hard it was. */
+export async function saveLiftSession(input: {
+  date: string;
+  note: string;
+  exercises: WorkoutExercise[];
+  startedAt: string;
+  endedAt: string;
+  effort?: number;
+}): Promise<WorkoutEntry> {
+  const sameDay = await db.workouts.where('date').equals(input.date).toArray();
+  const existing = sameDay.find((w) => w.notes === input.note);
+  const minutes = Math.max(1, Math.round((Date.parse(input.endedAt) - Date.parse(input.startedAt)) / 60000));
+  let exercises = existing?.exercises;
+  for (const ex of input.exercises) exercises = mergeExercise(exercises, ex);
+  return upsertWorkout({
+    id: existing?.id,
+    date: input.date,
+    type: 'strength',
+    notes: input.note,
+    exercises,
+    startedAt: existing?.startedAt ?? input.startedAt,
+    endedAt: input.endedAt,
+    durationMin: existing?.durationMin && existing.startedAt ? Math.max(existing.durationMin, minutes) : minutes,
+    perceivedEffort: input.effort ?? existing?.perceivedEffort,
+  });
 }

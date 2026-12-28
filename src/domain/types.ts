@@ -246,6 +246,12 @@ export interface AppSettings {
   offerHealthWriteBack?: boolean;
   /** Manual override for Tanaka HRmax (bpm). Null = 208 − 0.7×age. */
   hrMaxOverrideBpm?: number | null;
+  /** Goal after the birthday plan: keep cutting, hold, or build. */
+  nextGoal?: 'cut' | 'hold' | 'build';
+  /** Hard sets per muscle per week. Default 20. */
+  weeklySetGoal?: number;
+  /** Private sync server address. The sign-in key is kept apart and never goes into backups. */
+  syncUrl?: string;
   /** Baseline sleep need hours (WHOOP-style need calc). Default 8. */
   sleepNeedBaselineHours?: number;
   /**
@@ -409,12 +415,37 @@ export interface WaterEntry {
   createdAt: string;
 }
 
+export type SetKind = 'warmup' | 'work' | 'drop' | 'failure';
+
+/** One set as done. Weight is what was on the bar or stack; missing = bodyweight. */
+export interface SetLog {
+  kind: SetKind;
+  kg?: number;
+  reps?: number;
+  /** Effort 6–10; 10 = nothing left */
+  rpe?: number;
+}
+
+/** What a band or another app measured for a workout. Never typed by hand. */
+export interface RecordedInfo {
+  startAt: string;
+  endAt: string;
+  minutes: number;
+  kcal: number | null;
+  avgHr: number | null;
+  maxHr: number | null;
+  distanceM: number | null;
+  sources: string[];
+}
+
 export interface WorkoutExercise {
   name: string;
   sets?: number;
   reps?: number;
   weightKg?: number;
   notes?: string;
+  /** Every set, in order. The fields above keep the best one, so older screens still work. */
+  setLogs?: SetLog[];
 }
 
 export interface WorkoutEntry {
@@ -425,6 +456,12 @@ export interface WorkoutEntry {
   perceivedEffort?: number;
   squash?: SquashSession;
   exercises?: WorkoutExercise[];
+  /** Clock times, when the app timed the session */
+  startedAt?: string;
+  endedAt?: string;
+  recorded?: RecordedInfo;
+  /** True when nobody typed it: it came from the band or another app */
+  imported?: boolean;
   notes?: string;
   createdAt: string;
   updatedAt: string;
@@ -438,6 +475,10 @@ export interface SleepEntry {
   /** ISO datetime wake */
   wakeTime: string;
   quality?: 1 | 2 | 3 | 4 | 5;
+  /** Minutes really asleep, when a device measured it */
+  asleepMin?: number;
+  stages?: { deep: number; rem: number; light: number; awake: number };
+  segments?: { stage: string; startAt: string; endAt: string }[];
   notes?: string;
   source?: MetricSource;
   createdAt: string;

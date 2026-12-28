@@ -56,3 +56,16 @@ export function medianVo2Last30Days(
   const mid = Math.floor(values.length / 2);
   return values.length % 2 === 1 ? values[mid]! : (values[mid - 1]! + values[mid]!) / 2;
 }
+
+/** Average VO2 max for this age and sex (HUNT Study), used as the zero point for body age. */
+export function fitnessReference(age: number, sex: FitnessSex): number {
+  const { ages, means } = tableForSex(sex);
+  if (age <= ages[0]!) return means[0]!;
+  for (let i = 1; i < ages.length; i++) {
+    if (age <= ages[i]!) {
+      const t = (age - ages[i - 1]!) / (ages[i]! - ages[i - 1]!);
+      return means[i - 1]! + t * (means[i]! - means[i - 1]!);
+    }
+  }
+  return means[means.length - 1]!;
+}

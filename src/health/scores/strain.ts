@@ -1,5 +1,6 @@
 /** Tanaka et al. 2001 HRmax estimate; Edwards TRIMP zone weights; PROJECT 85 strain scale 0–21. */
-export const STRAIN_K = 45;
+/** 160 keeps room at the top: an easy day is about 4, an hour of hard squash 14–17, a huge day 20. */
+export const STRAIN_K = 160;
 export const STRAIN_CITATION =
   'HRmax: Tanaka H et al. J Am Coll Cardiol 2001. TRIMP zones: Edwards S. High performance training and racing. 1993. Strain mapping: PROJECT 85 (not medical).';
 
@@ -10,6 +11,8 @@ export type StrainInputs = {
   hrMaxOverride?: number | null;
   hrSamples?: HrSample[];
   steps?: number | null;
+  /** Logged workouts, used when there is no heart rate: effort 1–10 × minutes */
+  sessionLoad?: number | null;
 };
 
 export type ZoneMinutes = {
@@ -82,11 +85,14 @@ export function edwardsTrimp(hrSamples: HrSample[], hrMax: number): { trimp: num
   return { trimp, zoneMinutes };
 }
 
-/** Steps-only estimate when no HR: ~1 TRIMP per 800 steps (light movement). */
+/** No heart rate: about 1 point per 110 steps, the same as an easy walking minute in zone 1. */
 export function trimpFromSteps(steps: number): number {
   if (steps <= 0) return 0;
-  return steps / 800;
+  return steps / 110;
 }
+
+/** Session effort × minutes on the heart-rate scale: an hour at 8/10 is about 180. */
+export const trimpFromSession = (load: number): number => Math.max(0, load) * 0.375;
 
 export function strainFromTrimp(trimp: number, k: number = STRAIN_K): number {
   const strain = 21 * (1 - Math.exp(-trimp / k));
@@ -109,12 +115,12 @@ export function computeStrain(input: StrainInputs): StrainResult {
   }
 
   const steps = input.steps ?? 0;
-  const trimp = trimpFromSteps(steps);
+  const trimp = trimpFromSteps(steps) + trimpFromSession(input.sessionLoad ?? 0);
   return {
     trimp,
     strain: strainFromTrimp(trimp),
     zoneMinutes: { z1: 0, z2: 0, z3: 0, z4: 0, z5: 0 },
     hrMax,
-    estimatedFromSteps: steps > 0,
+    estimatedFromSteps: trimp > 0,
   };
 }

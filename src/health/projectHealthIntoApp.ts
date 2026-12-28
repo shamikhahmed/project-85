@@ -4,9 +4,9 @@
  */
 
 import * as repo from '../data/repository';
-import { localCalendarDay } from '../lib/dates';
+import { localCalendarDay, previousISODate } from '../lib/dates';
 import { pickDayTotal } from './dedupe';
-import { groupSleepNights } from './scores/sleepNights';
+import { activityType, couldMatch, mergeActivities, nights, type Activity } from './consolidate';
 import type { HealthMetricRecord, HealthProvider } from './types';
 
 function providerToSource(
@@ -18,8 +18,8 @@ function providerToSource(
 /** Aggregate steps / weight / sleep / hydration from records into domain tables. */
 export async function projectHealthRecordsIntoApp(
   records: HealthMetricRecord[],
-): Promise<{ steps: number; weights: number; sleep: number; water: number }> {
-  const counts = { steps: 0, weights: 0, sleep: 0, water: 0 };
+): Promise<{ steps: number; weights: number; sleep: number; water: number; workouts: number }> {
+  const counts = { steps: 0, weights: 0, sleep: 0, water: 0, workouts: 0 };
   const days = new Set(records.map((r) => localCalendarDay(r.startAt)));
 
   for (const day of days) {
@@ -60,32 +60,63 @@ export async function projectHealthRecordsIntoApp(
     }
   }
 
-  const sleepSegs = records.filter(
-    (r) =>
-      (r.metricId === 'sleep_asleep' || r.metricId === 'sleep_awake') &&
-      r.provider !== 'manual' &&
-      r.endAt,
-  );
-  const nights = groupSleepNights(
-    sleepSegs.map((r) => ({
-      startAt: r.startAt,
-      endAt: r.endAt!,
-      metricId: r.metricId,
-      value: r.value,
-      provider: r.provider,
-    })),
-  );
-  for (const night of nights) {
-    const first = sleepSegs.find((s) => s.startAt === night.bedtime);
-    const provider = (first?.provider ?? 'apple_health') as HealthProvider;
-    const res = await repo.applyHealthSleepIfAllowed(
-      night.wakeDay,
-      night.bedtime,
-      night.wake,
-      providerToSource(provider),
-    );
+  // The app files a night under the evening it began, so last night belongs to yesterday.
+  for (const night of nights(records.filter((r) => r.provider !== 'manual'))) {
+    const res = await repo.applyHealthSleepIfAllowed(previousISODate(night.wakeDay), night.bedtime, night.wake, night.source === 'Fitbit Air' ? 'google_health' : 'apple_health', {
+      asleepMin: night.asleepMinutes,
+      stages: night.stages ?? undefined,
+      segments: night.segments,
+    });
     if (res === 'applied') counts.sleep += 1;
   }
 
+  counts.workouts = await projectWorkouts(records);
   return counts;
+}
+
+/** Stored next to a workout record: what the source called it and what it measured. */
+export interface WorkoutMeta {
+  activity?: string;
+  kcal?: number | null;
+  distanceM?: number | null;
+  avgHr?: number | null;
+  maxHr?: number | null;
+}
+
+export function activityFromRecord(r: HealthMetricRecord): Activity | null {
+  if (r.metricId !== 'workout' || r.deletedAt || !r.endAt) return null;
+  let meta: WorkoutMeta = {};
+  try {
+    meta = r.provenanceJson ? (JSON.parse(r.provenanceJson) as WorkoutMeta) : {};
+  } catch {
+    /* unreadable extra details: the times are still good */
+  }
+  const name = meta.activity ?? 'Workout';
+  return {
+    id: `${r.provider}:${r.sourceRecordId ?? r.id}`,
+    type: activityType(name),
+    name,
+    startAt: r.startAt,
+    endAt: r.endAt,
+    provider: r.provider,
+    sourceApp: r.sourceApp,
+    deviceName: r.deviceName,
+    kcal: meta.kcal,
+    distanceM: meta.distanceM,
+    avgHr: meta.avgHr,
+    maxHr: meta.maxHr,
+  };
+}
+
+/**
+ * Put recorded workouts on their days. A recording of something already logged here adds its heart
+ * rate and calories to that entry; anything else becomes one new entry. Safe to run again and again.
+ */
+async function projectWorkouts(records: HealthMetricRecord[]): Promise<number> {
+  const merged = mergeActivities(records.map(activityFromRecord).filter((a): a is Activity => a != null));
+  const byDay = new Map<string, typeof merged>();
+  for (const m of merged) byDay.set(localCalendarDay(m.startAt), [...(byDay.get(localCalendarDay(m.startAt)) ?? []), m]);
+  let n = 0;
+  for (const [day, list] of byDay) n += await repo.applyRecordedWorkouts(day, list, couldMatch);
+  return n;
 }

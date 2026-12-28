@@ -29,6 +29,8 @@ export interface BridgeSample {
   sourceApp: string | null;
   sourceRecordId: string | null;
   sleepState?: string | null;
+  /** Workout details: what the app called it, energy, distance */
+  meta?: { activity?: string; kcal?: number | null; distanceM?: number | null };
 }
 
 const TYPE_MAP: Record<
@@ -222,6 +224,37 @@ export async function requestHealthAuthorization(): Promise<{
   }
 }
 
+export const READ_LIMIT = 10_000;
+const HOURS_PER_READ: Record<string, number> = { heart_rate: 6, steps: 24, distance: 24, active_energy: 24, basal_energy: 24 };
+
+/** Split a date range so one read never hits the limit. */
+export function readWindows(metricId: string, from: string, to: string): { from: string; to: string }[] {
+  const step = (HOURS_PER_READ[metricId] ?? 24 * 31) * 3_600_000;
+  const end = Date.parse(to);
+  const out: { from: string; to: string }[] = [];
+  for (let t = Date.parse(from); t < end; t += step) {
+    out.push({ from: new Date(t).toISOString(), to: new Date(Math.min(end, t + step)).toISOString() });
+  }
+  return out;
+}
+
+/** Heart rate every few seconds is more than any score needs: keep one average per minute and source. */
+export function perMinute(rows: BridgeSample[]): BridgeSample[] {
+  const by = new Map<string, { sum: number; n: number; row: BridgeSample }>();
+  for (const r of rows) {
+    const at = Math.floor(Date.parse(r.startAt) / 60000) * 60000;
+    const key = `${r.sourceApp ?? ''}|${at}`;
+    const cur = by.get(key);
+    if (cur) {
+      cur.sum += r.value;
+      cur.n += 1;
+    } else {
+      by.set(key, { sum: r.value, n: 1, row: { ...r, startAt: new Date(at).toISOString(), endAt: new Date(at + 60000).toISOString(), sourceRecordId: `hr|${key}` } });
+    }
+  }
+  return [...by.values()].map(({ sum, n, row }) => ({ ...row, value: Math.round(sum / n) }));
+}
+
 function mapSample(
   sample: HealthSample,
   metricId: string,
@@ -236,7 +269,8 @@ function mapSample(
     endAt: sample.endDate ?? null,
     deviceName: sample.deviceType ?? null,
     sourceApp: sample.sourceName ?? null,
-    sourceRecordId: sample.platformId ?? sample.sourceId ?? null,
+    // sourceId is the app, not the reading: on its own it would make every sample look like one.
+    sourceRecordId: sample.platformId ?? `${sample.sourceId ?? ''}|${sample.dataType}|${sample.startDate}`,
     sleepState: sample.sleepState ?? null,
   };
 }
@@ -255,14 +289,21 @@ export async function queryAuthorizedQuantitySamples(opts: {
   const Health = await loadHealthPlugin();
   if (!Health) return [];
   try {
-    const result = await Health.readSamples({
-      dataType: mapping.dataType,
-      startDate: opts.from,
-      endDate: opts.to,
-      limit: 500,
-      ascending: true,
-    });
-    return (result.samples ?? []).map((s) => {
+    const samples: HealthSample[] = [];
+    // The phone returns a limited number per request, oldest first, so a busy type (heart rate every
+    // few seconds) must be read in short windows or the newest days are cut off.
+    for (const w of readWindows(mapping.metricId, opts.from, opts.to)) {
+      const result = await Health.readSamples({
+        dataType: mapping.dataType,
+        startDate: w.from,
+        endDate: w.to,
+        limit: READ_LIMIT,
+        ascending: true,
+      });
+      samples.push(...(result.samples ?? []));
+    }
+    if (mapping.metricId === 'heart_rate') return perMinute(samples.map((x) => mapSample(x, 'heart_rate', 'heart')));
+    return samples.map((s) => {
       // Sleep stages: awake separate; inBed separate; rem/deep/light/asleep → asleep.
       if (mapping.dataType === 'sleep') {
         if (s.sleepState === 'inBed') {
@@ -292,12 +333,15 @@ export async function queryWorkouts(opts: {
   const Health = await loadHealthPlugin();
   if (!Health) return [];
   try {
-    const result = await Health.queryWorkouts({
-      startDate: opts.from,
-      endDate: opts.to,
-      limit: 100,
-    });
-    return (result.workouts ?? []).map((w) => ({
+    const workouts = [];
+    let anchor: string | undefined;
+    for (let page = 0; page < 20; page++) {
+      const result = await Health.queryWorkouts({ startDate: opts.from, endDate: opts.to, limit: 100, ...(anchor ? { anchor } : {}) });
+      workouts.push(...(result.workouts ?? []));
+      if (!result.anchor || !result.workouts?.length) break;
+      anchor = result.anchor;
+    }
+    return workouts.map((w) => ({
       metricId: 'workout',
       category: 'activity' as const,
       value: Math.round((w.duration ?? 0) / 60),
@@ -306,7 +350,8 @@ export async function queryWorkouts(opts: {
       endAt: w.endDate ?? null,
       deviceName: null,
       sourceApp: w.sourceName ?? null,
-      sourceRecordId: w.platformId ?? w.sourceId ?? null,
+      sourceRecordId: w.platformId ?? `${w.sourceId ?? ''}|${w.startDate}`,
+      meta: { activity: String(w.workoutType ?? 'Workout'), kcal: w.totalEnergyBurned ?? null, distanceM: w.totalDistance ?? null },
     }));
   } catch (e) {
     console.info('[health] queryWorkouts failed:', e instanceof Error ? e.message : e);

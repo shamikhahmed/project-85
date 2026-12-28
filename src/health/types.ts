@@ -7,6 +7,7 @@ export type HealthProvider =
   | 'manual'
   | 'apple_health'
   | 'google_health'
+  | 'strava'
   | 'zepp_via_apple'
   | 'project85_estimate'
   | 'unknown';
@@ -62,6 +63,8 @@ export interface HealthMetricRecord {
   sourceRecordId: string | null;
   kind: HealthRecordKind;
   quality: 'high' | 'medium' | 'low' | 'unknown';
+  /** Sleep: deep, rem, light, awake or asleep */
+  stage?: string | null;
   provenanceJson?: string;
   deletedAt: string | null;
   createdAt: string;
