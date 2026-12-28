@@ -13,7 +13,7 @@ import { addLocalCalendarDays, parseLocalDate, toLocalISODate } from '../lib/dat
 import { PLAN_NOTE_PREFIX } from '../lib/trainingLog';
 import { demoUrl, mediaFor } from '../domain/exerciseMedia';
 import { mediaSources } from '../components/ExerciseGif';
-import { moveFor } from './figure';
+import { move3dFor } from '../move3d/names';
 import { useAppStore } from '../store/useAppStore';
 import { Demo, Logger } from './Logger';
 import { buildLive, hardCount, lastSets, readLive, volume, type LiveSession } from './live';
@@ -70,7 +70,7 @@ export function TrainHome() {
     const t = window.setTimeout(() => {
       const names = new Set(week.flatMap((d) => exercisesFor(dayKeyOf(d.s, d.date))).flatMap((e) => [e.name, e.blockB ?? '']));
       for (const n of names) {
-        const url = n && !moveFor(n) ? mediaSources(mediaFor(n), 'gif')[0] : null;
+        const url = n && !move3dFor(n) ? mediaSources(mediaFor(n), 'gif')[0] : null;
         if (url) void fetch(url, { mode: 'no-cors' }).catch(() => undefined);
       }
     }, 3000);

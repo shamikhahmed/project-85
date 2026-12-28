@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import * as repo from '../data/repository';
 import { fallbackFor, orderedAlternatives, SWAP_REASONS, type SwapReason } from '../domain/exerciseSwap';
@@ -9,8 +9,7 @@ import { beep } from '../lib/voice';
 import type { SetKind, WorkoutEntry } from '../domain/types';
 import { ExerciseGif } from '../components/ExerciseGif';
 import { useAppStore } from '../store/useAppStore';
-import { Figure } from './Figure';
-import { moveFor } from './figure';
+import { move3dFor, stillOf } from '../move3d/names';
 import { hardCount, lastSets, matchLast, num, plates, problem, saveLive, toExercises, volume, warmupSteps, type LiveSession, type LiveSet } from './live';
 import { Icon, Sheet, useAwake } from './parts';
 
@@ -22,8 +21,11 @@ const KIND: Record<SetKind, { short: string; label: string; hint: string }> = {
 };
 const fmtKg = (n: number) => String(Math.round(n * 100) / 100);
 
+const Body3D = lazy(() => import('../move3d/Body3D'));
 export function Demo({ name, still }: { name: string; still?: boolean }) {
-  if (moveFor(name)) return <Figure name={name} still={still} label={`${name}, shown by a moving figure`} />;
+  const id = move3dFor(name);
+  if (id && still) return <img className="still" src={stillOf(id)} alt="" loading="lazy" width={56} height={56} />;
+  if (id) return <Suspense fallback={<div className="b3"><img src={stillOf(id)} alt="" /></div>}><Body3D id={id} label={name} /></Suspense>;
   return mediaFor(name) ? <ExerciseGif name={name} size={still ? 'sm' : 'lg'} /> : null;
 }
 
@@ -169,7 +171,7 @@ export function Logger({ start, dayKey, history, onClose, onSaved }: { start: Li
           </div>
         </div>
 
-        <div className="v-stage" key={ex.name}><Demo name={ex.name} /></div>
+        <div className="v-stage"><Demo name={ex.name} /></div>
         <div className="v-row top">
           <div>
             <h2 style={{ fontSize: '1.375rem', letterSpacing: '-0.02em' }}>{ex.name}</h2>

@@ -1039,3 +1039,25 @@ label:has(> input[type='checkbox']) > input[type='checkbox'] {
   flex: none;
   accent-color: var(--accent);
 }
+
+/* The 3D body */
+.b3 {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.b3 canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.b3 img,
+.v-thumb img.still {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
