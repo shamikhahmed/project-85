@@ -1,3 +1,6 @@
+import { focusKey } from '../coach/app';
+import { focusById } from '../coach/plan';
+import { useNavigate } from 'react-router-dom';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { addDays, format } from 'date-fns';
 import plan from '../domain/trainingPlan.json';
@@ -139,6 +142,7 @@ function PlanTraining({ onQuick }: { onQuick?: () => void }) {
   const [history, setHistory] = useState<WorkoutEntry[]>([]);
   const [rest, setRest] = useState<RestState>(null);
   const [swaps, setSwaps] = useState<ActiveSwapMap>({});
+  const go = useNavigate();
   const [playing, setPlaying] = useState(() => {
     const q = new URLSearchParams(window.location.hash.split('?')[1] ?? window.location.search);
     return q.get('play') === '1' && sessionFor(toLocalISODate(), settings?.routines).kind === 'lift';
@@ -577,7 +581,7 @@ function PlanTraining({ onQuick }: { onQuick?: () => void }) {
             )}
           </section>
 
-          <button type="button" className="btn btn-primary train-play" onClick={() => setPlaying(true)}>
+          <button type="button" className="btn btn-primary train-play" onClick={() => (focusById(focusKey(day)) ? go(`/train?play=1&do=${focusKey(day)}`) : setPlaying(true))}>
             ▶ Start workout
             <span>
               {exercises.length} · {sessionLabel}

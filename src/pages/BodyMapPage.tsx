@@ -390,8 +390,8 @@ export function BodyMapPage() {
         <p className="briefing-kicker">My Physique</p>
         <h1>Measurements</h1>
         <p className="muted">
-          Every site is its own record. Left ≠ right, relaxed ≠ flexed. History is append-only.
-          Calculations: <Link to="/body">Body Intelligence</Link>.
+          Waist and shoulders matter most for your shape. Every measurement is kept.
+          See <Link to="/body">body numbers</Link>.
         </p>
         <div className="physique-stats" aria-label="Coverage">
           <div>

@@ -2,9 +2,9 @@
 
 Personal birthday transformation mission control. Local-first **PWA** for one person.
 
-**Mission:** 3 Nov 2026 → 15 Jan 2027 · **Target:** 85.0 kg · **Start:** 96.0 kg (11 kg to lose)
+**Mission:** 3 Nov 2026 → 15 Jan 2027 · **Target:** 90.0 kg · **Start:** 96.0 kg (6 kg to lose)
 
-**Live PWA:** https://shamikhahmed.github.io/project-85/  
+**Live PWA:** https://shamikhahmed.github.io/p90/ (also kept at https://shamikhahmed.github.io/project-85/)  
 (iPhone Safari → Share → **Add to Home Screen**)
 
 ## Quick start
@@ -86,3 +86,7 @@ Vite · React 19 · TypeScript · Dexie · Zustand · Recharts · Framer Motion 
 ## Credits
 
 The 3D body is built from the MakeHuman base mesh, released under CC0. Its shape, rig, movements and drawing are this app's own.
+
+## Two addresses
+
+`npm run deploy:pages` updates the old address, which icons already on a phone use. The P90 address is the `p90/` folder of the `shamikhahmed.github.io` repo: build it with `PAGES_BASE=/p90/ npm run build:pages` and copy `dist` there. Update both together.

@@ -1834,6 +1834,9 @@ button {
 .report-trend.worse {
   color: #ffb454;
 }
+[data-theme='light'] .report-trend.worse {
+  color: #9a5200;
+}
 .report-fix {
   padding: 12px;
   border-radius: 12px;
@@ -2768,4 +2771,26 @@ input[inputmode='numeric'] {
   .page-cols > .greeting,
   .page-cols > .page-header { column-span: all; margin-bottom: var(--space-3); }
   .page-cols > .btn { width: auto; }
+}
+
+/* Every control is big enough for a thumb */
+:root:root .swap-link,
+:root:root .swap-seg button,
+:root:root .ex-rest-btn,
+:root:root .wb-chips button,
+:root:root .wb-seg button,
+:root:root .wb-inline.btn,
+:root:root .wb-mini,
+:root:root .seg-switch .seg-item,
+:root:root .physique-tabs button,
+.section-head > a {
+  min-height: 44px;
+  height: auto;
+}
+.section-head > a {
+  display: inline-flex;
+  align-items: center;
+}
+.top-bar-brand {
+  min-width: 44px;
 }

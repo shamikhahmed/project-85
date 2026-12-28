@@ -2,7 +2,7 @@
 // First run: open it in Scriptable and tap play. It asks for your server address and key once and keeps
 // both in the iPhone Keychain. Nothing secret is in this file.
 
-const APP = 'https://shamikhahmed.github.io/project-85/';
+const APP = 'https://shamikhahmed.github.io/p90/';
 const C = { bg: '#0B0D10', track: '#242B31', text: '#F4F6F1', muted: '#B8C0B8', lime: '#C4F36B', blue: '#8FB8FF', orange: '#FFA45C' };
 const K_URL = 'p85-url';
 const K_KEY = 'p85-key';

@@ -109,7 +109,7 @@ function recoveryDomain(rhr: number | null, hrv: number | null): DomainScore {
       score: null,
       max: 100,
       status: 'insufficient',
-      explanation: 'Resting HR / HRV require a wearable import (not available in PWA alone).',
+      explanation: 'Needs resting heart rate or heart rate variability from your band.',
       inputsUsed: [],
     };
   }
@@ -136,7 +136,7 @@ function recoveryDomain(rhr: number | null, hrv: number | null): DomainScore {
     max: 100,
     status: score >= 60 ? 'ok' : 'attention',
     explanation:
-      'Heuristic from RHR/HRV when present. Not a readiness diagnosis; source recovery scores stay separate.',
+      'A simple check of your heart readings this week. Your daily recovery score is on Recovery.',
     inputsUsed: used,
   };
 }
@@ -189,7 +189,7 @@ function fitnessDomain(vo2: number | null, age: number | null): DomainScore {
       score: null,
       max: 100,
       status: 'insufficient',
-      explanation: 'VO₂ max estimate requires Apple Health / Google Health import.',
+      explanation: 'Needs a cardio fitness reading from your band.',
       inputsUsed: [],
     };
   }

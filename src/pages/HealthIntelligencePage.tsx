@@ -131,6 +131,8 @@ export function HealthIntelligencePage() {
   const [dailyRow, setDailyRow] = useState<DailyScoreRow | undefined>();
   const [journalRow, setJournalRow] = useState<JournalTagRow | undefined>();
   const [vo2Median, setVo2Median] = useState<number | null>(null);
+  /** 7-day averages from the band */
+  const [heart, setHeart] = useState<{ rhr: number | null; hrv: number | null }>({ rhr: null, hrv: null });
   const [journalInsights, setJournalInsights] = useState<string[]>([]);
   const [phenoOpen, setPhenoOpen] = useState(false);
   const [labDate, setLabDate] = useState(toLocalISODate());
@@ -200,6 +202,12 @@ export function HealthIntelligencePage() {
         .filter((r) => r.metricId === 'vo2_max' && !r.deletedAt)
         .map((r) => ({ at: r.startAt, vo2: r.value }));
       setVo2Median(medianVo2Last30Days(vo2Samples));
+      const from = addLocalCalendarDays(today, -7);
+      const mean = (id: string) => {
+        const v = records.filter((r) => r.metricId === id && !r.deletedAt && toLocalISODate(new Date(r.startAt)) >= from).map((r) => r.value);
+        return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null;
+      };
+      setHeart({ rhr: mean('resting_heart_rate'), hrv: mean('hrv') });
 
       const start = previousISODate(today);
       let cursorInsight = start;
@@ -274,13 +282,13 @@ export function HealthIntelligencePage() {
       sleepTargetHours: settings.sleepTargetHours,
       stepsAvg7: stepsAvg,
       stepsTarget: settings.stepsTarget,
-      restingHrBpm: null,
-      hrvMsAvg7: null,
+      restingHrBpm: heart.rhr,
+      hrvMsAvg7: heart.hrv,
       weightTrendKgPerWeek: trend.avg7ChangeKg,
-      vo2Max: null,
+      vo2Max: vo2Median,
       bmi,
     });
-  }, [settings, agg, sleepAvg, stepsAvg, trend.avg7ChangeKg]);
+  }, [settings, agg, sleepAvg, stepsAvg, trend.avg7ChangeKg, heart, vo2Median]);
 
   const bodyIntel = useMemo(() => {
     if (!settings) return null;
@@ -384,11 +392,11 @@ export function HealthIntelligencePage() {
   return (
     <div className="stack page">
       <header className="panel page-header">
-        <p className="briefing-kicker">Health Intelligence</p>
-        <h1>Today’s health briefing</h1>
+        <p className="briefing-kicker">All readings</p>
+        <h1>Your health today</h1>
         <p className="muted">
-          Local-first. Wearable imports stay honest: no fake “connected” states. Deep metrics live
-          on <Link to="/body">Body Intelligence</Link> and <Link to="/physique">Body Map</Link>.
+          Every reading, and where it came from. More in <Link to="/body">Body numbers</Link> and{' '}
+          <Link to="/physique">Measurements</Link>.
         </p>
       </header>
 

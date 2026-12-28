@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.0.2: New link and a full check (2026-12-28)
+
+- P90 has its own link: https://shamikhahmed.github.io/p90/. The old link keeps working, so an icon already on a phone keeps its data.
+- **Start workout** in the week plan opened the old player without the coach. It now opens the coach.
+- **All readings** said there were no heart or fitness readings even when there were. Fixed.
+- Progress and My shape count sets the same way, with the same goals.
+- Small buttons in the plan, library and builder are now big enough for a thumb. "Worse than last week" is readable in light mode.
+
 ## v1.0.1: P90 (2026-12-28)
 
 - The app is now called **P90**. The web address and your data stay where they are.

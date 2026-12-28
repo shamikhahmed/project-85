@@ -4,7 +4,7 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const preview = process.env.VITE_PREVIEW === '1';
-const base = preview ? './' : process.env.GITHUB_PAGES === '1' ? '/project-85/' : '/';
+const base = preview ? './' : process.env.GITHUB_PAGES === '1' ? (process.env.PAGES_BASE ?? '/project-85/') : '/';
 
 export default defineConfig({
   base,

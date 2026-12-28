@@ -84,7 +84,7 @@
   line-height: 0.95;
 }
 .v-num small {
-  font-size: 0.45em;
+  font-size: max(11px, 0.45em);
   color: var(--text-muted);
   margin-left: 0.12em;
   letter-spacing: 0;

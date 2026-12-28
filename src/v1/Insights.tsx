@@ -1,3 +1,4 @@
+import { MUSCLE_NAME, SHAPE, WEEK_SETS, weekSets } from '../coach/plan';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -209,7 +210,7 @@ export function ProgressHome() {
   const last = weights.at(-1);
   const week = weights.filter((w) => w.date > addLocalCalendarDays(today, -7));
   const avg = week.length ? week.reduce((t, w) => t + w.weightKg, 0) / week.length : null;
-  const goal = settings.weeklySetGoal ?? 20;
+  const sets = weekSets(o.workouts, today);
   const sq = squashStats(o.workouts, today);
   const up = lifts.filter((l) => l.status === 'up').length;
   return (
@@ -237,9 +238,9 @@ export function ProgressHome() {
         </div>
       )}
       <div className="v-card">
-        <div className="v-row"><h2>Hard sets this week</h2><span className="v-sub">Goal {goal} each</span></div>
+        <div className="v-row"><h2>Hard sets this week</h2><Link to="/shape" className="v-link">My shape</Link></div>
         <div className="v-sets" style={{ marginTop: 12 }}>
-          {o.sets.map((s) => <div key={s.id}><div className="v-row"><span>{s.label}</span><span className="v-num" style={{ fontSize: '1.15rem' }}>{s.sets}</span></div><Bar value={s.sets} of={goal} lime /></div>)}
+          {SHAPE.map((m) => <div key={m}><div className="v-row"><span>{MUSCLE_NAME[m]}</span><span className="v-num" style={{ fontSize: '1.15rem' }}>{Math.round(sets[m])}<small>/ {WEEK_SETS[m]}</small></span></div><Bar value={sets[m]} of={WEEK_SETS[m]} lime /></div>)}
         </div>
       </div>
       <div className="v-tiles">
