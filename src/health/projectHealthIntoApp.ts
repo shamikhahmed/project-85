@@ -16,8 +16,8 @@ function providerToSource(
 }
 
 /** Aggregate steps / weight / sleep / hydration from records into domain tables. */
-/** `days`: dates fetched whole. One with no workout left loses its imported ones. */
-export async function projectHealthRecordsIntoApp(records: HealthMetricRecord[], days: Iterable<string> = []): Promise<{ steps: number; weights: number; sleep: number; water: number; workouts: number }> {
+/** `fetched`: dates fetched whole. One with no workout left loses its imported ones. */
+export async function projectHealthRecordsIntoApp(records: HealthMetricRecord[], fetched: Iterable<string> = []): Promise<{ steps: number; weights: number; sleep: number; water: number; workouts: number }> {
   const counts = { steps: 0, weights: 0, sleep: 0, water: 0, workouts: 0 };
   const days = new Set(records.map((r) => localCalendarDay(r.startAt)));
 
@@ -69,7 +69,7 @@ export async function projectHealthRecordsIntoApp(records: HealthMetricRecord[],
     if (res === 'applied') counts.sleep += 1;
   }
 
-  counts.workouts = await projectWorkouts(records, days);
+  counts.workouts = await projectWorkouts(records, fetched);
   return counts;
 }
 
