@@ -71,7 +71,7 @@ function dailyHrv(
   return { value: avg, kind: hrvKindForProvider(provider) };
 }
 
-function hrSamplesForDay(
+export function hrSamplesForDay(
   records: HealthMetricRecord[],
   date: ISODate,
 ): { at: string; bpm: number }[] {

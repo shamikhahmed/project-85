@@ -4,6 +4,8 @@ import * as repo from '../data/repository';
 import { fallbackFor, orderedAlternatives, SWAP_REASONS, type SwapReason } from '../domain/exerciseSwap';
 import { formatClock } from '../domain/restTimer';
 import { mediaFor } from '../domain/exerciseMedia';
+import { haptic } from '../lib/haptic';
+import { drawShare, sendShare } from './share';
 import { isNewBest, progressionHint } from '../lib/trainingLog';
 import { beep } from '../lib/voice';
 import type { SetKind, WorkoutEntry } from '../domain/types';
@@ -13,8 +15,8 @@ import { move3dFor, stillOf } from '../move3d/names';
 import { liveExercise, modelNow, targetFor, todayFor, type CoachData } from '../coach/app';
 import { liftOf, step } from '../coach/kit';
 import { nextSet, prescribe } from '../coach/prescribe';
-import { hardCount, lastSets, matchLast, num, plates, problem, saveLive, toExercises, volume, warmupSteps, type LiveSession, type LiveSet } from './live';
-import { Icon, Sheet, useAwake } from './parts';
+import { hardCount, lastSets, matchLast, num, plates, problem, saveLive, toExercises, volume, warmupSteps, type LiveSession, type LiveSet, fmtKg } from './live';
+import { Count, Icon, Sheet, useAwake } from './parts';
 
 const KIND: Record<SetKind, { short: string; label: string; hint: string }> = {
   warmup: { short: 'W', label: 'Warm-up', hint: 'Not counted' },
@@ -22,7 +24,6 @@ const KIND: Record<SetKind, { short: string; label: string; hint: string }> = {
   drop: { short: 'D', label: 'Drop set', hint: 'Lighter, straight after' },
   failure: { short: 'F', label: 'To failure', hint: 'No reps left' },
 };
-const fmtKg = (n: number) => String(Math.round(n * 100) / 100);
 
 const Body3D = lazy(() => import('../move3d/Body3D'));
 export function Demo({ name, still }: { name: string; still?: boolean }) {
@@ -91,7 +92,7 @@ export function Logger({ start, dayKey, history, coach, onClose, onSaved }: { st
     if (left <= 0) {
       beeped.current = rest.endsAt;
       beep(true);
-      navigator.vibrate?.([120, 60, 120]);
+      haptic([120, 60, 120]);
     }
   }, [left, rest]);
   const over = rest != null && left <= 0;
@@ -147,7 +148,7 @@ export function Logger({ start, dayKey, history, coach, onClose, onSaved }: { st
     const bad = problem(s);
     if (bad) return setError(bad);
     setSet(i, { done: true });
-    navigator.vibrate?.(15);
+    haptic(15);
     setTip(null);
     setFeel(s.kind === 'warmup' ? null : { at: live.at, i, said: null });
     // The next unfinished set starts from what was just lifted, unless it has its own numbers.
@@ -171,7 +172,7 @@ export function Logger({ start, dayKey, history, coach, onClose, onSaved }: { st
   const kit = liftOf(ex.name).kit;
   /** Plus and minus change every set still to do, one step on his gym's rack at a time. */
   const nudge = (kg: 0 | 1 | -1, reps: number) => {
-    navigator.vibrate?.(8);
+    haptic(8);
     edit((s) => {
       for (const x of s.exercises[s.at].sets) {
         if (x.done || x.kind !== 'work') continue;
@@ -184,7 +185,7 @@ export function Logger({ start, dayKey, history, coach, onClose, onSaved }: { st
   const todo = ex.sets.find((s) => !s.done && s.kind === 'work');
   const say = (rpe: number) => {
     if (!feel) return;
-    navigator.vibrate?.(12);
+    haptic(12);
     setFeel({ ...feel, said: rpe });
     edit((s) => {
       s.exercises[feel.at].sets[feel.i].rpe = rpe;
@@ -192,7 +193,7 @@ export function Logger({ start, dayKey, history, coach, onClose, onSaved }: { st
     });
   };
   const all = () => {
-    navigator.vibrate?.([15, 40, 15]);
+    haptic([15, 40, 15]);
     edit((s) => s.exercises[s.at].sets.forEach((x) => { if (!problem(x)) x.done = true; }));
     setFeel(null);
     setRest(null);
@@ -471,7 +472,7 @@ function Finish({ live, coach, endedAt, history, onBack, onSaved }: { live: Live
   const vol = volume(list);
   const before = useMemo(() => history.filter((w) => w.date < live.date && w.notes === live.note && w.exercises?.some((e) => e.setLogs)).sort((a, b) => b.date.localeCompare(a.date))[0], [history, live]);
   const was = before ? volume(before.exercises ?? []) : 0;
-  const bests = list.filter((e) => isNewBest(history, e.name, live.date, e.weightKg, e.reps));
+  const bests = list.filter((e) => hardCount([e]) > 0 && isNewBest(history, e.name, live.date, e.weightKg, e.reps));
   /** What the coach will ask for next time, now that it has seen today. */
   const after = useMemo(() => {
     if (!coach || !live.coach) return new Map<string, string>();
@@ -485,6 +486,22 @@ function Finish({ live, coach, endedAt, history, onBack, onSaved }: { live: Live
       return [[e.name, `${t.kg != null ? `${fmtKg(t.kg)} kg × ` : ''}${t.reps}${t.timed ? ' s' : ''}`] as const];
     }));
   }, [coach, live, list]);
+  const [picture, setPicture] = useState<File | null>(null);
+  const lead = move3dFor(list[0]?.name ?? '') ?? 'inclinePress';
+  useEffect(() => {
+    let off = false;
+    // Drawn before the tap: the iPhone only opens its share sheet straight from one.
+    void drawShare({
+      title: live.title, still: lead, sub: `${live.date.split('-').reverse().join('/')}${bests.length ? `, ${bests.length} new best${bests.length > 1 ? 's' : ''}` : ''}`,
+      stats: [{ value: String(mins), label: 'minutes' }, { value: String(hardCount(list)), label: 'hard sets' }, ...(vol ? [{ value: vol.toLocaleString('en'), label: 'kg lifted' }] : [])],
+      rows: list.map((e) => ({ name: e.name, value: `${e.weightKg == null ? '' : `${fmtKg(e.weightKg)} × `}${e.reps ?? ''}` })),
+    }).then((f) => !off && setPicture(f));
+    if (bests.length) haptic([20, 60, 20]);
+    return () => {
+      off = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const save = async () => {
     setBusy(true);
     setError(false);
@@ -504,14 +521,22 @@ function Finish({ live, coach, endedAt, history, onBack, onSaved }: { live: Live
         <div className="v-row" style={{ minHeight: 44 }}>
           <button type="button" className="v-round" aria-label="Back to the workout" onClick={onBack}><Icon n="back" /></button>
         </div>
+        {bests.length > 0 && (
+          <section className="v-best">
+            <img src={stillOf(move3dFor(bests[0].name) ?? 'inclinePress')} alt="" />
+            <h2>New best</h2>
+            <p className="v-num">{fmtKg(bests[0].weightKg!)}<small>kg × {bests[0].reps ?? 1}</small></p>
+            <span>{bests[0].name}</span>
+          </section>
+        )}
         <div>
           <h1 style={{ fontSize: '2rem', letterSpacing: '-0.03em', margin: 0 }}>{live.title} done</h1>
           <p className="v-sub">{bests.length ? `${bests.length} new best${bests.length > 1 ? 's' : ''} today` : was && vol > was ? `${Math.round((vol / was - 1) * 100)}% more lifted than last time` : 'Every set is counted'}</p>
         </div>
         <div className="v-rings">
-          {[[String(mins), 'Minutes'], [String(hardCount(list)), 'Hard sets'], [vol.toLocaleString('en'), 'kg lifted']].map(([v, l]) => (
+          {([[mins ?? 0, 'Minutes'], [hardCount(list), 'Hard sets'], [vol, 'kg lifted']] as const).map(([v, l]) => (
             <div key={l} className="v-card" style={{ padding: '14px 12px' }}>
-              <span className="v-num" style={{ fontSize: '2.1rem', display: 'block', marginBottom: 4 }}>{v}</span>
+              <span className="v-num" style={{ fontSize: '2.1rem', display: 'block', marginBottom: 4 }}><Count to={v} /></span>
               <span className="v-sub">{l}</span>
             </div>
           ))}
@@ -533,6 +558,7 @@ function Finish({ live, coach, endedAt, history, onBack, onSaved }: { live: Live
             <button key={r} type="button" role="radio" aria-checked={effort === r} aria-label={`${r}, ${EFFORT[r]}`} onClick={() => setEffort(r)}>{r}</button>
           ))}
         </div>
+        <button type="button" className="v-btn" disabled={!picture} onClick={() => picture && void sendShare(picture)}>Share as a picture</button>
         {error && <p className="v-error" role="alert">Could not save. Your sets are still here, so try again.</p>}
       </div>
       <div className="v-dock">

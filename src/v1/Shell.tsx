@@ -5,6 +5,7 @@ import { cloudBackup, cloudSync, hasSyncKey, shareSummary, loadHistory } from '.
 import { calorieTargetFor, sessionFor } from '../domain/plan';
 import * as repo from '../data/repository';
 import { addLocalCalendarDays } from '../lib/dates';
+import { haptic } from '../lib/haptic';
 import { useAppStore } from '../store/useAppStore';
 import { Icon } from './parts';
 import { useCoach, useOverview, useQuick } from './quick';
@@ -22,12 +23,12 @@ export function BottomNav() {
   const show = useQuick((s) => s.show);
   const tab = (t: (typeof TABS)[number]) => {
     const on = pathname === t.to || (t.also as readonly string[]).includes(pathname);
-    return <NavLink key={t.to} to={t.to} end className={() => `bottom-item${on ? ' active' : ''}`} aria-current={on ? 'page' : undefined}><span className="bottom-icon"><Icon n={t.icon} size={22} /></span><span>{t.label}</span></NavLink>;
+    return <NavLink key={t.to} to={t.to} end onClick={() => haptic()} className={() => `bottom-item${on ? ' active' : ''}`} aria-current={on ? 'page' : undefined}><span className="bottom-icon"><Icon n={t.icon} size={22} /></span><span>{t.label}</span></NavLink>;
   };
   return (
     <nav className="bottom-nav v-nav" aria-label="Main">
       {TABS.slice(0, 2).map(tab)}
-      <button type="button" className="plus" aria-label="Add food, water, weight or sleep" onClick={() => show('meal')}><Icon n="plus" size={24} /></button>
+      <button type="button" className="plus" aria-label="Add food, water, weight or sleep" onClick={() => { haptic(); show('meal'); }}><Icon n="plus" size={24} /></button>
       {TABS.slice(2).map(tab)}
     </nav>
   );

@@ -3,7 +3,7 @@ import * as repo from '../data/repository';
 import { nights, sourceLabel, type Night } from '../health/consolidate';
 import { bodyAge, type BodyAgeResult } from '../health/scores/bodyAge';
 import type { RecoveryResult } from '../health/scores/recovery';
-import { asleepMinutesFromSleep, DAILY_SCORE_FORMULA_VERSION, recomputeDailyScoresForDates } from '../health/recomputeScores';
+import { asleepMinutesFromSleep, DAILY_SCORE_FORMULA_VERSION, hrSamplesForDay, recomputeDailyScoresForDates } from '../health/recomputeScores';
 import { goToBedBy } from '../health/scores/sleepPerf';
 import type { HealthMetricRecord } from '../health/types';
 import { LIBRARY_MUSCLE_INDEX } from '../domain/exerciseLibrary';
@@ -34,6 +34,8 @@ export interface Overview {
   bedBy: string | null;
   loadTarget: [number, number] | null;
   workouts: WorkoutEntry[];
+  /** Today's heart rate: [minute of the day, bpm] */
+  heart: [number, number][];
   muscles: MuscleStatus[];
   sets: { id: MuscleGroup; label: string; sets: number }[];
   bodyAge: BodyAgeResult | null;
@@ -207,6 +209,10 @@ export async function loadOverview(today = toLocalISODate()): Promise<Overview> 
     bedBy,
     loadTarget: loadTarget(score?.recovery ?? null),
     workouts,
+    heart: hrSamplesForDay(imported, today).map((h) => {
+      const d = new Date(h.at);
+      return [d.getHours() * 60 + d.getMinutes(), h.bpm];
+    }),
     muscles,
     sets: muscles.map((m) => ({ id: m.id, label: m.label, sets: Math.round((counts.get(m.id) ?? 0) * 2) / 2 })),
     bodyAge: current,

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 const PATHS: Record<string, ReactNode> = {
@@ -40,6 +40,36 @@ export function Ring({ value, of = 100, color, children, width = 9 }: { value: n
       <span className={`v-num${value == null ? ' none' : ''}`}>{children}</span>
     </span>
   );
+}
+
+/** Counts up to a number when it first shows. The real number is what a screen reader hears and what stays. */
+export function Count({ to, dp = 0 }: { to: number; dp?: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const was = useRef(0);
+  const show = (n: number) => n.toLocaleString('en', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const from = was.current;
+    const t0 = performance.now();
+    let f = 0;
+    const run = (t: number) => {
+      const k = Math.min(1, Math.max(0, (t - t0) / 900));
+      el.textContent = show(from + (to - from) * (1 - (1 - k) ** 4));
+      if (k < 1) f = requestAnimationFrame(run);
+      else was.current = to;
+    };
+    run(t0);
+    // If frames never come, the real number still does.
+    const safe = window.setTimeout(() => (el.textContent = show(to)), 1200);
+    return () => {
+      cancelAnimationFrame(f);
+      window.clearTimeout(safe);
+      el.textContent = show(to);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [to, dp]);
+  return <span ref={ref}>{show(to)}</span>;
 }
 
 export function Bar({ value, of, lime }: { value: number; of: number; lime?: boolean }) {

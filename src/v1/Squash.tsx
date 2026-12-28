@@ -1,3 +1,4 @@
+import { haptic } from '../lib/haptic';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
@@ -149,7 +150,7 @@ function Court({ start, onClose, onSaved }: { start: Running; onClose: () => voi
   const champ = winner(m);
   const hit = (by: Side) => {
     if (champ) return;
-    navigator.vibrate?.(20);
+    haptic(20);
     const next = point(m, by);
     setRun({ ...run, m: next });
     if (winner(next)) setEnd(Date.now());

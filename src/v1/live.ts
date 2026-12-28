@@ -135,6 +135,7 @@ export function toExercises(live: LiveSession): WorkoutExercise[] {
   });
 }
 
+export const fmtKg = (n: number) => String(Math.round(n * 100) / 100);
 export const volume = (list: WorkoutExercise[]) =>
   Math.round(list.reduce((t, e) => t + (e.setLogs ?? []).filter((s) => s.kind !== 'warmup').reduce((v, s) => v + (s.kg ?? 0) * (s.reps ?? 0), 0), 0));
 export const hardCount = (list: WorkoutExercise[]) => list.reduce((t, e) => t + (e.setLogs ?? []).filter((s) => s.kind !== 'warmup').length, 0);

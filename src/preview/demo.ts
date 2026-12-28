@@ -29,7 +29,7 @@ export async function fillDemo(): Promise<void> {
     const date = addLocalCalendarDays(today, -i);
     const at = parseLocalDate(date).toISOString();
     const c = { date, createdAt: at, updatedAt: at };
-    weights.push({ id: `dw${i}`, ...c, weightKg: Math.round((89.4 + i * 0.11 + wob(i, 0.35)) * 10) / 10, isEstimate: false, isPrimaryMorning: true });
+    weights.push({ id: `dw${i}`, ...c, weightKg: Math.round((92.6 + i * 0.07 + wob(i, 0.35)) * 10) / 10, isEstimate: false, isPrimaryMorning: true });
     steps.push({ id: `ds${i}`, ...c, totalSteps: i ? Math.round(9200 + wob(i, 2200)) : 3120, source: 'manual' });
     water.push({ id: `da${i}`, ...c, amountMl: i ? 2400 : 900 });
     foods.push({ id: `df${i}`, ...c, category: 'lunch', name: 'Chicken tikka', calories: i ? 1900 : 640, proteinG: i ? 165 : 62, carbsG: 40, fatG: 20, confidence: 'estimated' });
@@ -53,6 +53,15 @@ export async function fillDemo(): Promise<void> {
     reading('resting_heart_rate', 'heart', Math.round(57 - wob(i, 2)), 'bpm');
     reading('respiratory_rate', 'respiratory', Math.round((14.2 + wob(i, 0.4)) * 10) / 10, 'breaths/min');
     if (i % 3 === 0) reading('vo2_max', 'fitness', 44.5, 'mL/kg/min');
+    if (!i) {
+      const now = new Date().getHours() * 60 + new Date().getMinutes();
+      const hr = Array.from({ length: Math.floor(now / 5) }, (_, k) => {
+        const m = k * 5;
+        return [m, Math.round(m < 430 ? 54 + wob(k / 4, 3) : 76 + wob(k, 7) + wob(k / 9, 9))];
+      });
+      reading('heart_rate_day', 'heart', 70, 'bpm');
+      Object.assign(health.at(-1)!, { provenanceJson: JSON.stringify(hr) });
+    }
     if (!i) continue;
     const u = (60 - i) / 12;
     const mk = (name: string, kg: number, reps: number): WorkoutExercise => ({ name, weightKg: half(kg), reps: reps + 1, sets: 3, setLogs: [{ kind: 'warmup', kg: half(kg / 2), reps: 12 }, { kind: 'work', kg: half(kg), reps: reps + 1 }, { kind: 'work', kg: half(kg), reps }, { kind: 'work', kg: half(kg), reps: reps - 1 }] });

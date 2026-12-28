@@ -1,3 +1,4 @@
+import { haptic } from '../lib/haptic';
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { formatClock, secondsLeft } from '../domain/restTimer';
@@ -8,7 +9,7 @@ export type RestState = { endsAt: number; total: number; label: string } | null;
 /** Short double beep + vibration when rest ends (vibration is ignored where unsupported). */
 function signalDone() {
   try {
-    navigator.vibrate?.([200, 100, 200]);
+    haptic([200, 100, 200]);
   } catch {
     // ignore
   }

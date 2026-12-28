@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.1.0: Your day as a story
+
+- **Your morning**: up to four full-screen cards with last night, recovery and why, today's weights, and one thing to do. A card with no data is left out.
+- **Your week**: a story after each week, with a picture to share. Body weight is never on the picture.
+- **Your day**: today's heart rate as one line, with sleep and training marked. Slide a finger to read any moment. Gaps stay gaps.
+- A new best gets its own card when you finish, and any workout can be shared as a picture. A warm-up set never counts as a new best.
+- Numbers count up, cards give when pressed, stories slide in. All of it is off with Reduce Motion.
+- The weight card shows how far you are from start to goal.
+
 ## v1.0.4 (2026-12-29)
 
 - The Plan Guide PDF is no longer part of the app.
