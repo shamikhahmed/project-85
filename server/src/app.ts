@@ -1,4 +1,5 @@
 /** Everything except Claude's sign-in: the app's private API, the sign-in links and the timer. */
+import { today } from './today';
 import { readApple } from './apple';
 import { finishGoogle, googleSignInUrl, pullGoogle } from './google';
 import { putSourceDays, readDays, readStatus, readToken, sameSecret, saveSummary, setStatus, dropToken } from './store';
@@ -98,6 +99,8 @@ export async function handleApp(req: Request, env: Env, wait: (p: Promise<unknow
       const back = Math.min(30, Math.max(1, Number(url.searchParams.get('days') ?? 2) || 2));
       return json(await pullAll(env, addDays(to, -(back - 1)), to));
     }
+    // The one-look answer for the Home Screen widget
+    if (url.pathname === '/v1/today' && req.method === 'GET') return json(await today(env));
     if (url.pathname === '/v1/summary' && req.method === 'POST') {
       const s = readSummaryBody(await req.json().catch(() => null));
       if (!s) return json({ error: 'Not a summary' }, 400);

@@ -21,6 +21,9 @@ window.addEventListener('vite:preloadError', (event) => {
   window.location.reload();
 });
 
+// The shareable preview fills an empty browser with made-up numbers. Never part of the real app.
+if (import.meta.env.VITE_PREVIEW) await import('./preview/demo').then((m) => m.fillDemo());
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

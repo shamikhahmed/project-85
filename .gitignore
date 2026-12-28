@@ -42,3 +42,4 @@ ios/DerivedData
 # Personal: stays on this Mac
 PERSONAL_PROFILE.md
 qa-live/
+dist-preview

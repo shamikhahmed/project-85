@@ -159,3 +159,8 @@ describe('copy of the log', () => {
     expect(await (await call('/v1/backup')).json()).toMatchObject({ date: '2026-12-29', backup: { weights: [{ id: 'new' }] } });
   });
 });
+
+it('answers the Home Screen widget, with the key only', async () => {
+  expect((await call('/v1/today', { key: null })).status).toBe(401);
+  expect(await (await call('/v1/today')).json()).toMatchObject({ date: '2026-12-28', recovery: null, steps: null });
+});

@@ -3,13 +3,16 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-const base = process.env.GITHUB_PAGES === '1' ? '/project-85/' : '/';
+const preview = process.env.VITE_PREVIEW === '1';
+const base = preview ? './' : process.env.GITHUB_PAGES === '1' ? '/project-85/' : '/';
 
 export default defineConfig({
   base,
+  ...(preview && { build: { rolldownOptions: { output: { codeSplitting: false, entryFileNames: 'app.js', assetFileNames: '[name][extname]' } } } }),
   plugins: [
     react(),
     VitePWA({
+      disable: preview,
       registerType: 'prompt',
       injectRegister: false,
       includeAssets: [
@@ -26,7 +29,7 @@ export default defineConfig({
         name: 'PROJECT 85',
         short_name: 'P85',
         description:
-          'Personal birthday transformation mission control — fat loss, steps, discipline.',
+          'Training, food, sleep and weight in one place.',
         theme_color: '#0B0D10',
         background_color: '#0B0D10',
         display: 'standalone',

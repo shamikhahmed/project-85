@@ -30,7 +30,9 @@ The first sync brings in the last 30 days.
 
 ## 4. Claude and the widget
 
-In Claude, add a custom connector with the address `https://YOUR-SERVER.workers.dev/mcp`. It asks for your key once. Claude can then answer from your real numbers, and the widget can use the same connector. It can only read.
+In Claude, add a custom connector with the address `https://YOUR-SERVER.workers.dev/mcp`. It asks for your key once. Claude can then answer from your real numbers. It can only read.
+
+For the Home Screen: get the free **Scriptable** app, make a new script, paste in `widget/project85.js` and press play. Enter the address and key once. Then add a Scriptable widget (small, medium, large or Lock Screen) and choose the script. iOS refreshes it about every 20 to 60 minutes. Claude's own widgets are not allowed to show health data from a connector, so this one runs on its own.
 
 ## 5. Apple Health (optional)
 
