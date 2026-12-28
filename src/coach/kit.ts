@@ -1,0 +1,102 @@
+/** What can be loaded, and roughly how strong a man of a given weight is before he has logged anything. */
+import { LIBRARY, type LibExercise } from '../domain/exerciseLibrary';
+import { move3dFor } from '../move3d/names';
+import { MOVES3D, type Move3DId, type Muscle } from '../move3d/poses';
+
+export type Group = 'push' | 'shoulders' | 'pull' | 'arms' | 'triceps' | 'legs' | 'hinge' | 'core' | 'calves';
+export type Kit = 'dumbbell' | 'barbell' | 'ez' | 'stack' | 'body';
+
+const byName = new Map(LIBRARY.map((e) => [e.name.toLowerCase(), e]));
+export const libOf = (name: string): LibExercise | undefined => byName.get(name.trim().toLowerCase());
+
+const GROUP: Partial<Record<Move3DId, Group>> = {
+  benchPress: 'push', dumbbellPress: 'push', inclinePress: 'push', chestMachine: 'push', pushUp: 'push', dip: 'push', fly: 'push',
+  overheadPress: 'shoulders', lateralRaise: 'shoulders', cableLateral: 'shoulders', frontRaise: 'shoulders', reverseFly: 'shoulders', facePull: 'shoulders',
+  pulldown: 'pull', pullUp: 'pull', row: 'pull', chestRow: 'pull', bentRow: 'pull', straightArm: 'pull', shrug: 'pull',
+  curl: 'arms', barbellCurl: 'arms', inclineCurl: 'arms', hammerCurl: 'arms', cableCurl: 'arms',
+  pushdown: 'triceps', overheadExtension: 'triceps', skullCrusher: 'triceps',
+  squat: 'legs', lunge: 'legs', legPress: 'legs', legExtension: 'legs', hinge: 'hinge', legCurl: 'hinge', hipThrust: 'hinge', calfRaise: 'calves',
+  kneeRaise: 'core', crunch: 'core', floorCrunch: 'core', legRaise: 'core', twist: 'core', plank: 'core',
+};
+
+/** One-rep strength as a share of bodyweight for someone with a few months of training. Dumbbells: each hand. */
+const SHARE: Partial<Record<Move3DId, number>> = {
+  benchPress: 0.78, dumbbellPress: 0.3, inclinePress: 0.26, chestMachine: 0.72, dip: 1.1, fly: 0.2,
+  overheadPress: 0.21, lateralRaise: 0.115, cableLateral: 0.095, frontRaise: 0.12, reverseFly: 0.105, facePull: 0.36,
+  pulldown: 0.78, pullUp: 1.0, row: 0.78, chestRow: 0.7, bentRow: 0.68, straightArm: 0.36, shrug: 0.42,
+  curl: 0.165, barbellCurl: 0.4, inclineCurl: 0.14, hammerCurl: 0.185, cableCurl: 0.38, pushdown: 0.4, overheadExtension: 0.3, skullCrusher: 0.34,
+  squat: 1.0, lunge: 0.26, legPress: 2.1, legExtension: 0.68, hinge: 1.05, legCurl: 0.55, hipThrust: 1.35, calfRaise: 1.0, crunch: 0.6, twist: 0.25,
+};
+/** Where the kit differs from the picture's usual one. */
+const BY_ID: Record<string, number> = {
+  'incline-bb': 0.64, 'smith-incline': 0.66, 'machine-incline': 0.6, 'smith-bench': 0.8, 'pec-deck': 0.6, 'db-fly': 0.17, 'incline-db-fly': 0.16,
+  ohp: 0.5, 'machine-shoulder-press': 0.5, 'smith-shoulder-press': 0.52, 'machine-lateral': 0.36, 'reverse-pec-deck': 0.42, 'cable-rear-fly': 0.1,
+  'db-row': 0.34, 'incline-db-row': 0.28, 'tbar-row': 0.62, 'preacher-curl': 0.36, 'db-preacher': 0.14, 'machine-curl': 0.42, 'rope-hammer-curl': 0.38,
+  'close-grip-bench': 0.68, 'machine-dip': 0.85, 'db-overhead-ext': 0.27, 'db-lying-ext': 0.12, 'machine-ext': 0.5,
+  'goblet-squat': 0.45, 'db-squat': 0.32, 'hack-squat': 1.25, 'smith-squat': 1.0, 'front-squat': 0.8, 'walking-lunge': 0.2, bss: 0.24, 'db-rdl': 0.36, 'sl-rdl': 0.22,
+  'seated-calf': 0.7, 'leg-press-calf': 1.6, 'db-calf': 0.35, 'machine-crunch': 0.6, 'db-pullover': 0.3, 'bb-shrug': 1.1, hyperextension: 0.25,
+};
+
+export interface Lift {
+  key: string;
+  move: Move3DId | null;
+  group: Group;
+  kit: Kit;
+  /** Starting guess, share of bodyweight, one rep */
+  share: number;
+  /** Share of his own weight he lifts as well (pull-ups, dips) */
+  own: number;
+  /** Seconds, not reps */
+  timed: boolean;
+}
+
+export function liftOf(name: string): Lift {
+  const e = libOf(name);
+  const move = move3dFor(name);
+  const n = name.toLowerCase();
+  const own = /pull.?up|chin.?up/.test(n) && !/assist/.test(n) ? 0.95 : /dip/.test(n) && !/machine|bench/.test(n) ? 0.95 : 0;
+  const kit: Kit = own
+    ? 'body'
+    : e
+      ? e.equip === 'dumbbell' || e.equip === 'kettlebell' ? 'dumbbell' : e.equip === 'barbell' || e.equip === 'smith' ? (/ez|curl|skull/.test(n) ? 'ez' : 'barbell') : e.equip === 'bodyweight' || e.equip === 'band' ? 'body' : 'stack'
+      : /dumbbell|\bdb\b|lateral|hammer curl/.test(n) && !/cable|machine/.test(n) ? 'dumbbell' : /ez|skull|preacher/.test(n) ? 'ez' : /barbell|smith|squat|deadlift|bench/.test(n) ? 'barbell' : /push.?up|plank|hang|crunch|raise|bug/.test(n) && !/cable|machine|calf|lateral|front|rear/.test(n) ? 'body' : 'stack';
+  let share = (e && BY_ID[e.id]) || (move && SHARE[move]) || 0.4;
+  // Names outside the library: "Smith flat bench press" is a bar, the picture for incline is dumbbells.
+  if (!e && kit === 'barbell' && move === 'inclinePress') share = 0.66;
+  if (!e && kit !== 'dumbbell' && move === 'overheadPress') share = 0.5;
+  if (!e && kit === 'dumbbell' && move === 'bentRow') share = 0.34;
+  return { key: n.trim(), move, group: (move && GROUP[move]) || 'core', kit, share, own, timed: move === 'plank' || /plank|hold/.test(n) };
+}
+
+const range = (from: number, to: number, by: number) => Array.from({ length: Math.round((to - from) / by) + 1 }, (_, i) => Math.round((from + i * by) * 100) / 100);
+/** His gym: small dumbbells in 1 kg steps, bigger ones in 2.5 kg steps. */
+const RACK: Record<Kit, number[]> = {
+  dumbbell: [...new Set([...range(1, 10, 1), ...range(2.5, 60, 2.5)])].sort((a, b) => a - b),
+  barbell: range(20, 300, 2.5),
+  ez: range(10, 100, 2.5),
+  stack: range(2.5, 400, 2.5),
+  body: range(0, 80, 2.5),
+};
+/** The nearest weight he can really load. `up` false never goes over. */
+export function loadable(kg: number, kit: Kit, up = true): number {
+  const r = RACK[kit];
+  let best = r[0];
+  for (const w of r) {
+    if (w > kg && !up) break;
+    if (Math.abs(w - kg) <= Math.abs(best - kg)) best = w;
+  }
+  return best;
+}
+export function step(kg: number, kit: Kit, dir: 1 | -1): number {
+  const r = RACK[kit];
+  return dir > 0 ? (r.find((w) => w > kg + 1e-6) ?? kg) : ([...r].reverse().find((w) => w < kg - 1e-6) ?? kg);
+}
+
+/** Muscles an exercise works, 0–1, from the 3D movement. */
+export function musclesOf(name: string): Partial<Record<Muscle, number>> {
+  const e = libOf(name);
+  const id = move3dFor(name);
+  const on: Partial<Record<Muscle, number>> = { ...(id ? MOVES3D[id].on : {}) };
+  if (e?.primary === 'abs' && e.facets.obliques) on.obliques = Math.max(on.obliques ?? 0, 0.8);
+  return on;
+}

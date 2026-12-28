@@ -279,8 +279,8 @@ export const MOVES3D = {
   },
   squash: {
     on: { frontDelt: 0.8, obliques: 0.8, quads: 0.8, glutes: 0.6 }, gear: { kind: 'racket' }, secs: 1.9, cam: { yaw: 20, pitch: 8, look: [0, 0.95, 0.1], dist: 3.6 },
-    a: { hip: [0, 0.76, 0], lean: 18, turn: -28, twist: -30, head: -10, leg: { foot: [0.36, 0.078, 0.3], pole: [0.5, 0, 1], out: 20 }, legR: { foot: [-0.32, 0.09, -0.22], pole: [-0.5, 0, 1], out: -28, toe: 10 }, arm: { hand: [0.42, 1.06, 0.4], pole: [0.8, -0.6, 0], grip: [0, 1, 0] }, armR: { hand: [-0.54, 1.38, -0.12], pole: [-0.7, -0.4, -0.6], grip: [-0.2, 1, -0.2] } },
-    b: { hip: [0.05, 0.74, 0.06], lean: 22, turn: 14, twist: 26, head: -10, leg: { foot: [0.36, 0.078, 0.3], pole: [0.5, 0, 1], out: 20 }, legR: { foot: [-0.32, 0.12, -0.22], pole: [-0.3, 0, 1], out: -10, toe: 30 }, arm: { hand: [0.52, 1.12, -0.12], pole: [0.8, -0.6, -0.5], grip: [0, 1, 0] }, armR: { hand: [-0.1, 0.86, 0.54], pole: [-0.7, -0.6, 0], grip: [0.7, 0.35, 0.6] } },
+    a: { hip: [0, 0.76, 0], lean: 18, turn: -28, twist: -30, head: -10, leg: { foot: [0.36, 0.078, 0.3], pole: [0.5, 0, 1], out: 20 }, legR: { foot: [-0.32, 0.09, -0.22], pole: [-0.5, 0, 1], out: -28, toe: 10 }, arm: { upper: [0.7, -0.55, 0.45], fore: [0.3, 0.12, 1], grip: [-0.3, 0.9, 0] }, armR: { hand: [-0.54, 1.38, -0.12], pole: [-0.7, -0.4, -0.6], grip: [-0.2, 1, -0.2] } },
+    b: { hip: [0.05, 0.74, 0.06], lean: 22, turn: 14, twist: 26, head: -10, leg: { foot: [0.36, 0.078, 0.3], pole: [0.5, 0, 1], out: 20 }, legR: { foot: [-0.32, 0.12, -0.22], pole: [-0.3, 0, 1], out: -10, toe: 30 }, arm: { upper: [0.85, -0.45, -0.3], fore: [0.6, 0.1, 0.75], grip: [-0.3, 0.9, 0] }, armR: { hand: [-0.1, 0.86, 0.54], pole: [-0.7, -0.6, 0], grip: [0.72, 0.68, 0.05] } },
   },
 } as const satisfies Record<string, Move3D>;
 export type Move3DId = keyof typeof MOVES3D;

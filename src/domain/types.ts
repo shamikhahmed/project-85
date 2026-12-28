@@ -421,6 +421,8 @@ export type SetKind = 'warmup' | 'work' | 'drop' | 'failure';
 
 /** One set as done. Weight is what was on the bar or stack; missing = bodyweight. */
 export interface SetLog {
+  /** What the coach asked for, to tell "did as asked" from "all he had" */
+  plan?: { kg?: number; reps?: number };
   kind: SetKind;
   kg?: number;
   reps?: number;
