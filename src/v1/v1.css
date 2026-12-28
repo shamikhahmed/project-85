@@ -1061,3 +1061,229 @@ label:has(> input[type='checkbox']) > input[type='checkbox'] {
   object-fit: contain;
   display: block;
 }
+
+/* What the coach asks for */
+.v-ask {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 52px;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 12px;
+  border-radius: 24px;
+  background: var(--v-card);
+  text-align: center;
+}
+.v-ask .v-round {
+  width: 52px;
+  height: 52px;
+  background: var(--v-chip);
+  font-size: 1.6rem;
+  font-weight: 500;
+}
+.v-ask .v-round:disabled {
+  opacity: 0.35;
+}
+.v-ask .v-num {
+  display: block;
+  font-size: 3rem;
+}
+.v-ask .v-num i {
+  font-style: normal;
+  color: var(--text-dim);
+  font-size: 0.6em;
+}
+.v-ask .v-sub {
+  display: block;
+  margin-top: 6px;
+  text-wrap: balance;
+}
+.v-ask.new {
+  background: color-mix(in srgb, var(--accent) 16%, var(--v-card));
+}
+.v-ask.done {
+  display: flex;
+  justify-content: center;
+  color: var(--accent);
+  font-weight: 600;
+}
+.v-dock.rest {
+  flex-wrap: wrap;
+  overflow: hidden;
+}
+.v-feel {
+  flex: 1 0 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.v-feel button {
+  min-height: 46px;
+  border: 0;
+  border-radius: 23px;
+  background: color-mix(in srgb, var(--accent) 80%, var(--accent-ink));
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.v-feel button[aria-checked='true'] {
+  background: var(--accent-ink);
+  color: var(--accent);
+}
+.v-restbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 4px;
+  background: var(--accent-ink);
+  opacity: 0.55;
+  transform-origin: left;
+  transition: transform 500ms linear;
+}
+.v-stage {
+  height: min(34vh, 320px);
+  background: radial-gradient(120% 90% at 50% 30%, color-mix(in srgb, var(--v-raise) 80%, transparent), var(--fig-ground) 75%);
+}
+.v-stage.tall {
+  height: min(52vh, 520px);
+}
+.v-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  min-height: 190px;
+  padding: 20px;
+  background: linear-gradient(120deg, var(--v-raise), var(--v-card) 65%);
+  display: grid;
+  align-content: space-between;
+  justify-items: start;
+  gap: 18px;
+}
+.v-hero img {
+  position: absolute;
+  right: -10px;
+  bottom: 0;
+  height: 100%;
+  width: 60%;
+  object-fit: contain;
+  object-position: right bottom;
+}
+.v-hero > :not(img) {
+  position: relative;
+}
+.v-hero h2 {
+  font-size: 1.75rem;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+  max-width: 7.5em;
+  line-height: 1.05;
+}
+.v-hero p {
+  margin: 8px 0 0;
+  max-width: 12.5em;
+  text-wrap: balance;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+}
+.v-hero .v-btn {
+  padding: 0 28px;
+}
+.v-want {
+  text-align: right;
+  font-size: 1.5rem;
+  white-space: nowrap;
+  min-width: 62px;
+}
+.v-want em {
+  display: block;
+  font-style: normal;
+  font-size: 0.72em;
+  margin-top: 4px;
+  color: var(--text-muted);
+}
+.v-want.up em {
+  color: var(--accent);
+}
+.v-want.down em {
+  color: var(--v-load);
+}
+.v-thumb {
+  width: 60px;
+  height: 60px;
+}
+.v-shelf {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 156px;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  margin-inline: calc(-1 * var(--inset));
+  padding-inline: var(--inset);
+}
+.v-shelf::-webkit-scrollbar {
+  display: none;
+}
+.v-shelf button {
+  scroll-snap-align: start;
+  scroll-margin-inline: var(--inset);
+  border: 0;
+  text-align: left;
+  color: inherit;
+  background: var(--v-card);
+  border-radius: 24px;
+  padding: 12px 14px 16px;
+}
+.v-shelf img {
+  width: 100%;
+  height: 120px;
+  object-fit: contain;
+  display: block;
+  margin-bottom: 8px;
+}
+.v-shelf b {
+  display: block;
+  font-size: 1.0625rem;
+}
+.v-verdict {
+  border-left: 0;
+}
+.v-verdict.good h2 {
+  color: var(--accent);
+}
+.v-verdict.change h2 {
+  color: var(--v-load);
+}
+.v-seen {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.v-level {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.v-level i {
+  width: 14px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--v-track);
+}
+.v-level .v-sub {
+  margin-right: 8px;
+}
+.v-level i.on {
+  background: var(--accent);
+}
+.v-hero.go {
+  background: linear-gradient(115deg, var(--accent) 30%, color-mix(in srgb, var(--accent) 62%, var(--bg-deep)));
+  color: var(--accent-ink);
+  min-height: 150px;
+}
+.v-hero.go p {
+  color: inherit;
+}
+.v-hero.go .v-btn {
+  background: var(--accent-ink);
+  color: var(--accent);
+}

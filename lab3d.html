@@ -1,5 +1,0 @@
-<!doctype html><body style="margin:0;background:#14181c"><canvas id="c" style="display:block"></canvas><script type="module">
-import {createStage,LOOKS} from '/src/move3d/scene.ts'; import {MOVES3D} from '/src/move3d/poses.ts';
-const c=document.getElementById('c'); const s=await createStage(c,LOOKS.dark); window.ids=Object.keys(MOVES3D);
-window.shot=(id,k,w,h,look,turn=0)=>{s.setLook(LOOKS[look||'dark']);s.resize(w,h,1);c.style.width=w+'px';c.style.height=h+'px';s.setMove(id);s.turn(turn,0);s.draw(k);return c.toDataURL('image/png')}; window.ready=1;
-</script>

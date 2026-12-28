@@ -29,7 +29,7 @@ GITHUB_PAGES=1 npm run build && npx gh-pages -d dist -t
 |------|---------------|
 | **Today** | Morning weight and trend, today's session, readiness, next step, calories, protein, steps, water, quick log, meal ideas |
 | **Log** | Weight, food, steps, water, workout, sleep, smoking and notes. Say it or type it in one sentence. Undo |
-| **Train** | Squash and lifting week you can edit, set-by-set player with rest timer, muscle builder, 177 animated exercises, quick sessions, match log, strength charts |
+| **Train** | A coach that sets kg and reps for every set and learns from what you lift (`src/coach`), 3D movements (`src/move3d`), routines, live squash scorer, My shape, exercise library, editable week |
 | **Progress** | Weight against a 7-day average, forecast, weekly report, consistency calendar, milestones, food and step charts |
 | **Body** | Tape measurements, progress photos, BMI, daily burn, body-fat estimate |
 | **Health** | Recovery, sleep and strain scores, with the source of every number |
@@ -41,7 +41,7 @@ GITHUB_PAGES=1 npm run build && npx gh-pages -d dist -t
 | Wanted | State |
 |--------|-------|
 | Apple Health in the web app | Not possible. Needs the native iPhone build, see `NATIVE_HEALTHKIT.md` |
-| Google Health or Fitbit | Not connected. Needs a sign-in server, see `INTEGRATION_MATRIX.md` |
+| Google Health or Fitbit | Through your own P85 Sync server, see `server/README.md` |
 | iPhone Home Screen widgets | Started, not finished, see `NATIVE_WIDGETS.md` |
 
 Every version is in `CHANGELOG.md`.
@@ -82,3 +82,7 @@ Vite · React 19 · TypeScript · Dexie · Zustand · Recharts · Framer Motion 
 ## Sync server
 
 `server/` is a private Cloudflare Worker that links Google Health, Strava and Apple Health and gives Claude a read-only connector. Setup: [server/README.md](server/README.md).
+
+## Credits
+
+The 3D body is built from the MakeHuman base mesh, released under CC0. Its shape, rig, movements and drawing are this app's own.

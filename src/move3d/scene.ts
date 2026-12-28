@@ -354,7 +354,7 @@ export async function createStage(canvas: HTMLCanvasElement, look: Look): Promis
     const pa = ((Math.max(-8, Math.min(70, (c.pitch ?? 8) + pitch))) * Math.PI) / 180;
     const look = new Vector3(...(c.look ?? [0, 0.95, 0]));
     // A tall frame needs more distance to keep the width in.
-    const dist = (c.dist ?? 3) * 1.18 * Math.max(1, 1.0 / aspect);
+    const dist = (c.dist ?? 3) * 1.27 * Math.max(1, 1.0 / aspect);
     cam.position.set(look.x + Math.sin(ya) * Math.cos(pa) * dist, look.y + Math.sin(pa) * dist, look.z + Math.cos(ya) * Math.cos(pa) * dist);
     cam.lookAt(look);
     rigLights.position.copy(look);

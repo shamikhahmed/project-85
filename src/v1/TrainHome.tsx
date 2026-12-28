@@ -1,267 +1,264 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { format } from 'date-fns';
 import * as repo from '../data/repository';
-import { planPhase, sessionFor } from '../domain/plan';
-import { ROUTINE_KEYS, ROUTINE_LABEL, WEEKDAYS } from '../domain/routine';
-import { resolveDisplayName, type ActiveSwapMap } from '../domain/exerciseSwap';
-import { squashBefore } from '../domain/sessions';
-import { carryOver } from '../domain/skipDay';
+import { sessionFor } from '../domain/plan';
+import { WEEKDAYS } from '../domain/routine';
 import type { WorkoutEntry } from '../domain/types';
-import { liftAdvice, strengthProgress } from '../domain/strength';
-import { addLocalCalendarDays, parseLocalDate, toLocalISODate } from '../lib/dates';
-import { PLAN_NOTE_PREFIX } from '../lib/trainingLog';
-import { demoUrl, mediaFor } from '../domain/exerciseMedia';
-import { mediaSources } from '../components/ExerciseGif';
-import { move3dFor } from '../move3d/names';
+import { addLocalCalendarDays, parseLocalDate } from '../lib/dates';
+import { demoUrl } from '../domain/exerciseMedia';
 import { useAppStore } from '../store/useAppStore';
-import { Demo, Logger } from './Logger';
-import { buildLive, hardCount, lastSets, readLive, volume, type LiveSession } from './live';
-import { Head, Icon, Sheet } from './parts';
-import { dayKeyOf, exercisesFor, minutesFor } from './sessionInfo';
-import { useOverview } from './quick';
+import { move3dFor, stillOf } from '../move3d/names';
+import { coachLive, focusKey, loadCoach, sessionOf, targetFor, type CoachData } from '../coach/app';
+import { FOCUS, focusById, LEVEL_NAME, levelOf, groupSessions, type CoachRow, type Session } from '../coach/plan';
+import { liftOf } from '../coach/kit';
+import { Demo } from './Logger';
+import { hardCount, lastSets, readLive, toExercises, volume, type LiveSession } from './live';
+import { Head, Icon, Sheet, Waiting } from './parts';
+import { useCoach, useOverview } from './quick';
 
+const Logger = lazy(() => import('./Logger').then((m) => ({ default: m.Logger })));
 const setText = (s: { kg?: number; reps?: number }) => `${s.kg == null ? '' : `${s.kg} × `}${s.reps ?? '–'}`;
+const COVER: Record<string, string> = { chestBi: 'inclinePress', backTri: 'pulldown', legDay: 'squat', shoulders: 'lateralRaise', vtaper: 'pullUp', arms: 'barbellCurl', waist: 'kneeRaise', upperChest: 'fly', fullBody: 'benchPress', short: 'cableLateral', squash: 'squash' };
+const ARROW = { up: '↑', down: '↓', same: '', find: '' } as const;
 
 export function TrainHome() {
   const settings = useAppStore((s) => s.settings);
   const refreshDay = useAppStore((s) => s.refreshDay);
+  const setToast = useAppStore((s) => s.setToast);
+  const c = useCoach((s) => s.data);
+  const load = useCoach((s) => s.load);
   const go = useNavigate();
   const [params, setParams] = useSearchParams();
-  const today = toLocalISODate();
-  const [date, setDate] = useState(today);
-  const [pick, setPick] = useState<string | null>(null);
-  const [history, setHistory] = useState<WorkoutEntry[] | null>(null);
-  const [swaps, setSwaps] = useState<ActiveSwapMap>({});
-  const [live, setLive] = useState<{ s: LiveSession; key: string } | null>(null);
-  const [open, setOpen] = useState<{ name: string; i: number } | null>(null);
+  const [pick, setPick] = useState<string | null>(params.get('do'));
+  const [live, setLive] = useState<{ s: LiveSession; c: CoachData } | null>(null);
+  const [open, setOpen] = useState<CoachRow | null>(null);
   const [choose, setChoose] = useState(false);
-
-  const load = useCallback(async () => {
-    const [h, s] = await Promise.all([repo.getWorkoutsInRange(addLocalCalendarDays(today, -400), today), repo.getActiveSwaps(today)]);
-    setHistory(h);
-    setSwaps(s);
-  }, [today]);
+  const top = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    let off = false;
-    void Promise.all([repo.getWorkoutsInRange(addLocalCalendarDays(today, -400), today), repo.getActiveSwaps(today)]).then(([h, s]) => {
-      if (off) return;
-      setHistory(h);
-      setSwaps(s);
-    });
-    return () => {
-      off = true;
-    };
-  }, [today]);
+    if (!c) void load();
+  }, [c, load]);
 
   const routines = settings?.routines;
   const week = useMemo(() => {
-    const wd = (parseLocalDate(today).getDay() + 6) % 7;
+    if (!c) return [];
+    const wd = (parseLocalDate(c.today).getDay() + 6) % 7;
     return Array.from({ length: 7 }, (_, i) => {
-      const d = addLocalCalendarDays(today, i - wd);
-      return { date: d, s: sessionFor(d, routines), done: (history ?? []).filter((w) => w.date === d && w.type !== 'rest') };
+      const d = addLocalCalendarDays(c.today, i - wd);
+      const done = c.history.filter((w) => w.date === d && w.type !== 'rest' && w.type !== 'walking');
+      return { date: d, label: sessionFor(d, routines).label, rest: sessionFor(d, routines).kind === 'rest', key: focusKey(sessionFor(d, routines).key), done };
     });
-  }, [today, routines, history]);
+  }, [c, routines]);
 
-  // Fetch this week's few GIFs ahead, so the gym basement does not matter.
-  useEffect(() => {
-    const c = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    if (!navigator.onLine || c?.saveData || !('caches' in window)) return;
-    const t = window.setTimeout(() => {
-      const names = new Set(week.flatMap((d) => exercisesFor(dayKeyOf(d.s, d.date))).flatMap((e) => [e.name, e.blockB ?? '']));
-      for (const n of names) {
-        const url = n && !move3dFor(n) ? mediaSources(mediaFor(n), 'gif')[0] : null;
-        if (url) void fetch(url, { mode: 'no-cors' }).catch(() => undefined);
-      }
-    }, 3000);
-    return () => window.clearTimeout(t);
-  }, [week]);
-
-  const planned = sessionFor(date, routines);
-  const key = pick ?? dayKeyOf(planned, date);
-  const label = pick ? ROUTINE_LABEL[pick as keyof typeof ROUTINE_LABEL] ?? planned.label : planned.label;
-  const yday = addLocalCalendarDays(date, -1);
-  const legs = squashBefore((history ?? []).filter((w) => w.date === yday), sessionFor(yday, routines).key === 'squash', settings?.skippedSessions?.[yday]?.session === 'squash');
-  const light = legs.light && ['legDay', 'legs', 'lower'].includes(key);
-  const list = exercisesFor(key, light);
-  const blockB = planPhase(date).blockB;
-  const nameOf = (e: (typeof list)[number]) => resolveDisplayName(e, { day: key, swaps: date === today ? swaps : {}, useBlockB: blockB });
-  const doneToday = (history ?? []).filter((w) => w.date === date && w.type !== 'rest');
-  const lifts = useMemo(() => strengthProgress(history ?? [], today).slice(0, 4), [history, today]);
-  const carry = date === today && !pick ? carryOver(today, settings?.skippedSessions) : null;
-
-  const start = () => {
-    if (!history || !list.length) return;
+  const id = pick ?? c?.best.id ?? 'rest';
+  const session = useMemo<Session | null>(() => (c ? sessionOf(c, id) : null), [c, id]);
+  const start = useCallback((s: Session, data: CoachData) => {
     const kept = readLive();
-    if (kept) return setLive({ s: kept, key });
-    setLive({
-      key,
-      s: buildLive({
-        date: today,
-        title: label,
-        note: `${PLAN_NOTE_PREFIX}${key === 'pump' ? 'Birthday pump' : key === 'core' ? 'Cardio + Core' : ROUTINE_LABEL[key as keyof typeof ROUTINE_LABEL] ?? label}`,
-        rows: list.map((e) => ({ name: nameOf(e), planName: e.name, code: e.code, muscle: e.muscle, sets: e.sets, rest: e.rest, cues: e.cues, alts: e.alts, warmupSet: e.warmupSet })),
-        history,
-      }),
-    });
-  };
+    setLive({ s: kept ?? coachLive(data, s), c: data });
+  }, []);
+
   // Opened by Start on Today, a shortcut or the widget.
   const wants = params.get('play') === '1';
   useEffect(() => {
-    if (!wants || !history || !settings) return;
+    if (!wants || !c) return;
     const t = window.setTimeout(() => {
       setParams({}, { replace: true });
-      if (list.length || readLive()) start();
-      else if (key === 'squash') go('/squash');
+      const s = session ?? (c.next ? sessionOf(c, c.next.id) : null);
+      if (readLive() && s) start(s, c);
+      else if (id === 'squash') go('/squash');
+      else if (s) start(s, c);
     }, 0);
     return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wants, history, settings]);
+  }, [wants, c, session, id, go, setParams, start]);
 
-  if (!settings) return null;
+  if (!settings || !c) return <Waiting title="Train" failed={false} retry={() => void load()} />;
   const kept = readLive();
+  const doneToday = c.history.filter((w) => w.date === c.today && w.type !== 'rest' && w.type !== 'walking');
+  const why = pick ? focusById(pick)?.line : c.best.why;
+
+  /** The band saw him train: save what the coach had asked for that day, in one tap. */
+  const confirmSeen = async (seen: WorkoutEntry, what: string) => {
+    const day = await loadCoach(seen.date);
+    const s = sessionOf(day, what);
+    if (!s) return;
+    const l = coachLive(day, s);
+    for (const e of l.exercises) for (const x of e.sets) x.done = x.kind !== 'warmup' && !!x.reps;
+    await repo.logSeenSession(seen, l.note, toExercises(l));
+    await refreshDay();
+    await load();
+    setToast(`${s.focus.title} saved with the weights it asked for`);
+  };
+
+  /** Fill in a past session by hand, on the day it happened. */
+  const enterSeen = async (seen: WorkoutEntry) => {
+    const day = await loadCoach(seen.date);
+    const planned = focusKey(sessionFor(seen.date, routines).key);
+    const s = sessionOf(day, focusById(planned) ? planned : (day.next?.id ?? 'chestBi'));
+    if (s) setLive({ s: readLive() ?? { ...coachLive(day, s), seen, startedAt: seen.recorded?.startAt ?? seen.createdAt }, c: day });
+  };
 
   return (
-    <div className="v-page v-rise">
-      <Head title="Train" back={null} right={<Link to="/train/plan" className="v-btn">Full plan</Link>} />
+    <div className="v-page v-rise" ref={top}>
+      <Head title="Train" back={null} right={<Link to="/shape" className="v-btn">My shape</Link>} />
       <div className="v-week" role="group" aria-label="This week">
         {week.map((d) => (
-          <button key={d.date} type="button" aria-pressed={d.date === date && !pick} aria-label={`${format(parseLocalDate(d.date), 'EEEE')}, ${d.s.label}${d.done.length ? ', done' : ''}`} onClick={() => { setDate(d.date); setPick(null); }}>
+          <button key={d.date} type="button" aria-pressed={pick ? d.key === pick : d.date === c.today} aria-label={`${format(parseLocalDate(d.date), 'EEEE')}, ${d.label}${d.done.length ? ', done' : ''}`} onClick={() => setPick(d.date === c.today ? null : d.key === 'rest' ? null : d.key)}>
             <b>{WEEKDAYS[parseLocalDate(d.date).getDay()]}</b>
-            <span aria-hidden>{d.s.kind === 'rest' ? 'Rest' : d.s.label.split(/\s|\+/)[0].replace(/^Leg$/, 'Legs')}</span>
+            <span aria-hidden>{d.rest ? 'Rest' : d.label.split(/\s|\+/)[0].replace(/^Leg$/, 'Legs')}</span>
             <span className={`tick${d.done.length ? ' done' : ''}`} />
           </button>
         ))}
       </div>
 
-      {carry && (
-        <div className="v-note">
-          {carry.choice === 'tomorrow' ? (
-            <>You moved {ROUTINE_LABEL[(carry.session === 'saturday' ? 'arms' : carry.session)]} to today. <button type="button" className="v-link" onClick={() => setPick(carry.session === 'saturday' ? 'arms' : carry.session)}>Open it</button></>
-          ) : (
-            <>Start with {carry.lifts.join(' and ')}, then today's session.</>
-          )}
+      {c.unlogged && (
+        <div className="v-card v-seen">
+          <h2>You trained {c.unlogged.date === c.today ? 'today' : format(parseLocalDate(c.unlogged.date), 'EEEE')}</h2>
+          <p className="v-sub">Your band saw {c.unlogged.recorded?.minutes ?? c.unlogged.durationMin} minutes of lifting. What was it? One tap saves it with the weights planned for you.</p>
+          <div className="v-chips" style={{ marginTop: 12 }}>
+            {FOCUS.filter((f) => f.kind === 'day').map((f) => (
+              <button key={f.id} type="button" className={`v-btn${f.id === focusKey(sessionFor(c.unlogged!.date, routines).key) ? ' main' : ''}`} onClick={() => void confirmSeen(c.unlogged!, f.id)}>{f.title}</button>
+            ))}
+            <button type="button" className="v-btn" onClick={() => void enterSeen(c.unlogged!)}>I'll enter the sets</button>
+          </div>
         </div>
       )}
 
-      {doneToday.map((w) => (
-        <div key={w.id} className="v-card">
-          <div className="v-row">
-            <h2>{w.type === 'strength' ? w.notes?.replace(/^(Plan|Custom): /, '') || 'Lifting' : w.type[0].toUpperCase() + w.type.slice(1)}</h2>
-            <span style={{ color: 'var(--accent)' }}><Icon n="check" /></span>
-          </div>
-          <p className="v-sub">
-            {[
-              w.recorded || w.durationMin ? `${w.recorded?.minutes ?? w.durationMin} min` : null,
-              w.exercises?.length ? `${hardCount(w.exercises) || w.exercises.length} sets` : null,
-              w.exercises && volume(w.exercises) ? `${volume(w.exercises).toLocaleString('en')} kg lifted` : null,
-              w.recorded?.avgHr ? `average heart rate ${w.recorded.avgHr}` : null,
-              w.recorded?.kcal ? `${Math.round(w.recorded.kcal)} kcal` : null,
-            ].filter(Boolean).join(', ') || 'Logged'}
-          </p>
-          {w.recorded?.sources.length ? <p className="v-sub">Seen by {w.recorded.sources.join(' and ')}, counted once</p> : null}
-        </div>
-      ))}
+      {doneToday.map((w) => <Done key={w.id} w={w} />)}
 
-      {key === 'squash' ? (
+      {doneToday.length > 0 && !pick && !kept ? null : id === 'squash' || (id === 'rest' && !session) ? (
         <>
-          <Link to="/squash" className="v-go">
-            <span style={{ flex: 1 }}><h2>Squash</h2><p>Tap a half of the screen for each point</p></span>
-            <span className="v-btn">Start</span>
-          </Link>
-          <Link to="/train/plan" className="v-card v-row"><span><h2>Warm-up and solo drills</h2><span className="v-sub">Also log a match you already played</span></span><Icon n="next" /></Link>
+          <section className="v-hero">
+            <img src={stillOf(id === 'squash' ? 'squash' : 'stand')} alt="" />
+            <div><h2>{id === 'squash' ? 'Squash' : 'Rest day'}</h2><p>{id === 'squash' ? 'Tap a half of the screen for each point' : c.best.why}</p></div>
+            {id === 'squash' && <Link to="/squash" className="v-btn main">Start</Link>}
+          </section>
+          {c.next && (
+            <button type="button" className="v-card v-row" style={{ border: 0, textAlign: 'left' }} onClick={() => setPick(c.next!.id)}>
+              <span><h2>{id === 'squash' ? `Not playing? ${focusById(c.next.id)!.title}` : `Feel like training? ${focusById(c.next.id)!.title}`}</h2><span className="v-sub">{c.next.why}</span></span>
+              <Icon n="next" />
+            </button>
+          )}
         </>
-      ) : list.length ? (
+      ) : session ? (
         <>
-          <div className="v-go">
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <h2>{kept ? kept.title : label}</h2>
-              <p>{kept ? 'Workout still open' : `${list.length} exercises, about ${minutesFor(list)} min`}</p>
-            </span>
-            <button type="button" className="v-btn" onClick={start} disabled={!history}>{kept ? 'Resume' : date === today ? 'Start' : 'Do it today'}</button>
-          </div>
-          {light && <p className="v-sub">Squash was yesterday, so the leg weights are lighter and there are fewer sets.</p>}
-          {planned.note && !pick && <p className="v-sub">{planned.note}</p>}
+          <section className="v-hero">
+            <img src={stillOf((COVER[session.focus.id] ?? 'benchPress') as never)} alt="" />
+            <div>
+              <h2>{kept ? kept.title : session.focus.title}</h2>
+              <p>{kept ? 'Workout still open' : `${session.rows.length} exercises, about ${session.minutes} min`}</p>
+            </div>
+            <button type="button" className="v-btn main" onClick={() => start(session, c)}>{kept ? 'Resume' : 'Start'}</button>
+          </section>
+          <p className="v-sub">{why?.replace(/\.$/, '')}.{session.easy ? ' Easy week: lighter weights and fewer sets, so you come back stronger.' : ''}{c.recovery != null && c.recovery < 34 ? ` Recovery is ${c.recovery}, so it is lighter and shorter today.` : ''}</p>
           <div className="v-list v-card" style={{ paddingBlock: 6 }}>
-            {list.map((e, i) => {
-              const n = nameOf(e);
-              const prev = history ? lastSets(history, n, date === today ? today : '9999').filter((s) => s.kind !== 'warmup') : [];
-              const best = [...prev].sort((a, b) => (b.kg ?? 0) - (a.kg ?? 0))[0];
+            {session.rows.map((r) => {
+              const t = targetFor(c, r.name, r.range);
+              const m = move3dFor(r.name);
               return (
-                <button key={e.code} type="button" onClick={() => setOpen({ name: n, i })}>
-                  <span className="v-ex" style={{ gridTemplateColumns: '56px minmax(0,1fr)', flex: 1 }}>
-                    <span className="v-thumb"><Demo name={n} still /></span>
-                    <span><b>{n}</b><span className="v-sub" style={{ textAlign: 'left' }}>{e.sets.length} sets, {e.muscle}</span></span>
+                <button key={r.slot} type="button" onClick={() => setOpen(r)}>
+                  <span className="v-ex" style={{ gridTemplateColumns: '60px minmax(0,1fr)', flex: 1 }}>
+                    <span className="v-thumb">{m && <img className="still" src={stillOf(m)} alt="" loading="lazy" width={60} height={60} />}</span>
+                    <span><b>{r.name}</b><span className="v-sub" style={{ textAlign: 'left' }}>{r.sets} sets{r.extra ? ', added: behind this week' : r.note ? ', new for you' : ''}</span></span>
                   </span>
-                  <span className="v-sub" style={{ whiteSpace: 'nowrap' }}>{best ? setText(best) : 'New'}</span>
+                  <span className={`v-num v-want ${t.move}`}>{t.kg != null && <>{t.kg}<small>kg</small></>}<em>{t.kg != null ? '× ' : ''}{t.reps}{t.timed ? ' s' : ''} {ARROW[t.move]}</em></span>
                 </button>
               );
             })}
           </div>
+          {session.cardio && <div className="v-card v-row"><span><h2>Then {session.cardio.minutes} min cardio</h2><span className="v-sub">{session.cardio.text}</span></span><img src={stillOf('walk')} alt="" width={48} height={48} style={{ objectFit: 'contain' }} /></div>}
         </>
-      ) : (
-        <div className="v-card"><h2>Rest day</h2><p className="v-sub">{planned.note ?? 'Muscle grows today. Walk, stretch and sleep early.'}</p></div>
-      )}
+      ) : null}
 
       <button type="button" className="v-btn wide" onClick={() => setChoose(true)}>Train something else</button>
 
-      {lifts.length > 0 && (
-        <div className="v-card">
-          <h2>Your lifts</h2>
-          <ul className="v-list">
-            {lifts.map((l) => (
-              <li key={l.name}><span><b>{l.name}</b><span className="v-sub" style={{ textAlign: 'left' }}>{liftAdvice(l)}</span></span></li>
-            ))}
-          </ul>
-          <Link to="/train/plan?tab=strength" className="v-link">All lifts</Link>
-        </div>
-      )}
+      <div>
+        <h2>Routines for your shape</h2>
+        <p className="v-sub">Each one is filled in with your weights.</p>
+      </div>
+      <div className="v-shelf">
+        {FOCUS.filter((f) => f.kind !== 'day').map((f) => (
+          <button key={f.id} type="button" onClick={() => { setPick(f.id); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+            <img src={stillOf(COVER[f.id] as never)} alt="" loading="lazy" />
+            <b>{f.title}</b>
+            <span className="v-sub">{f.line}</span>
+          </button>
+        ))}
+      </div>
       <div className="v-tiles">
-        <Link to="/train/plan?tab=build" className="v-tile">Build a workout<span className="v-sub">Pick muscles and time</span></Link>
+        <Link to="/squash" className="v-tile">Squash<span className="v-sub">Live score and record</span></Link>
         <Link to="/train/plan?tab=library" className="v-tile">Exercise library<span className="v-sub">How to do each one</span></Link>
-        <Link to="/train/plan" className="v-tile">Can't train today?<span className="v-sub">Move, merge or drop it</span></Link>
-        <Link to="/log?tab=workout" className="v-tile">Log a run or swim<span className="v-sub">If your band missed it</span></Link>
+        <Link to="/train/plan?tab=build" className="v-tile">Build your own<span className="v-sub">Pick muscles and time</span></Link>
+        <Link to="/train/plan" className="v-tile">Change my week<span className="v-sub">Days, warm-ups, plan</span></Link>
       </div>
 
-      {open && <ExerciseInfo name={open.name} ex={list[open.i]} history={history ?? []} onClose={() => setOpen(null)} />}
+      {open && <ExerciseInfo r={open} c={c} onClose={() => setOpen(null)} />}
       {choose && (
         <Sheet title="Train something else" onClose={() => setChoose(false)}>
-          <p className="v-sub">A changed day is still a training day.</p>
-          <div className="v-chips">
-            {[...ROUTINE_KEYS.filter((k) => k !== 'rest' && k !== key), 'core' as const].map((k) => (
-              <button key={k} type="button" className="v-btn" onClick={() => { setPick(k); setDate(today); setChoose(false); }}>{k === 'core' ? 'Cardio + Core' : ROUTINE_LABEL[k]}</button>
+          <div className="v-list">
+            {FOCUS.filter((f) => f.id !== id || doneToday.length > 0).map((f) => (
+              <button key={f.id} type="button" onClick={() => { setPick(f.id); setChoose(false); }}>
+                <span className="v-ex" style={{ gridTemplateColumns: '56px 1fr' }}><span className="v-thumb"><img className="still" src={stillOf(COVER[f.id] as never)} alt="" /></span><span><b>{f.title}</b><span className="v-sub" style={{ textAlign: 'left' }}>{f.line}</span></span></span>
+                <Icon n="next" />
+              </button>
             ))}
           </div>
         </Sheet>
       )}
       {live && (
-        <Logger start={live.s} dayKey={live.key} history={history ?? []} onClose={() => { setLive(null); void load(); }} onSaved={async () => { await Promise.all([load(), refreshDay()]); await useOverview.getState().load(); }} />
+        <Suspense fallback={null}>
+          <Logger start={live.s} dayKey={id} history={live.c.history} coach={live.c} onClose={() => { setLive(null); void load(); }} onSaved={async () => { await refreshDay(); await useOverview.getState().load(); await load(); }} />
+        </Suspense>
       )}
     </div>
   );
 }
 
-function ExerciseInfo({ name, ex, history, onClose }: { name: string; ex: ReturnType<typeof exercisesFor>[number]; history: WorkoutEntry[]; onClose: () => void }) {
-  const key = name.toLowerCase();
-  const rows = history.filter((w) => w.exercises?.some((e) => e.name.toLowerCase() === key && (e.weightKg != null || e.reps != null))).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
-  const own = name === ex.name;
+function Done({ w }: { w: WorkoutEntry }) {
   return (
-    <Sheet title={name} onClose={onClose}>
-      <div className="v-stage"><Demo name={name} /></div>
-      {own && ex.cues.length > 0 && <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 6 }}>{ex.cues.map((c) => <li key={c}>{c}</li>)}</ul>}
-      {own && ex.why && <p className="v-sub">{ex.why}</p>}
-      <div>
-        <h2>History</h2>
-        {rows.length ? (
-          <ul className="v-list">
-            {rows.map((w) => {
-              const e = w.exercises!.find((x) => x.name.toLowerCase() === key)!;
-              return <li key={w.id}><b>{format(parseLocalDate(w.date), 'd MMM')}</b><span className="v-sub">{(e.setLogs?.filter((s) => s.kind !== 'warmup') ?? [{ kg: e.weightKg, reps: e.reps }]).map(setText).join(', ')}</span></li>;
-            })}
-          </ul>
-        ) : <p className="v-sub">Nothing logged yet.</p>}
+    <div className="v-card">
+      <div className="v-row">
+        <h2>{w.type === 'strength' ? w.notes?.replace(/^(Plan|Custom): /, '') || 'Lifting' : w.type[0].toUpperCase() + w.type.slice(1)}</h2>
+        <span style={{ color: 'var(--accent)' }}><Icon n="check" /></span>
       </div>
-      <a className="v-btn" href={demoUrl(name)} target="_blank" rel="noopener">Watch a video</a>
+      <p className="v-sub">
+        {[
+          w.recorded || w.durationMin ? `${w.recorded?.minutes ?? w.durationMin} min` : null,
+          w.exercises?.length ? `${hardCount(w.exercises) || w.exercises.length} sets` : null,
+          w.exercises && volume(w.exercises) ? `${volume(w.exercises).toLocaleString('en')} kg lifted` : null,
+          w.recorded?.avgHr ? `average heart rate ${w.recorded.avgHr}` : null,
+          w.recorded?.kcal ? `${Math.round(w.recorded.kcal)} kcal` : null,
+        ].filter(Boolean).join(', ') || 'Logged'}
+      </p>
+      {w.recorded?.sources.length ? <p className="v-sub">Seen by {w.recorded.sources.join(' and ')}, counted once</p> : null}
+    </div>
+  );
+}
+
+function ExerciseInfo({ r, c, onClose }: { r: CoachRow; c: CoachData; onClose: () => void }) {
+  const t = targetFor(c, r.name, r.range);
+  const key = r.name.toLowerCase();
+  const rows = c.history.filter((w) => w.exercises?.some((e) => e.name.toLowerCase() === key)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
+  const g = liftOf(r.name).group;
+  const lvl = levelOf(c.model, g, groupSessions(c.history).get(g) ?? 0);
+  const est = c.model.estimate(r.name);
+  return (
+    <Sheet title={r.name} onClose={onClose}>
+      <div className="v-stage"><Demo name={r.name} /></div>
+      <div className="v-row">
+        <span><h2>Today</h2><span className="v-sub">{r.note ?? t.why}</span></span>
+        <span className="v-num" style={{ fontSize: '2rem', whiteSpace: 'nowrap' }}>{t.kg != null && <>{t.kg}<small>kg</small> × </>}{t.reps}{t.timed && <small>s</small>}</span>
+      </div>
+      {r.cues.length > 0 && <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 6 }}>{r.cues.map((x) => <li key={x}>{x}</li>)}</ul>}
+      <ul className="v-list">
+        <li><b>Your level here</b><span className="v-sub">{LEVEL_NAME[lvl]}</span></li>
+        {est.sessions > 0 && est.oneRep > 5 && <li><b>Your one-rep strength</b><span className="v-sub">about {Math.round(est.oneRep)} kg, give or take {Math.max(1, Math.round(est.oneRep * est.sd))}</span></li>}
+        {rows.map((w) => {
+          const e = w.exercises!.find((x) => x.name.toLowerCase() === key)!;
+          return <li key={w.id}><b>{format(parseLocalDate(w.date), 'd MMM')}</b><span className="v-sub">{(e.setLogs?.filter((s) => s.kind !== 'warmup') ?? [{ kg: e.weightKg, reps: e.reps }]).map(setText).join(', ')}</span></li>;
+        })}
+      </ul>
+      {!rows.length && lastSets(c.history, r.name, '9999').length === 0 && <p className="v-sub">Nothing logged yet.</p>}
+      <a className="v-btn" href={demoUrl(r.name)} target="_blank" rel="noopener">Watch a video</a>
     </Sheet>
   );
 }

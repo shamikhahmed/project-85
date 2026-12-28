@@ -86,13 +86,18 @@ export const MOVES3D = {
     a: { hip: sitHip, lean: -8, leg: sitLegs, squeeze: 14, arm: { hand: [0.42, 0.98, 0.16], pole: [0.85, -0.35, -0.7], grip: IN } },
     b: { hip: sitHip, lean: -8, leg: sitLegs, squeeze: 2, arm: { hand: [0.24, 0.98, 0.52], pole: [0.95, -0.3, 0], grip: IN } },
   },
+  pecDeck: {
+    on: { chest: 1, frontDelt: 0.3 }, gear: { kind: 'handles', lever: [0.2, 1.92, -0.06] }, frame: [...SEAT, { at: [0, 1.92, -0.12], size: [0.5, 0.07, 0.2], kind: 'steel' }, { at: [0, 0.96, -0.36], size: [0.07, 1.92, 0.07], kind: 'steel' }, { at: [0, 1.92, -0.28], size: [0.07, 0.07, 0.2], kind: 'steel' }], cam: { yaw: 34, pitch: 9, look: [0, 0.95, 0.05], dist: 3.3 },
+    a: { hip: sitHip, lean: -8, leg: sitLegs, squeeze: 14, arm: { hand: [0.72, 1.12, 0.14], pole: [0.5, -0.5, -1], grip: [0, 1, 0] } },
+    b: { hip: sitHip, lean: -8, leg: sitLegs, squeeze: -4, arm: { hand: [0.07, 1.12, 0.52], pole: [1, -0.1, -0.2], grip: [0, 1, 0] } },
+  },
   pushUp: {
     on: { chest: 1, triceps: 0.55, frontDelt: 0.45, abs: 0.3 }, cam: { yaw: 58, pitch: 18, look: [0, 0.3, -0.35], dist: 3.5 },
     a: { hip: [0, 0.27, -0.32], lean: 86, head: -24, leg: { foot: [0.1, 0.12, -1.24], pole: [0, -1, 0.05], toe: 78, out: 0 }, squeeze: 14, arm: { hand: [0.3, 0.02, 0.12], pole: [0.8, 0.5, -0.7], flat: FWD } },
     b: { hip: [0, 0.46, -0.32], lean: 74, head: -20, leg: { foot: [0.1, 0.12, -1.24], pole: [0, -1, 0.05], toe: 72, out: 0 }, squeeze: 2, arm: { hand: [0.3, 0.02, 0.12], pole: [0.8, 0.2, -0.6], flat: FWD } },
   },
   dip: {
-    on: { chest: 1, triceps: 0.8, frontDelt: 0.45 }, gear: { kind: 'handles' }, frame: [{ at: [0.3, 1.0, 0.0], size: [0.045, 0.045, 0.6], kind: 'steel' }, { at: [-0.3, 1.0, 0.0], size: [0.045, 0.045, 0.6], kind: 'steel' }, post(0.3, -0.28, 1.0), post(-0.3, -0.28, 1.0)], cam: { yaw: 45, pitch: 8, look: [0, 1.0, 0] },
+    on: { chest: 1, triceps: 0.8, frontDelt: 0.45 }, gear: { kind: 'handles' }, frame: [{ at: [0.3, 1.0, 0.0], size: [0.045, 0.045, 0.6], kind: 'steel' }, { at: [-0.3, 1.0, 0.0], size: [0.045, 0.045, 0.6], kind: 'steel' }, post(0.3, -0.28, 1.0), post(-0.3, -0.28, 1.0)], cam: { yaw: 45, pitch: 8, look: [0, 1.03, 0], dist: 3.5 },
     a: { hip: [0, 0.86, -0.1], lean: 24, head: -10, leg: { thigh: [0.08, -1, -0.05], shin: [0, -0.35, -1], toe: 60 }, arm: { hand: [0.3, 1.02, 0.02], pole: [0.35, 0.2, -1], grip: FWD } },
     b: { hip: [0, 1.17, -0.04], lean: 12, leg: { thigh: [0.08, -1, 0.02], shin: [0, -0.4, -1], toe: 60 }, arm: { hand: [0.3, 1.02, 0.02], pole: [0.4, 0, -1], grip: FWD } },
   },
@@ -238,7 +243,7 @@ export const MOVES3D = {
     b: { hip: sitHip, lean: -10, leg: { thigh: [0.12, 0.05, 1], shin: [0.02, -1, -0.42], toe: 0 }, arm: { hand: [0.26, 0.5, 0.04], pole: [0.6, 0, -1], grip: FWD } },
   },
   calfRaise: {
-    on: { calves: 1 }, gear: { kind: 'dumbbells' }, frame: [{ at: [0, 0.05, 0.12], size: [0.6, 0.1, 0.26], kind: 'steel' }], cam: { yaw: 142, pitch: 6, look: [0, 0.78, 0], dist: 3.4 },
+    on: { calves: 1 }, gear: { kind: 'dumbbells' }, frame: [{ at: [0, 0.05, 0.12], size: [0.6, 0.1, 0.26], kind: 'steel' }], cam: { yaw: 142, pitch: 6, look: [0, 0.92, 0], dist: 3.6 },
     a: { hip: [0, 1.0, 0.02], leg: { foot: [0.13, 0.1, -0.03], toe: -22, out: 4 }, arm: { upper: [0.2, -1, 0], fore: [0.1, -1, 0.06], grip: FWD } },
     b: { hip: [0, 1.17, 0.04], leg: { foot: [0.13, 0.25, 0.02], toe: 42, out: 4 }, arm: { upper: [0.2, -1, 0], fore: [0.1, -1, 0.06], grip: FWD } },
   },
@@ -271,6 +276,11 @@ export const MOVES3D = {
     on: { abs: 1, obliques: 0.6, frontDelt: 0.3 }, cam: { yaw: 60, pitch: 16, look: [0, 0.28, -0.4], dist: 3.4 }, secs: 5,
     a: { hip: [0, 0.31, -0.3], lean: 84, head: -20, leg: { foot: [0.1, 0.12, -1.22], pole: [0, -1, 0.05], toe: 76, out: 0 }, arm: { upper: [0.05, -1, 0.05], fore: [-0.12, -0.05, 1], grip: [0, 1, 0] } },
     b: { hip: [0, 0.325, -0.3], lean: 83, head: -20, leg: { foot: [0.1, 0.12, -1.22], pole: [0, -1, 0.05], toe: 76, out: 0 }, arm: { upper: [0.05, -1, 0.05], fore: [-0.12, -0.05, 1], grip: [0, 1, 0] } },
+  },
+  stand: {
+    on: {}, cam: { yaw: 0, pitch: 4, look: [0, 0.95, 0], dist: 3.5 }, secs: 5, even: true,
+    a: soft({ lean: 0, hip: [0, 0.995, 0], squeeze: 4, arm: { upper: [0.42, -1, 0.02], fore: [0.24, -1, 0.22], grip: FWD } }),
+    b: soft({ lean: 0, hip: [0, 0.995, 0], squeeze: 6, shrug: 2, arm: { upper: [0.45, -1, 0.02], fore: [0.26, -1, 0.22], grip: FWD } }),
   },
   walk: {
     on: { calves: 0.6, quads: 0.6, glutes: 0.6 }, even: true, secs: 1.3, cam: { yaw: 58, pitch: 6, look: [0, 0.92, 0], dist: 3.4 },

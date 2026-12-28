@@ -10,6 +10,9 @@ import type { SetKind, WorkoutEntry } from '../domain/types';
 import { ExerciseGif } from '../components/ExerciseGif';
 import { useAppStore } from '../store/useAppStore';
 import { move3dFor, stillOf } from '../move3d/names';
+import { liveExercise, modelNow, targetFor, todayFor, type CoachData } from '../coach/app';
+import { liftOf, step } from '../coach/kit';
+import { nextSet, prescribe } from '../coach/prescribe';
 import { hardCount, lastSets, matchLast, num, plates, problem, saveLive, toExercises, volume, warmupSteps, type LiveSession, type LiveSet } from './live';
 import { Icon, Sheet, useAwake } from './parts';
 
@@ -39,13 +42,16 @@ function useNow(on: boolean) {
   return now;
 }
 
-export function Logger({ start, dayKey, history, onClose, onSaved }: { start: LiveSession; dayKey: string; history: WorkoutEntry[]; onClose: () => void; onSaved: () => Promise<void> }) {
+export function Logger({ start, dayKey, history, coach, onClose, onSaved }: { start: LiveSession; dayKey: string; history: WorkoutEntry[]; coach?: CoachData | null; onClose: () => void; onSaved: () => Promise<void> }) {
   const setToast = useAppStore((s) => s.setToast);
   const [live, setLive] = useState(start);
   const [rest, setRest] = useState<{ endsAt: number; secs: number } | null>(null);
   const [sheet, setSheet] = useState<null | { kind: 'set'; i: number } | { kind: 'swap' } | { kind: 'plates' } | { kind: 'leave' }>(null);
   const [error, setError] = useState<string | null>(null);
   const [ending, setEnding] = useState<string | null>(null);
+  /** The set just done, so one tap can say how it felt */
+  const [feel, setFeel] = useState<{ at: number; i: number; said: number | null } | null>(null);
+  const [tip, setTip] = useState<string | null>(null);
   const beeped = useRef(0);
   const top = useRef<HTMLDivElement>(null);
   const now = useNow(!ending);
@@ -95,9 +101,43 @@ export function Logger({ start, dayKey, history, onClose, onSaved }: { start: Li
     return () => window.clearTimeout(t);
   }, [over]);
 
+  const smart = !!(coach && live.coach);
+  /** Numbers for the sets still to do on this exercise, from the ones already done. */
+  const retune = (s: LiveSession) => {
+    const e = s.exercises[s.at];
+    if (!coach || !e.range) return;
+    const done = toExercises({ ...s, exercises: [e] })[0]?.setLogs ?? [];
+    const n = nextSet(coach.model, e.name, e.range, done, todayFor(coach, e.name));
+    if (!n) return;
+    for (const x of e.sets) {
+      if (x.done || x.kind !== 'work' || x.own) continue;
+      x.kg = n.kg == null ? '' : String(n.kg);
+      x.reps = String(n.reps);
+      x.plan = { ...(n.kg == null ? {} : { kg: n.kg }), reps: n.reps };
+    }
+    setTip(n.why || null);
+  };
   const go = (at: number) => {
     setError(null);
-    edit((s) => void (s.at = at));
+    setFeel(null);
+    setTip(null);
+    edit((s) => {
+      s.at = at;
+      const e = s.exercises[at];
+      // An exercise not started yet takes in what today has shown so far.
+      if (!coach || !s.coach || !e.range || e.sets.some((x) => x.done || x.own)) return;
+      const t = targetFor(coach, e.name, e.range, modelNow(coach, s));
+      for (const x of e.sets) if (x.kind === 'work') {
+        x.kg = t.kg == null ? '' : String(t.kg);
+        x.reps = String(t.reps);
+        x.plan = { ...(t.kg == null ? {} : { kg: t.kg }), reps: t.reps };
+      }
+      e.move = t.move;
+      if (!e.why || !/outgrown|angle/.test(e.why)) {
+        const was = targetFor(coach, e.name, e.range);
+        e.why = was.kg != null && t.kg != null && was.kg !== t.kg ? `${t.kg > was.kg ? 'Up' : 'Down'} from ${was.kg} kg, from what you lifted just now` : t.why;
+      }
+    });
     top.current?.scrollTo({ top: 0 });
   };
 
@@ -108,15 +148,18 @@ export function Logger({ start, dayKey, history, onClose, onSaved }: { start: Li
     if (bad) return setError(bad);
     setSet(i, { done: true });
     navigator.vibrate?.(15);
+    setTip(null);
+    setFeel(s.kind === 'warmup' ? null : { at: live.at, i, said: null });
     // The next unfinished set starts from what was just lifted, unless it has its own numbers.
     edit((l) => {
       const n = l.exercises[l.at].sets[i + 1];
       if (n && !n.done && !n.kg && s.kind !== 'warmup' && n.kind !== 'drop') n.kg = s.kg;
+      if (smart && s.kind === 'work') retune(l);
     });
     const nextIsDrop = ex.sets[i + 1]?.kind === 'drop';
     const lastOne = live.exercises.every((e, a) => e.sets.every((x, b) => x.done || (a === live.at && b === i)));
     const secs = s.kind === 'warmup' ? Math.min(60, ex.restSec) : ex.restSec;
-    if (!nextIsDrop && !lastOne) setRest({ endsAt: Date.now() + secs * 1000, secs });
+    if (!nextIsDrop && !lastOne && !live.seen) setRest({ endsAt: Date.now() + secs * 1000, secs });
     if (s.kind !== 'warmup' && isNewBest(history, ex.name, live.date, num(s.kg), num(s.reps))) setToast(`New best: ${s.kg} kg × ${s.reps}`);
   };
 
@@ -125,16 +168,39 @@ export function Logger({ start, dayKey, history, onClose, onSaved }: { start: Li
   const current = ex.sets.findIndex((s) => !s.done);
   const last = live.at === live.exercises.length - 1;
   const allDone = doneSets === totalSets;
-  const nudge = (kg: number, reps: number) => {
-    const i = current < 0 ? ex.sets.length - 1 : current;
-    const s = ex.sets[i];
-    if (kg) setSet(i, { kg: fmtKg(Math.max(0, (num(s.kg) ?? 0) + kg)) });
-    if (reps) setSet(i, { reps: String(Math.max(1, (num(s.reps) ?? 0) + reps)) });
+  const kit = liftOf(ex.name).kit;
+  /** Plus and minus change every set still to do, one step on his gym's rack at a time. */
+  const nudge = (kg: 0 | 1 | -1, reps: number) => {
+    navigator.vibrate?.(8);
+    edit((s) => {
+      for (const x of s.exercises[s.at].sets) {
+        if (x.done || x.kind !== 'work') continue;
+        if (kg) x.kg = fmtKg(step(num(x.kg) ?? 0, kit, kg));
+        if (reps) x.reps = String(Math.max(1, (num(x.reps) ?? 0) + reps));
+        x.own = true;
+      }
+    });
+  };
+  const todo = ex.sets.find((s) => !s.done && s.kind === 'work');
+  const say = (rpe: number) => {
+    if (!feel) return;
+    navigator.vibrate?.(12);
+    setFeel({ ...feel, said: rpe });
+    edit((s) => {
+      s.exercises[feel.at].sets[feel.i].rpe = rpe;
+      if (smart && s.at === feel.at) retune(s);
+    });
+  };
+  const all = () => {
+    navigator.vibrate?.([15, 40, 15]);
+    edit((s) => s.exercises[s.at].sets.forEach((x) => { if (!problem(x)) x.done = true; }));
+    setFeel(null);
+    setRest(null);
   };
 
   if (ending)
     return createPortal(
-      <Finish live={live} endedAt={ending} history={history} onBack={() => setEnding(null)} onSaved={async () => { saveLive(null); await onSaved(); onClose(); }} />,
+      <Finish live={live} coach={coach ?? null} endedAt={ending} history={history} onBack={() => setEnding(null)} onSaved={async () => { saveLive(null); await onSaved(); onClose(); }} />,
       document.body,
     );
 
@@ -152,7 +218,7 @@ export function Logger({ start, dayKey, history, onClose, onSaved }: { start: Li
             <div className="mid">
               <strong>{live.title}</strong>
               <span className="v-sub">
-                {formatClock(Math.floor((now - Date.parse(live.startedAt)) / 1000))} · {doneSets} of {totalSets} sets
+                {live.seen ? live.date.split('-').reverse().slice(0, 2).join('/') : formatClock(Math.floor((now - Date.parse(live.startedAt)) / 1000))} · {doneSets} of {totalSets} sets
               </span>
             </div>
             <button type="button" className="v-btn" disabled={!doneSets} onClick={() => setEnding(new Date().toISOString())} style={{ padding: '0 16px' }}>
@@ -175,15 +241,24 @@ export function Logger({ start, dayKey, history, onClose, onSaved }: { start: Li
         <div className="v-row top">
           <div>
             <h2 style={{ fontSize: '1.375rem', letterSpacing: '-0.02em' }}>{ex.name}</h2>
-            <p className="v-sub">
-              {ex.muscle}. {hint}
-            </p>
+            <p className="v-sub">{ex.muscle}{ex.extra ? '. Added because it is behind this week' : ''}</p>
           </div>
           <button type="button" className="v-round" aria-label="Machine busy? Swap this exercise" onClick={() => setSheet({ kind: 'swap' })}>
             <Icon n="swap" />
           </button>
         </div>
-        {ex.cues[0] && ex.name === ex.planName && <p className="v-sub">{ex.cues[0]}</p>}
+        {todo ? (
+          <div className={`v-ask ${tip ? 'new' : ''}`}>
+            <button type="button" className="v-round" aria-label="Lighter" disabled={!num(todo.kg)} onClick={() => nudge(-1, 0)}>−</button>
+            <div aria-live="polite">
+              <span className="v-num">{todo.kg ? <>{todo.kg}<small>kg</small></> : ex.timed ? 'Hold' : 'Body'} <i>×</i> {todo.reps}{ex.timed && <small>s</small>}</span>
+              <span className="v-sub">{tip ?? ex.why ?? hint}</span>
+            </div>
+            <button type="button" className="v-round" aria-label="Heavier" onClick={() => nudge(1, 0)}>+</button>
+          </div>
+        ) : (
+          <p className="v-ask done"><Icon n="check" /> All sets done</p>
+        )}
 
         <div>
           <div className="v-grid-head" aria-hidden>
@@ -208,8 +283,8 @@ export function Logger({ start, dayKey, history, onClose, onSaved }: { start: Li
                 <button type="button" className="prev" disabled={!own || s.done} aria-label={own ? `Last time ${prev.kg ?? 'bodyweight'} kg for ${prev.reps} reps. Use it` : 'No earlier set'} onClick={() => prev && setSet(i, { kg: prev.kg == null ? '' : fmtKg(prev.kg), reps: String(prev.reps ?? '') })}>
                   {own ? `${prev.kg == null ? '' : `${fmtKg(prev.kg)} × `}${prev.reps ?? '–'}` : '–'}
                 </button>
-                <input inputMode="decimal" enterKeyHint="done" aria-label={`Set ${i + 1} weight in kg`} value={s.kg} placeholder="–" maxLength={6} disabled={s.done} onFocus={(e) => e.target.select()} onChange={(e) => setSet(i, { kg: e.target.value.replace(/[^\d.,]/g, '') })} />
-                <input inputMode="numeric" enterKeyHint="done" aria-label={`Set ${i + 1} reps`} value={s.reps} placeholder="–" maxLength={3} disabled={s.done} onFocus={(e) => e.target.select()} onChange={(e) => setSet(i, { reps: e.target.value.replace(/\D/g, '') })} />
+                <input inputMode="decimal" enterKeyHint="done" aria-label={`Set ${i + 1} weight in kg`} value={s.kg} placeholder="–" maxLength={6} disabled={s.done} onFocus={(e) => e.target.select()} onChange={(e) => setSet(i, { own: true, kg: e.target.value.replace(/[^\d.,]/g, '') })} />
+                <input inputMode="numeric" enterKeyHint="done" aria-label={`Set ${i + 1} reps`} value={s.reps} placeholder="–" maxLength={3} disabled={s.done} onFocus={(e) => e.target.select()} onChange={(e) => setSet(i, { own: true, reps: e.target.value.replace(/\D/g, '') })} />
                 <button type="button" className="rpe" aria-label={s.rpe ? `Effort ${s.rpe} out of 10. Change` : 'Add effort out of 10'} onClick={() => setSheet({ kind: 'set', i })}>
                   {s.rpe ?? '–'}
                 </button>
@@ -222,9 +297,8 @@ export function Logger({ start, dayKey, history, onClose, onSaved }: { start: Li
         </div>
         {error && <p className="v-error" role="alert">{error}</p>}
         <div className="v-chips">
-          <button type="button" className="v-btn" onClick={() => nudge(-2.5, 0)} aria-label="2.5 kg less on this set">−2.5</button>
-          <button type="button" className="v-btn" onClick={() => nudge(2.5, 0)} aria-label="2.5 kg more on this set">+2.5</button>
-          <button type="button" className="v-btn" onClick={() => nudge(0, 1)} aria-label="One more rep on this set">+1 rep</button>
+          {ex.sets.filter((x) => !x.done).length > 1 && <button type="button" className="v-btn" onClick={all}>Did them all</button>}
+          <button type="button" className="v-btn" onClick={() => nudge(0, 1)} aria-label="One more rep on the sets left">+1 rep</button>
           <button type="button" className="v-btn" onClick={() => edit((s) => { const e = s.exercises[s.at]; const p = e.sets.at(-1); e.sets.push({ kind: 'work', kg: p?.kg ?? '', reps: p?.reps ?? '', rpe: null, done: false }); })}>
             Add set
           </button>
@@ -233,11 +307,17 @@ export function Logger({ start, dayKey, history, onClose, onSaved }: { start: Li
       </div>
 
       {rest && !over ? (
-        <div className="v-dock rest" role="timer" aria-label={`Rest, ${left} seconds left`}>
-          <span className="v-num clock"><small>Rest</small>{formatClock(left)}</span>
+        <div className="v-dock rest">
+          {feel && feel.at === live.at && (
+            <div className="v-feel" role="radiogroup" aria-label="How was that set?">
+              {([[6, 'Easy'], [8, 'Just right'], [10, 'All I had']] as const).map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={feel.said === v} onClick={() => say(v)}>{l}</button>)}
+            </div>
+          )}
+          <span className="v-num clock" role="timer" aria-label={`Rest, ${left} seconds left`}><small>Rest</small>{formatClock(left)}</span>
           <button type="button" className="v-btn" onClick={() => setRest({ endsAt: rest.endsAt - 15_000, secs: rest.secs })} aria-label="15 seconds less">−15</button>
           <button type="button" className="v-btn" onClick={() => setRest({ endsAt: rest.endsAt + 15_000, secs: rest.secs + 15 })} aria-label="15 seconds more">+15</button>
           <button type="button" className="v-btn end" onClick={() => setRest(null)}>Skip</button>
+          <i className="v-restbar" style={{ transform: `scaleX(${Math.max(0, left / rest.secs)})` }} />
         </div>
       ) : (
         <div className="v-dock">
@@ -282,13 +362,20 @@ export function Logger({ start, dayKey, history, onClose, onSaved }: { start: Li
         <SwapSheet
           name={ex.name}
           planName={ex.planName}
-          options={(r) => orderedAlternatives(ex.alts, fallbackFor(ex.muscle, true), r)}
+          options={(r) => (ex.range ? ex.alts : orderedAlternatives(ex.alts, fallbackFor(ex.muscle, true), r))}
           onClose={() => setSheet(null)}
           onPick={async (alt, reason) => {
             setSheet(null);
             const lastNew = lastSets(history, alt, live.date);
             edit((s) => {
               const e = s.exercises[s.at];
+              if (coach && e.range) {
+                // Work out the new lift's weight from everything he has shown so far, today included.
+                const fresh = liveExercise(coach, { name: alt, muscle: e.muscle, sets: e.sets.filter((x) => x.kind === 'work').length, range: e.range, rest: e.restSec, cues: [], alts: e.alts, drop: false, note: null, extra: !!e.extra }, e.code, false, modelNow(coach, s));
+                const kept = e.sets.filter((x) => x.done);
+                s.exercises[s.at] = { ...fresh, planName: e.planName, sets: kept.length ? [...kept, ...fresh.sets.slice(kept.filter((x) => x.kind === 'work').length)] : fresh.sets };
+                return;
+              }
               e.name = alt;
               e.last = lastNew;
               e.sets.forEach((x, i) => {
@@ -374,22 +461,36 @@ function PlateSheet({ kg, onClose }: { kg: number; onClose: () => void }) {
 
 const EFFORT = ['', 'Very easy', 'Very easy', 'Easy', 'Easy', 'Steady', 'Steady', 'Hard', 'Hard', 'Very hard', 'All out'];
 
-function Finish({ live, endedAt, history, onBack, onSaved }: { live: LiveSession; endedAt: string; history: WorkoutEntry[]; onBack: () => void; onSaved: () => Promise<void> }) {
+function Finish({ live, coach, endedAt, history, onBack, onSaved }: { live: LiveSession; coach: CoachData | null; endedAt: string; history: WorkoutEntry[]; onBack: () => void; onSaved: () => Promise<void> }) {
   const setToast = useAppStore((s) => s.setToast);
   const [effort, setEffort] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const list = useMemo(() => toExercises(live), [live]);
-  const mins = Math.max(1, Math.round((Date.parse(endedAt) - Date.parse(live.startedAt)) / 60_000));
+  const mins = live.seen ? (live.seen.recorded?.minutes ?? live.seen.durationMin) : Math.max(1, Math.round((Date.parse(endedAt) - Date.parse(live.startedAt)) / 60_000));
   const vol = volume(list);
   const before = useMemo(() => history.filter((w) => w.date < live.date && w.notes === live.note && w.exercises?.some((e) => e.setLogs)).sort((a, b) => b.date.localeCompare(a.date))[0], [history, live]);
   const was = before ? volume(before.exercises ?? []) : 0;
   const bests = list.filter((e) => isNewBest(history, e.name, live.date, e.weightKg, e.reps));
+  /** What the coach will ask for next time, now that it has seen today. */
+  const after = useMemo(() => {
+    if (!coach || !live.coach) return new Map<string, string>();
+    const m = modelNow(coach, live);
+    const clear = { recovery: 60, sleepHours: 8 };
+    return new Map(list.flatMap((e) => {
+      const x = live.exercises.find((q) => q.name === e.name);
+      if (!x?.range) return [];
+      const best = [...(e.setLogs ?? [])].filter((q) => q.kind === 'work').sort((a, b) => (b.kg ?? 0) - (a.kg ?? 0) || (b.reps ?? 0) - (a.reps ?? 0))[0] ?? null;
+      const t = prescribe(m, e.name, x.range, clear, best);
+      return [[e.name, `${t.kg != null ? `${fmtKg(t.kg)} kg × ` : ''}${t.reps}${t.timed ? ' s' : ''}`] as const];
+    }));
+  }, [coach, live, list]);
   const save = async () => {
     setBusy(true);
     setError(false);
     try {
-      await repo.saveLiftSession({ date: live.date, note: live.note, exercises: list, startedAt: live.startedAt, endedAt, ...(effort ? { effort } : {}) });
+      if (live.seen) await repo.logSeenSession(live.seen, live.note, list);
+      else await repo.saveLiftSession({ date: live.date, note: live.note, exercises: list, startedAt: live.startedAt, endedAt, ...(effort ? { effort } : {}) });
       setToast('Workout saved');
       await onSaved();
     } catch {
@@ -418,7 +519,7 @@ function Finish({ live, endedAt, history, onBack, onSaved }: { live: LiveSession
         <ul className="v-list v-card" style={{ paddingBlock: 6 }}>
           {list.map((e) => (
             <li key={e.name}>
-              <span><b>{e.name}</b>{bests.includes(e) && <span style={{ color: 'var(--accent)', fontSize: '0.8125rem', fontWeight: 600 }}>New best</span>}</span>
+              <span><b>{e.name}</b>{after.has(e.name) && <span className="v-sub" style={{ textAlign: 'left', display: 'block' }}>Next time {after.get(e.name)}</span>}{bests.includes(e) && <span style={{ color: 'var(--accent)', fontSize: '0.8125rem', fontWeight: 600 }}>New best</span>}</span>
               <span className="v-num" style={{ fontSize: '1.3rem', whiteSpace: 'nowrap' }}>{e.weightKg == null ? '' : `${fmtKg(e.weightKg)} × `}{e.reps ?? '–'}</span>
             </li>
           ))}

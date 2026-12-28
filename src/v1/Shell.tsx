@@ -7,12 +7,12 @@ import * as repo from '../data/repository';
 import { addLocalCalendarDays } from '../lib/dates';
 import { useAppStore } from '../store/useAppStore';
 import { Icon } from './parts';
-import { useOverview, useQuick } from './quick';
+import { useCoach, useOverview, useQuick } from './quick';
 import { sessionDone } from './sessionInfo';
 
 const TABS = [
   { to: '/', label: 'Today', icon: 'today', also: ['/day', '/more', '/data', '/settings', '/log', '/health'] },
-  { to: '/train', label: 'Train', icon: 'train', also: ['/train/plan', '/squash'] },
+  { to: '/train', label: 'Train', icon: 'train', also: ['/train/plan', '/squash', '/shape'] },
   { to: '/recovery', label: 'Recovery', icon: 'heart', also: ['/sleep', '/body-age'] },
   { to: '/progress', label: 'Progress', icon: 'progress', also: ['/progress/all', '/physique', '/body', '/history', '/timeline', '/discipline', '/motivation'] },
 ] as const;
@@ -54,7 +54,7 @@ export function LiveData() {
   }, [show, pathname]);
 
   useEffect(() => {
-    if (ready && agg) void load();
+    if (ready && agg) void load().then(() => useCoach.getState().load());
   }, [ready, agg, load]);
 
   useEffect(() => {

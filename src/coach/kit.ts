@@ -10,7 +10,7 @@ const byName = new Map(LIBRARY.map((e) => [e.name.toLowerCase(), e]));
 export const libOf = (name: string): LibExercise | undefined => byName.get(name.trim().toLowerCase());
 
 const GROUP: Partial<Record<Move3DId, Group>> = {
-  benchPress: 'push', dumbbellPress: 'push', inclinePress: 'push', chestMachine: 'push', pushUp: 'push', dip: 'push', fly: 'push',
+  benchPress: 'push', dumbbellPress: 'push', inclinePress: 'push', chestMachine: 'push', pushUp: 'push', dip: 'push', fly: 'push', pecDeck: 'push',
   overheadPress: 'shoulders', lateralRaise: 'shoulders', cableLateral: 'shoulders', frontRaise: 'shoulders', reverseFly: 'shoulders', facePull: 'shoulders',
   pulldown: 'pull', pullUp: 'pull', row: 'pull', chestRow: 'pull', bentRow: 'pull', straightArm: 'pull', shrug: 'pull',
   curl: 'arms', barbellCurl: 'arms', inclineCurl: 'arms', hammerCurl: 'arms', cableCurl: 'arms',
@@ -21,7 +21,7 @@ const GROUP: Partial<Record<Move3DId, Group>> = {
 
 /** One-rep strength as a share of bodyweight for someone with a few months of training. Dumbbells: each hand. */
 const SHARE: Partial<Record<Move3DId, number>> = {
-  benchPress: 0.78, dumbbellPress: 0.3, inclinePress: 0.26, chestMachine: 0.72, dip: 1.1, fly: 0.2,
+  benchPress: 0.78, dumbbellPress: 0.3, inclinePress: 0.26, chestMachine: 0.72, dip: 1.1, fly: 0.2, pecDeck: 0.6,
   overheadPress: 0.21, lateralRaise: 0.115, cableLateral: 0.095, frontRaise: 0.12, reverseFly: 0.105, facePull: 0.36,
   pulldown: 0.78, pullUp: 1.0, row: 0.78, chestRow: 0.7, bentRow: 0.68, straightArm: 0.36, shrug: 0.42,
   curl: 0.165, barbellCurl: 0.4, inclineCurl: 0.14, hammerCurl: 0.185, cableCurl: 0.38, pushdown: 0.4, overheadExtension: 0.3, skullCrusher: 0.34,

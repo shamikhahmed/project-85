@@ -7,8 +7,18 @@
 - **Workouts, set by set.** Last time sits beside every set. Warm-up, drop and failure sets, effort, automatic rest timer, plates, swaps, and a summary at the end. Closing the app loses nothing.
 - **Squash, live.** Tap a half of the screen for each rally. It keeps the serve, the games and the match, and shows how each game went.
 - **Recovery**, **Sleep** with stages, **Body age** and **Your data**.
-- **Moving figures** for 29 movements, drawn for this app. They work with no signal.
+- **A 3D body** shows 44 movements, with the working muscles lit. Drag to turn it. It works with no signal.
+- **My shape**: a body that lights up as each muscle gets its sets, plus waist, shoulders to waist, speed of weight loss and your level per muscle.
 - After 15 January the app stops counting down and asks what you want next.
+
+**A coach that picks the weight**
+- Every set comes with kg and reps. Lift more than asked and the sets left, the next exercises and next week all go up. Miss it and they come down.
+- One tap after a set says how it felt: Easy, Just right or All I had. Skipping it is fine.
+- It weighs recovery, sleep and how rested each muscle is, and gives an easier week after six hard ones.
+- Exercises get harder as you get stronger, and change when one stops moving.
+- It adds sets for muscles that are behind this week. Side shoulders, lats and abs come first, for a V shape.
+- Routines for V taper, arms, abs and waist, upper chest, whole body and 20 minutes. Cardio is part of the plan.
+- When the band saw you train but nothing was typed, one tap saves the session with its planned weights.
 
 **One set of numbers**
 - The same walk, workout or night seen by several apps counts once. Steps used to be added together.

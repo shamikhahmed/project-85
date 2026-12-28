@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import type { QuickLogMode } from '../components/QuickLogSheet';
 import { loadOverview, type Overview } from '../lib/overview';
 import { toLocalISODate } from '../lib/dates';
+import { loadCoach, type CoachData } from '../coach/app';
 
 interface QuickState {
   open: boolean;
@@ -33,6 +34,18 @@ export const useOverview = create<OverviewState>((set) => ({
       if (mine === turn) set({ data, failed: false });
     } catch {
       if (mine === turn) set({ failed: true });
+    }
+  },
+}));
+
+/** The coach's view of today, worked out again after every log. */
+export const useCoach = create<{ data: CoachData | null; load: () => Promise<void> }>((set) => ({
+  data: null,
+  load: async () => {
+    try {
+      set({ data: await loadCoach() });
+    } catch {
+      /* the last one stays */
     }
   },
 }));

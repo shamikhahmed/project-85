@@ -9,6 +9,10 @@ export interface LiveSet {
   reps: string;
   rpe: number | null;
   done: boolean;
+  /** What the coach asked for */
+  plan?: { kg?: number; reps?: number };
+  /** He typed his own number, so the coach leaves it alone */
+  own?: boolean;
 }
 export interface LiveExercise {
   name: string;
@@ -22,8 +26,17 @@ export interface LiveExercise {
   alts: string[];
   last: SetLog[];
   sets: LiveSet[];
+  /** Set by the coach */
+  range?: [number, number];
+  why?: string;
+  move?: 'up' | 'same' | 'down' | 'find';
+  timed?: boolean;
+  extra?: boolean;
 }
 export interface LiveSession {
+  coach?: boolean;
+  /** Filling in a session the band already recorded */
+  seen?: WorkoutEntry;
   v: 1;
   date: string;
   title: string;
@@ -114,7 +127,7 @@ const strength = (s: SetLog) => (s.kg ?? 0) * (1 + Math.min(12, s.reps ?? 0) / 3
 /** Finished sets → what gets saved. The best working set also fills the old single-set fields. */
 export function toExercises(live: LiveSession): WorkoutExercise[] {
   return live.exercises.flatMap((ex) => {
-    const setLogs = ex.sets.filter((s) => s.done).map((s): SetLog => ({ kind: s.kind, ...(num(s.kg) != null ? { kg: num(s.kg) } : {}), ...(num(s.reps) != null ? { reps: num(s.reps) } : {}), ...(s.rpe ? { rpe: s.rpe } : {}) }));
+    const setLogs = ex.sets.filter((s) => s.done).map((s): SetLog => ({ kind: s.kind, ...(num(s.kg) != null ? { kg: num(s.kg) } : {}), ...(num(s.reps) != null ? { reps: num(s.reps) } : {}), ...(s.rpe ? { rpe: s.rpe } : {}), ...(s.plan ? { plan: s.plan } : {}) }));
     if (!setLogs.length) return [];
     const hard = setLogs.filter((s) => s.kind !== 'warmup');
     const best = [...(hard.length ? hard : setLogs)].sort((a, b) => strength(b) - strength(a) || (b.reps ?? 0) - (a.reps ?? 0))[0];

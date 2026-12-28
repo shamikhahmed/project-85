@@ -10,7 +10,10 @@ import { SupplementsCard } from '../components/SupplementsCard';
 import { BackupReminder } from '../components/BackupReminder';
 import { reportDue } from '../lib/weeklyReport';
 import { useAppStore } from '../store/useAppStore';
-import { useOverview, useQuick } from './quick';
+import { sessionOf } from '../coach/app';
+import { focusById } from '../coach/plan';
+import { stillOf } from '../move3d/names';
+import { useCoach, useOverview, useQuick } from './quick';
 import { Bar, Icon, Ring } from './parts';
 import { WeightChart } from './charts';
 import { sessionDone, sessionSummary } from './sessionInfo';
@@ -47,11 +50,14 @@ export function Today() {
     void repo.loadAggregatesInRange(settings.startDate, today).then((d) => setComeback(assessComeback(d, today)));
   }, [settings, today, agg?.loggingCompleteness]);
 
+  const coach = useCoach((s) => s.data);
   const session = sessionFor(today, settings?.routines);
   const info = useMemo(() => sessionSummary(session, today), [session, today]);
   if (!settings || !agg) return null;
 
   const score = o?.score;
+  const pickId = coach?.best.id ?? session.key;
+  const chosen = coach && focusById(pickId) ? sessionOf(coach, pickId) : null;
   const done = sessionDone(session, o?.workouts ?? [], today);
   const live = readLive();
   const daysLeft = calendarDaysRemaining(settings.deadline, today);
@@ -104,6 +110,9 @@ export function Today() {
       {daysLeft <= 0 && !settings.nextGoal && (
         <Link to="/progress" className="v-card v-row"><span><h2>What next?</h2><span className="v-sub">Keep losing, hold, or build muscle</span></span><Icon n="next" /></Link>
       )}
+      {coach?.unlogged && !done && (
+        <Link to="/train" className="v-card v-row v-seen"><span><h2>Your band saw you train</h2><span className="v-sub">One tap saves it with your planned weights</span></span><Icon n="next" /></Link>
+      )}
       {comeback && comeback.missedDays >= 2 && (
         <div className="v-note">
           <strong>Good to see you back.</strong> One weigh-in or one meal is enough to restart.
@@ -126,7 +135,7 @@ export function Today() {
           </span>
           <span style={{ color: 'var(--accent)' }}><Icon n="check" size={26} /></span>
         </Link>
-      ) : session.kind === 'rest' ? (
+      ) : session.kind === 'rest' && pickId === 'rest' ? (
         <Link to="/train" className="v-card v-row">
           <span>
             <h2>Rest day</h2>
@@ -135,11 +144,9 @@ export function Today() {
           <Icon n="next" />
         </Link>
       ) : (
-        <Link to={session.kind === 'squash' ? '/squash' : '/train?play=1'} className="v-go">
-          <span style={{ flex: 1, minWidth: 0 }}>
-            <h2>{session.label}</h2>
-            <p>{info}</p>
-          </span>
+        <Link to={pickId === 'squash' ? '/squash' : '/train?play=1'} className="v-hero go">
+          <img src={stillOf(pickId === 'squash' ? 'squash' : pickId === 'backTri' ? 'pulldown' : pickId === 'legDay' ? 'squat' : pickId === 'shoulders' ? 'lateralRaise' : 'inclinePress')} alt="" />
+          <span><h2>{pickId === 'squash' ? 'Squash' : (chosen?.focus.title ?? session.label)}</h2><p>{chosen ? `${chosen.rows.length} exercises, about ${chosen.minutes} min` : info}</p></span>
           <span className="v-btn">Start</span>
         </Link>
       )}

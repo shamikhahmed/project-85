@@ -171,7 +171,7 @@ const LINKS: {
 ];
 
 /** The new screens carry their own heading, so the wordmark bar would only push them down. */
-const OWN_HEADING = ['/', '/train', '/squash', '/recovery', '/sleep', '/body-age', '/progress', '/data', '/more'];
+const OWN_HEADING = ['/', '/train', '/shape', '/squash', '/recovery', '/sleep', '/body-age', '/progress', '/data', '/more'];
 
 /** Phone header: wordmark plus settings, which no longer has a tab. */
 export function MobileTopBar() {

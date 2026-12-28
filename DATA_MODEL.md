@@ -38,7 +38,7 @@ Dexie IndexedDB database `project85` (**v5**). Local-only; no sync.
 
 ## v1.0 additions (no new tables, old data reads unchanged)
 
-- `workouts.exercises[].setLogs[]`: every set (`kind`, `kg`, `reps`, `rpe`). The older `weightKg`, `reps` and `sets` hold the best working set.
+- `workouts.exercises[].setLogs[]`: every set (`kind`, `kg`, `reps`, `rpe`, and `plan`: the kg and reps the coach asked for, when it did). Nothing the coach works out is stored: strength is learned again from the sets each time. The older `weightKg`, `reps` and `sets` hold the best working set.
 - `workouts.startedAt`, `endedAt`, `recorded` (what a device measured, and which sources), `imported`.
 - `workouts.squash.rallies[]`: who won each rally, one string per game.
 - `sleep.asleepMin`, `stages`, `segments`: only when a device measured the night.

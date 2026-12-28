@@ -1665,3 +1665,15 @@ export async function saveLiftSession(input: {
     perceivedEffort: input.effort ?? existing?.perceivedEffort,
   });
 }
+
+/** The band saw a gym session and he confirms what he did: one entry, with the band's times and heart rate. */
+export async function logSeenSession(seen: WorkoutEntry, note: string, exercises: WorkoutExercise[]): Promise<WorkoutEntry> {
+  const r = seen.recorded;
+  const saved = await saveLiftSession({ date: seen.date, note, exercises, startedAt: r?.startAt ?? seen.startedAt ?? seen.createdAt, endedAt: r?.endAt ?? seen.endedAt ?? seen.createdAt });
+  const next = { ...saved, ...(r ? { recorded: r } : {}) };
+  await db.transaction('rw', db.workouts, async () => {
+    await db.workouts.put(next);
+    await db.workouts.delete(seen.id);
+  });
+  return next;
+}

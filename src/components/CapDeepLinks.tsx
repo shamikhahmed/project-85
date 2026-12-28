@@ -9,6 +9,7 @@ const ALLOWED_ROUTES = new Set([
   '/train',
   '/train/plan',
   '/squash',
+  '/shape',
   '/recovery',
   '/sleep',
   '/body-age',

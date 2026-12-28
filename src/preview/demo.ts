@@ -7,7 +7,8 @@ import { addLocalCalendarDays, parseLocalDate, toLocalISODate } from '../lib/dat
 
 const FLAG = 'p85-preview-filled';
 const wob = (i: number, a: number) => Math.sin(i * 1.7) * a + Math.cos(i * 0.6) * a * 0.5;
-const half = (x: number) => Math.round(x * 2) / 2;
+/** Weights as they stand on a rack */
+const half = (x: number) => (x < 10 ? Math.round(x) : Math.round(x / 2.5) * 2.5);
 
 export async function fillDemo(): Promise<void> {
   const bar = document.createElement('p');
@@ -57,8 +58,8 @@ export async function fillDemo(): Promise<void> {
     const mk = (name: string, kg: number, reps: number): WorkoutExercise => ({ name, weightKg: half(kg), reps: reps + 1, sets: 3, setLogs: [{ kind: 'warmup', kg: half(kg / 2), reps: 12 }, { kind: 'work', kg: half(kg), reps: reps + 1 }, { kind: 'work', kg: half(kg), reps }, { kind: 'work', kg: half(kg), reps: reps - 1 }] });
     const day = parseLocalDate(date).getDay();
     const lift = (title: string, durationMin: number, exercises: WorkoutExercise[]) => workouts.push({ id: `dl${i}`, ...c, type: 'strength', durationMin, perceivedEffort: 8, notes: `Plan: ${title}`, exercises });
-    if (day === 1) lift('Chest + Biceps', 68, [mk('Incline dumbbell press', 22 + u * 2, 8), mk('Barbell bench press (if shoulder feels 100%)', 55 + u * 2, 8), mk('Decline chest press machine', 42 + u, 12), mk('Lean-away single-arm lateral raise', 6 + u / 2, 14), mk('Barbell curl', 24 + u, 10)]);
-    if (day === 3) lift('Back + Triceps', 71, [mk('Lat pulldown, wide grip', 52 + u * 2, 9), mk('Chest-supported row machine', 45 + u * 2, 9), mk('Seated cable row, close grip', 48 + u * 2, 10)]);
+    if (day === 1) lift('Chest + Biceps', 68, [mk('Incline dumbbell press', 22 + u * 2, 8), mk('Dumbbell bench press', 24 + u * 2, 8), mk('Low-to-high cable fly', 12 + u, 12), mk('Cable lateral raise', 6 + u / 2, 14), mk('EZ-bar curl', 24 + u, 10)]);
+    if (day === 3) lift('Back + Triceps', 71, [mk('Lat pulldown', 52 + u * 2, 9), mk('Machine row', 45 + u * 2, 9), mk('Seated cable row', 48 + u * 2, 10)]);
     if (day === 5) lift('Leg day', 64, [mk('Leg press', 120 + u * 5, 10), mk('Leg extension', 45 + u * 2, 12)]);
     if (day === 2 || day === 4) workouts.push({ id: `dq${i}`, ...c, type: 'squash', durationMin: 48, perceivedEffort: 8, squash: { kind: 'match', opponent: i % 2 ? 'Player B' : 'Player A', games: i % 4 ? [{ me: 11, them: 7 }, { me: 8, them: 11 }, { me: 11, them: 9 }, { me: 11, them: 6 }] : [{ me: 9, them: 11 }, { me: 11, them: 8 }, { me: 7, them: 11 }, { me: 10, them: 12 }] } });
   }

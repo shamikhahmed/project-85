@@ -245,6 +245,7 @@ export function ProgressHome() {
       <div className="v-tiles">
         <Link to="/train/plan?tab=strength" className="v-tile">Strength<span className="v-sub">{lifts.length ? `${up} of ${lifts.length} lifts going up` : 'No lifts yet'}</span></Link>
         <Link to="/squash" className="v-tile">Squash<span className="v-sub">{sq.won + sq.lost ? `Won ${sq.won}, lost ${sq.lost}` : 'No scored match yet'}</span></Link>
+        <Link to="/shape" className="v-tile">My shape<span className="v-sub">V taper, waist, levels</span></Link>
         <Link to="/physique" className="v-tile">Measurements<span className="v-sub">Waist, chest, arms, photos</span></Link>
         <Link to="/body-age" className="v-tile">Body age<span className="v-sub">{o.bodyAge?.bodyAge?.toFixed(1) ?? 'Needs readings'}</span></Link>
         <Link to="/progress/all" className="v-tile">All charts<span className="v-sub">Waist, steps, food, streaks</span></Link>
