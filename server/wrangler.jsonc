@@ -1,0 +1,18 @@
+{
+  // P85 Sync: private, one owner. See README.md for the setup steps.
+  "name": "p85-sync",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "kv_namespaces": [
+    { "binding": "STORE", "id": "REPLACE_WITH_STORE_ID" },
+    { "binding": "OAUTH_KV", "id": "REPLACE_WITH_OAUTH_KV_ID" }
+  ],
+  "vars": {
+    "APP_ORIGIN": "https://shamikhahmed.github.io",
+    "TIME_ZONE": "Asia/Karachi"
+  },
+  // Every 30 minutes
+  "triggers": { "crons": ["*/30 * * * *"] },
+  "observability": { "enabled": false }
+}

@@ -1,0 +1,147 @@
+/** Everything except Claude's sign-in: the app's private API, the sign-in links and the timer. */
+import { readApple } from './apple';
+import { finishGoogle, googleSignInUrl, pullGoogle } from './google';
+import { putSourceDays, readDays, readStatus, readToken, sameSecret, saveSummary, setStatus, dropToken } from './store';
+import { finishStrava, pullStrava, stravaReady, stravaSignInUrl } from './strava';
+import { addDays, daysBetween, isDate, localDate } from './time';
+import type { AppSummary, Env } from './types';
+
+const SECURITY = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'no-referrer',
+  'Cache-Control': 'no-store',
+  'Strict-Transport-Security': 'max-age=31536000',
+};
+
+export function page(title: string, body: string, status = 200): Response {
+  return new Response(
+    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0B0D10;color:#F4F6F1;font:17px/1.45 -apple-system,system-ui,sans-serif}main{max-width:360px;padding:24px}h1{font-size:26px;margin:0 0 8px}p{color:#B8C0B8}input{width:100%;box-sizing:border-box;height:52px;border-radius:14px;border:1px solid #4A545B;background:#14181C;color:inherit;font:inherit;padding:0 14px}button{width:100%;height:52px;margin-top:12px;border:0;border-radius:26px;background:#C4F36B;color:#12150A;font:600 17px -apple-system,system-ui}</style><main>${body}</main></html>`,
+    { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https://claude.ai https://claude.com; frame-ancestors 'none'", ...SECURITY } },
+  );
+}
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** Ten wrong keys an hour from one place, then a pause. */
+export async function keyOk(env: Env, given: string, ip: string): Promise<boolean> {
+  if (!env.APP_KEY || env.APP_KEY.length < 24) return false;
+  const slot = `tries:${ip}:${Math.floor(Date.now() / 3_600_000)}`;
+  const tries = Number((await env.STORE.get(slot)) ?? 0);
+  if (tries >= 10) return false;
+  if (await sameSecret(given, env.APP_KEY)) return true;
+  await env.STORE.put(slot, String(tries + 1), { expirationTtl: 7200 });
+  return false;
+}
+
+export async function pullAll(env: Env, from: string, to: string) {
+  const [g] = await Promise.allSettled([pullGoogle(env, from, to), pullStrava(env, from, to)]);
+  return g.status === 'fulfilled' ? g.value : { days: 0, notes: [String(g.reason instanceof Error ? g.reason.message : g.reason)] };
+}
+
+/** The timer: today and yesterday every half hour, the last week once a day in case the band synced late. */
+export async function onTimer(env: Env, now = Date.now()): Promise<void> {
+  const today = localDate(now, env.TIME_ZONE);
+  const weekly = (await env.STORE.get('weekpull')) !== today;
+  await pullAll(env, addDays(today, weekly ? -6 : -1), today);
+  if (weekly) await env.STORE.put('weekpull', today);
+}
+
+const SUMMARY_NUMBERS = ['weightKg', 'weightAvg7', 'startKg', 'targetKg', 'recovery', 'sleepScore', 'load', 'bodyAge', 'age', 'steps', 'stepsTarget', 'calories', 'caloriesTarget', 'proteinG', 'proteinTarget'] as const;
+export function readSummaryBody(b: unknown): AppSummary | null {
+  if (!b || typeof b !== 'object' || !isDate((b as AppSummary).date)) return null;
+  const x = b as Record<string, unknown>;
+  const out: AppSummary = { date: x.date as string, updatedAt: new Date().toISOString() };
+  for (const k of SUMMARY_NUMBERS) out[k] = typeof x[k] === 'number' && Number.isFinite(x[k]) && Math.abs(x[k] as number) < 1e6 ? (x[k] as number) : null;
+  out.session = typeof x.session === 'string' ? x.session.slice(0, 40) : null;
+  out.sessionDone = x.sessionDone === true;
+  return out;
+}
+
+export async function handleApp(req: Request, env: Env, wait: (p: Promise<unknown>) => void = () => {}): Promise<Response> {
+  const url = new URL(req.url);
+  const cors: Record<string, string> = {
+    'Access-Control-Allow-Origin': env.APP_ORIGIN,
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
+    ...SECURITY,
+  };
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...cors } });
+
+  if (url.pathname.startsWith('/v1/')) {
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    const given = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') ?? '';
+    if (!(await keyOk(env, given, req.headers.get('CF-Connecting-IP') ?? 'local'))) return json({ error: 'Wrong key' }, 401);
+
+    if (url.pathname === '/v1/status' && req.method === 'GET') {
+      const [google, strava, apple] = await Promise.all(['google', 'strava', 'apple'].map((s) => readStatus(env, s)));
+      return json({ google, strava: { ...strava, available: stravaReady(env) }, apple, timeZone: env.TIME_ZONE });
+    }
+    if (url.pathname === '/v1/days' && req.method === 'GET') {
+      const from = url.searchParams.get('from');
+      const to = url.searchParams.get('to');
+      if (!isDate(from) || !isDate(to) || from > to || daysBetween(from, to).length > 45) return json({ error: 'Give from and to, 45 days at most' }, 400);
+      return json({ days: await readDays(env, from, to) });
+    }
+    if (url.pathname === '/v1/pull' && req.method === 'POST') {
+      const to = localDate(Date.now(), env.TIME_ZONE);
+      const back = Math.min(30, Math.max(1, Number(url.searchParams.get('days') ?? 2) || 2));
+      return json(await pullAll(env, addDays(to, -(back - 1)), to));
+    }
+    if (url.pathname === '/v1/summary' && req.method === 'POST') {
+      const s = readSummaryBody(await req.json().catch(() => null));
+      if (!s) return json({ error: 'Not a summary' }, 400);
+      await saveSummary(env, s);
+      return json({ ok: true });
+    }
+    if (url.pathname === '/v1/apple' && req.method === 'POST') {
+      const got = readApple(await req.json().catch(() => null), env.TIME_ZONE);
+      if (!got) return json({ error: 'No readings in that' }, 400);
+      await putSourceDays(env, 'apple', new Map([[got.date, got.day]]));
+      await setStatus(env, 'apple', { connected: true, lastOkAt: new Date().toISOString(), lastError: null, newestReadingAt: new Date().toISOString() });
+      return json({ ok: true, date: got.date, saved: Object.keys(got.day) });
+    }
+    if (url.pathname === '/v1/connect' && req.method === 'POST') {
+      const which = url.searchParams.get('source');
+      if (which !== 'google' && !(which === 'strava' && stravaReady(env))) return json({ error: 'Not set up on the server' }, 400);
+      // A single-use pass, so the key itself never appears in an address.
+      const state = `${which}.${crypto.randomUUID()}`;
+      await env.STORE.put(`state:${state}`, '1', { expirationTtl: 600 });
+      return json({ url: which === 'google' ? googleSignInUrl(env, url.origin, state) : stravaSignInUrl(env, url.origin, state) });
+    }
+    if (url.pathname === '/v1/disconnect' && req.method === 'POST') {
+      const which = url.searchParams.get('source');
+      if (which !== 'google' && which !== 'strava') return json({ error: 'Unknown source' }, 400);
+      const t = await readToken<{ refresh: string }>(env, which);
+      if (which === 'google' && t) await fetch('https://oauth2.googleapis.com/revoke', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ token: t.refresh }) }).catch(() => undefined);
+      await dropToken(env, which);
+      await setStatus(env, which, { connected: false, lastError: null });
+      return json({ ok: true });
+    }
+    return json({ error: 'Not found' }, 404);
+  }
+
+  if (url.pathname === '/callback/google' || url.pathname === '/callback/strava') {
+    const which = url.pathname.endsWith('google') ? 'google' : 'strava';
+    const state = url.searchParams.get('state') ?? '';
+    const known = state.startsWith(`${which}.`) && (await env.STORE.get(`state:${state}`));
+    if (!known) return page('Link expired', '<h1>This link has expired</h1><p>Go back to Project 85 and press Connect again.</p>', 400);
+    await env.STORE.delete(`state:${state}`);
+    const code = url.searchParams.get('code');
+    if (!code) return page('Not connected', '<h1>Not connected</h1><p>You can close this page and try again from Project 85.</p>', 400);
+    try {
+      if (which === 'google') await finishGoogle(env, url.origin, code);
+      else await finishStrava(env, code);
+    } catch (e) {
+      return page('Not connected', `<h1>Not connected</h1><p>${esc(e instanceof Error ? e.message : 'Something went wrong.')}</p>`, 502);
+    }
+    const to = localDate(Date.now(), env.TIME_ZONE);
+    wait(pullAll(env, addDays(to, -29), to)); // the last month, in the background
+    return page('Connected', `<h1>Connected</h1><p>${which === 'google' ? 'Google Health' : 'Strava'} is linked. Go back to Project 85; the last 30 days arrive within a minute or two.</p>`);
+  }
+
+  if (url.pathname === '/') return page('P85 Sync', '<h1>P85 Sync</h1><p>Private. There is nothing to see here.</p>');
+  return page('Not found', '<h1>Not found</h1>', 404);
+}
