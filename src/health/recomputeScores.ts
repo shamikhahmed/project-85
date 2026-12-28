@@ -30,10 +30,22 @@ function mean(values: number[]): number | null {
   return values.reduce((a, b) => a + b, 0) / values.length;
 }
 
+/** Records sorted into local days once: scoring a month asks for each day many times. */
+const dayIndex = new WeakMap<HealthMetricRecord[], Map<ISODate, HealthMetricRecord[]>>();
 function recordsForDay(records: HealthMetricRecord[], date: ISODate): HealthMetricRecord[] {
-  return records.filter(
-    (r) => !r.deletedAt && localCalendarDay(r.startAt) === date,
-  );
+  let byDay = dayIndex.get(records);
+  if (!byDay) {
+    byDay = new Map();
+    for (const r of records) {
+      if (r.deletedAt) continue;
+      const d = localCalendarDay(r.startAt);
+      const list = byDay.get(d);
+      if (list) list.push(r);
+      else byDay.set(d, [r]);
+    }
+    dayIndex.set(records, byDay);
+  }
+  return byDay.get(date) ?? [];
 }
 
 /** Two apps measuring the same heart: use the best source, never an average of both. */
@@ -121,6 +133,8 @@ export function computeDayScoresChronological(input: {
   const out = new Map<ISODate, DayComputeBundle>();
   const sleepPerfFractionByDate = new Map<ISODate, number>();
 
+  const heart = new Map(input.orderedDates.map((d) => [d, { hrv: dailyHrv(input.healthRecords, d) ?? undefined, rhr: dailyRhr(input.healthRecords, d) ?? undefined }]));
+
   for (const date of input.orderedDates) {
     const steps = input.stepsByDate.get(date) ?? null;
     const strainDetail = computeStrain({
@@ -163,8 +177,7 @@ export function computeDayScoresChronological(input: {
 
     const recoveryInput: RecoveryDayInput = {
       date,
-      hrv: dailyHrv(input.healthRecords, date) ?? undefined,
-      rhr: dailyRhr(input.healthRecords, date) ?? undefined,
+      ...heart.get(date),
       sleepPerf: sleepPerf != null ? sleepPerf / 100 : undefined,
     };
 
@@ -173,8 +186,7 @@ export function computeDayScoresChronological(input: {
       if (priorDate >= date) continue;
       history.push({
         date: priorDate,
-        hrv: dailyHrv(input.healthRecords, priorDate) ?? undefined,
-        rhr: dailyRhr(input.healthRecords, priorDate) ?? undefined,
+        ...heart.get(priorDate),
         sleepPerf: sleepPerfFractionByDate.get(priorDate),
       });
     }
@@ -209,14 +221,14 @@ export async function recomputeDailyScoresForDates(
   const stepsByDate = new Map<ISODate, number | null>();
   const loadByDate = new Map<ISODate, number>();
 
-  for (const date of ordered) {
+  await Promise.all(ordered.map(async (date) => {
     // Nights are stored under the evening they began; recovery on a day uses the night before it.
     sleepByDate.set(date, await repo.getSleepByDate(previousISODate(date)));
     const steps = await repo.getStepsByDate(date);
     stepsByDate.set(date, steps?.totalSteps ?? null);
     const done = (await repo.getWorkoutsByDate(date)).filter((w) => w.type !== 'walking' && w.type !== 'rest');
     loadByDate.set(date, dayLoad(done));
-  }
+  }));
 
   const computed = computeDayScoresChronological({
     orderedDates: ordered,

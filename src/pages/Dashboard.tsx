@@ -153,19 +153,6 @@ export function Dashboard() {
     return buildRecoveryPlan(score.breakdown, settings);
   }, [settings, score]);
 
-  // Home-screen shortcuts open straight into a log: #/?log=voice|water|weight|meal
-  useEffect(() => {
-    const m =
-      new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('log') ??
-      new URLSearchParams(window.location.search).get('log');
-    const allowed: Exclude<QuickLogMode, null>[] = ['voice', 'meal', 'water', 'steps', 'weight', 'sleep', 'smoke'];
-    if (m && (allowed as string[]).includes(m)) {
-      setQuickMode(m as Exclude<QuickLogMode, null>);
-      setQuickOpen(true);
-      window.history.replaceState(null, '', window.location.href.replace(/[?&]log=[a-z]+/, ''));
-    }
-  }, []);
-
   if (!ready || !settings || !agg || !progress || !briefing) {
     return (
       <div className="empty-state boot">

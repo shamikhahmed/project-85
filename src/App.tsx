@@ -5,7 +5,6 @@ import {
   useReducedMotion,
 } from "framer-motion";
 
-const loadMotion = () => import("./lib/motionFeatures").then((r) => r.default);
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import {
   BrowserRouter,
@@ -14,21 +13,38 @@ import {
   Route,
   Routes,
 } from "react-router-dom";
+// In the main bundle on purpose: as a separate file, one failed download left whole pages invisible.
+import motionFeatures from "./lib/motionFeatures";
 import { softPop } from "./lib/motion";
 import { AppNav, MobileTopBar } from "./components/AppNav";
+import { LiveData } from "./v1/Shell";
+import { Today } from "./v1/Today";
 import { CapAutoHealthSync } from "./components/CapAutoHealthSync";
 import { CapDeepLinks } from "./components/CapDeepLinks";
 import { InstallPwaBanner } from "./components/InstallPwa";
 import { NightlyTruthCheck } from "./components/NightlyTruthCheck";
 import { AppTour } from "./components/AppTour";
-import { Dashboard } from "./pages/Dashboard";
 import { toLocalISODate } from "./lib/dates";
 import { rolledDate } from "./lib/dayRollover";
 import { applyTheme } from "./lib/theme";
 import { useAppStore } from "./store/useAppStore";
+import "./v1/v1.css";
 
 // Only Today is in the startup bundle; the rest load while the app is idle (and are precached offline).
+const insights = () => import("./v1/Insights");
+const dataPages = () => import("./v1/Data");
 const pages = {
+  Dashboard: () =>
+    import("./pages/Dashboard").then((m) => ({ default: m.Dashboard })),
+  TrainHome: () =>
+    import("./v1/TrainHome").then((m) => ({ default: m.TrainHome })),
+  Squash: () => import("./v1/Squash").then((m) => ({ default: m.Squash })),
+  Recovery: () => insights().then((m) => ({ default: m.Recovery })),
+  Sleep: () => insights().then((m) => ({ default: m.Sleep })),
+  BodyAge: () => insights().then((m) => ({ default: m.BodyAge })),
+  ProgressHome: () => insights().then((m) => ({ default: m.ProgressHome })),
+  YourData: () => dataPages().then((m) => ({ default: m.YourData })),
+  More: () => dataPages().then((m) => ({ default: m.More })),
   DailyLog: () =>
     import("./pages/DailyLog").then((m) => ({ default: m.DailyLog })),
   ProgressPage: () =>
@@ -60,6 +76,15 @@ const pages = {
   TrainingPage: () =>
     import("./pages/TrainingPage").then((m) => ({ default: m.TrainingPage })),
 };
+const Dashboard = lazy(pages.Dashboard);
+const TrainHome = lazy(pages.TrainHome);
+const Squash = lazy(pages.Squash);
+const Recovery = lazy(pages.Recovery);
+const Sleep = lazy(pages.Sleep);
+const BodyAge = lazy(pages.BodyAge);
+const ProgressHome = lazy(pages.ProgressHome);
+const YourData = lazy(pages.YourData);
+const More = lazy(pages.More);
 const DailyLog = lazy(pages.DailyLog);
 const ProgressPage = lazy(pages.ProgressPage);
 const DisciplinePage = lazy(pages.DisciplinePage);
@@ -96,7 +121,7 @@ export default function App() {
       // Never swap the plan under a running workout; the next return to the app catches up.
       if (
         document.visibilityState !== "visible" ||
-        document.querySelector(".player")
+        document.querySelector(".player, .v-live, .v-court")
       )
         return;
       const today = toLocalISODate();
@@ -170,7 +195,7 @@ export default function App() {
       : import.meta.env.BASE_URL.replace(/\/$/, "");
 
   return (
-    <LazyMotion features={loadMotion} strict>
+    <LazyMotion features={motionFeatures} strict>
       <Router basename={routerBasename}>
         <div className="app-shell">
           <CapDeepLinks />
@@ -181,10 +206,19 @@ export default function App() {
             <InstallPwaBanner />
             <Suspense fallback={<p className="empty-state muted">Loading…</p>}>
               <Routes>
-                <Route path="/" element={<Dashboard />} />
+                <Route path="/" element={<Today key={day} />} />
+                <Route path="/day" element={<Dashboard />} />
+                <Route path="/recovery" element={<Recovery />} />
+                <Route path="/sleep" element={<Sleep />} />
+                <Route path="/body-age" element={<BodyAge />} />
+                <Route path="/squash" element={<Squash />} />
+                <Route path="/data" element={<YourData />} />
+                <Route path="/more" element={<More />} />
                 <Route path="/log" element={<DailyLog />} />
-                <Route path="/train" element={<TrainingPage key={day} />} />
-                <Route path="/progress" element={<ProgressPage />} />
+                <Route path="/train" element={<TrainHome key={day} />} />
+                <Route path="/train/plan" element={<TrainingPage key={day} />} />
+                <Route path="/progress" element={<ProgressHome />} />
+                <Route path="/progress/all" element={<ProgressPage />} />
                 <Route path="/discipline" element={<DisciplinePage />} />
                 <Route path="/physique" element={<BodyMapPage />} />
                 <Route path="/body" element={<BodyIntelligencePage />} />
@@ -197,6 +231,7 @@ export default function App() {
               </Routes>
             </Suspense>
           </main>
+          <LiveData />
           <NightlyTruthCheck />
           <AppTour />
           <AnimatePresence>

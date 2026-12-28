@@ -35,7 +35,6 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^8.5.3",
-    "@fontsource/barlow-condensed": "^6.0.1",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.8",

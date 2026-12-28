@@ -760,7 +760,7 @@ export function TrainingPage() {
   const settings = useAppStore((s) => s.settings);
   const setToast = useAppStore((s) => s.setToast);
   // ?play=1 (from Today) opens today's plan straight into the player.
-  const [tab, setTabState] = useState<TrainTab>(() => (new URLSearchParams(window.location.hash.split('?')[1] ?? window.location.search).get('play') ? 'plan' : readTab()));
+  const [tab, setTabState] = useState<TrainTab>(() => TABS.find((t) => t.id === new URLSearchParams(window.location.hash.split('?')[1] ?? window.location.search).get('tab'))?.id ?? (new URLSearchParams(window.location.hash.split('?')[1] ?? window.location.search).get('play') ? 'plan' : readTab()));
   const builder = useWorkoutBuilder(settings?.shoulderCaution ?? true);
 
   const setTab = (t: TrainTab) => {

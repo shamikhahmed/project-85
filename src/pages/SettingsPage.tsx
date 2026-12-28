@@ -55,6 +55,7 @@ function SupplementStackEditor({
       )}
       <div className="supp-add">
         <input
+          className="input"
           aria-label="Supplement name"
           placeholder="e.g. Creatine 5 g"
           value={name}
@@ -65,6 +66,7 @@ function SupplementStackEditor({
           }}
         />
         <select
+          className="select"
           aria-label="When"
           value={timing}
           onChange={(e) => setTiming(e.target.value as SupplementTiming)}
@@ -299,7 +301,7 @@ export function SettingsPage() {
             checked={settings.focusMode}
             onChange={(e) => void save({ focusMode: e.target.checked })}
           />
-          Focus Mode — three priorities + quick actions on Today
+          Focus mode: three priorities on the full day page
         </label>
         <label className="row">
           <input
@@ -307,7 +309,7 @@ export function SettingsPage() {
             checked={settings.shoulderCaution}
             onChange={(e) => void save({ shoulderCaution: e.target.checked })}
           />
-          Shoulder caution — coaching avoids painful press prescriptions
+          Go easy on my shoulder: no painful presses
         </label>
         <label className="row">
           <input
@@ -315,7 +317,7 @@ export function SettingsPage() {
             checked={settings.avoidChai}
             onChange={(e) => void save({ avoidChai: e.target.checked })}
           />
-          Avoid chai suggestions (GI sensitivity)
+          No chai in meal ideas
         </label>
         <label className="row">
           <input
@@ -323,7 +325,7 @@ export function SettingsPage() {
             checked={settings.dayTypeCalories !== false}
             onChange={(e) => void save({ dayTypeCalories: e.target.checked })}
           />
-          Day-specific calories — Saturday −50 kcal, rest days −400 kcal (carbs carry it)
+          Fewer calories on rest days (400 less, from carbs)
         </label>
         <label className="row">
           <input
@@ -331,7 +333,7 @@ export function SettingsPage() {
             checked={settings.accountabilityEnabled}
             onChange={(e) => void save({ accountabilityEnabled: e.target.checked })}
           />
-          Accountability consequences enabled
+          Consequences for missed days
         </label>
         <label className="row">
           <input
@@ -339,7 +341,7 @@ export function SettingsPage() {
             checked={settings.rewardsEnabled}
             onChange={(e) => void save({ rewardsEnabled: e.target.checked })}
           />
-          Rewards / XP enabled
+          Rewards and points
         </label>
         <label className="row">
           <input
@@ -347,12 +349,12 @@ export function SettingsPage() {
             checked={settings.remindersEnabled}
             onChange={(e) => void save({ remindersEnabled: e.target.checked })}
           />
-          Reminder preference (local only — never mandatory)
+          Reminders
         </label>
       </section>
 
       <section className="panel stack">
-        <h2 style={{ fontSize: '1.05rem' }}>Health auto-sync</h2>
+        <h2 style={{ fontSize: '1.05rem' }}>Health sync</h2>
         {isNative ? (
           <>
             <label className="row">
@@ -361,7 +363,7 @@ export function SettingsPage() {
                 checked={settings.autoSyncHealth !== false}
                 onChange={(e) => void save({ autoSyncHealth: e.target.checked })}
               />
-              Auto-sync on launch and resume (throttled to once per 15 minutes)
+              Sync when I open the app
             </label>
             <label className="row">
               <input
@@ -369,7 +371,7 @@ export function SettingsPage() {
                 checked={!!settings.offerHealthWriteBack}
                 onChange={(e) => void save({ offerHealthWriteBack: e.target.checked })}
               />
-              Offer “Also save to Apple Health” when logging weight (off by default)
+              Offer to save my weight to Apple Health too
             </label>
             <p className="muted" style={{ margin: 0, fontSize: 'var(--text-sm)' }}>
               Last synced: {lastSyncedLabel}
@@ -398,14 +400,12 @@ export function SettingsPage() {
               Sync now
             </button>
             <p className="dim" style={{ margin: 0, fontSize: 'var(--text-caption)' }}>
-              Status stays honest — “connected” only after a real successful sync. See{' '}
-              <Link to="/health">Health</Link>.
+              See what is arriving in <Link to="/data">Your data</Link>.
             </p>
           </>
         ) : (
           <p className="muted" style={{ margin: 0 }}>
-            Auto-sync needs the installed iPhone app (or Android with Health Connect). The Safari
-            PWA cannot read Apple Health — no fake “connected” state here.
+            Safari cannot read Apple Health by itself. Link your band and other apps in <Link to="/data">Your data</Link>.
           </p>
         )}
       </section>
@@ -417,8 +417,7 @@ export function SettingsPage() {
       <section className="panel stack">
         <h2 style={{ fontSize: '1.05rem' }}>Backup & export</h2>
         <p className="dim" style={{ margin: 0, fontSize: '0.85rem' }}>
-          Backups are easy to find here. Restore defaults to <strong>merge</strong> so newer local
-          records are not silently overwritten. Full replace requires typing REPLACE.
+          A backup is one file with everything you logged. Restoring one keeps whichever copy of each entry is newer.
         </p>
         <button
           type="button"
@@ -459,7 +458,7 @@ export function SettingsPage() {
               checked={restoreMode === 'merge_keep_newer'}
               onChange={() => setRestoreMode('merge_keep_newer')}
             />
-            Merge — keep newer local records (recommended)
+            Merge: keep the newer of each (recommended)
           </label>
           <label className="row">
             <input
@@ -468,7 +467,7 @@ export function SettingsPage() {
               checked={restoreMode === 'replace'}
               onChange={() => setRestoreMode('replace')}
             />
-            Replace all — wipe local data first
+            Replace: delete what is on this phone first
           </label>
           {restoreMode === 'replace' && (
             <label>

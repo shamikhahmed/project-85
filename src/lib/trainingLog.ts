@@ -54,7 +54,7 @@ export function progressionHint(last: LastLog | undefined, repRange: string, tan
   }
   if (range && last.reps != null && last.reps >= range.hi) {
     const add = last.weightKg >= 40 ? '2.5-5 kg' : '1-2.5 kg';
-    return `You hit ${last.reps} reps last time — add ${add} today.`;
+    return `You hit ${last.reps} reps last time, so add ${add} today.`;
   }
   if (range && last.reps != null) {
     return `Same weight, aim for ${Math.min(range.hi, last.reps + 1)}+ reps.`;

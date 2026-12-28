@@ -3,7 +3,7 @@ import * as repo from '../data/repository';
 import { nights, sourceLabel, type Night } from '../health/consolidate';
 import { bodyAge, type BodyAgeResult } from '../health/scores/bodyAge';
 import type { RecoveryResult } from '../health/scores/recovery';
-import { asleepMinutesFromSleep, recomputeDailyScoresForDates } from '../health/recomputeScores';
+import { asleepMinutesFromSleep, DAILY_SCORE_FORMULA_VERSION, recomputeDailyScoresForDates } from '../health/recomputeScores';
 import { goToBedBy } from '../health/scores/sleepPerf';
 import type { HealthMetricRecord } from '../health/types';
 import { LIBRARY_MUSCLE_INDEX } from '../domain/exerciseLibrary';
@@ -97,10 +97,8 @@ async function ageFor(settings: AppSettings, end: string, records: HealthMetricR
   const mins = (ok: (w: WorkoutEntry) => boolean) => (done.length ? done.filter(ok).reduce((t, w) => t + minutesOf(w), 0) / weeks : null);
   const waist = (await repo.getAllBodyMeasurements()).filter((m) => (m.type === 'waist_navel' || m.type === 'waist_natural') && m.date <= end).sort((a, b) => b.date.localeCompare(a.date))[0];
   const cigDays: number[] = [];
-  for (let d = from; d <= end; d = addLocalCalendarDays(d, 1)) {
-    const c = await repo.getCigarettesByDate(d);
-    if (c.length) cigDays.push(c.reduce((t, x) => t + x.count, 0));
-  }
+  const smoked = await Promise.all(Array.from({ length: 30 }, (_, i) => repo.getCigarettesByDate(addLocalCalendarDays(from, i))));
+  for (const c of smoked) if (c.length) cigDays.push(c.reduce((t, x) => t + x.count, 0));
   const vo2 = vals('vo2_max').sort((a, b) => a - b);
   const enough = (x: number[], n: number) => (x.length >= n ? mean(x) : null);
   return bodyAge({
@@ -120,9 +118,11 @@ async function ageFor(settings: AppSettings, end: string, records: HealthMetricR
 
 export async function loadOverview(today = toLocalISODate()): Promise<Overview> {
   const settings = await repo.getSettings();
-  await recomputeDailyScoresForDates([today]);
   const from = addLocalCalendarDays(today, -60);
   const dates = Array.from({ length: 61 }, (_, i) => addLocalCalendarDays(from, i));
+  // Older days keep their score unless it came from an earlier version of the maths.
+  const kept = await Promise.all(dates.slice(-14, -1).map((d) => repo.getDailyScore(d)));
+  await recomputeDailyScoresForDates([...dates.slice(-14, -1).filter((_, i) => kept[i]?.formulaVersion !== DAILY_SCORE_FORMULA_VERSION), today]);
   const [records, workouts, scores, sleepsAll] = await Promise.all([
     repo.listHealthRecords(),
     repo.getWorkoutsInRange(from, today),

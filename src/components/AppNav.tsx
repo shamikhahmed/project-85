@@ -1,18 +1,15 @@
 import type { ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
+import { BottomNav } from '../v1/Shell';
 
 const LINKS: {
   to: string;
   label: string;
-  short: string;
   icon: ReactNode;
-  /** Hide from bottom nav to avoid overcrowding */
-  desktopOnly?: boolean;
 }[] = [
   {
     to: '/',
     label: 'Today',
-    short: 'Today',
     icon: (
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
         <circle cx="10" cy="10" r="7.25" stroke="currentColor" strokeWidth="1.5" />
@@ -23,7 +20,6 @@ const LINKS: {
   {
     to: '/log',
     label: 'Log',
-    short: 'Log',
     icon: (
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
         <path
@@ -38,7 +34,6 @@ const LINKS: {
   {
     to: '/train',
     label: 'Train',
-    short: 'Train',
     icon: (
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
         <path
@@ -51,10 +46,26 @@ const LINKS: {
     ),
   },
   {
+    to: '/recovery',
+    label: 'Recovery',
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
+        <path d="M3 10h3.2l1.6-4 3 8 1.8-4H17" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
+  },
+  {
+    to: '/data',
+    label: 'Your data',
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
+        <path d="M4 7h11l-3-3M16 13H5l3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
+  },
+  {
     to: '/physique',
     label: 'Body',
-    short: 'Body',
-    desktopOnly: true,
     icon: (
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
         <circle cx="10" cy="5" r="2.25" stroke="currentColor" strokeWidth="1.5" />
@@ -71,8 +82,6 @@ const LINKS: {
   {
     to: '/health',
     label: 'Health',
-    short: 'Health',
-    desktopOnly: true,
     icon: (
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
         <path
@@ -88,7 +97,6 @@ const LINKS: {
   {
     to: '/progress',
     label: 'Progress',
-    short: 'Progress',
     icon: (
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
         <path
@@ -105,8 +113,6 @@ const LINKS: {
   {
     to: '/motivation',
     label: 'Motivation',
-    short: 'Why',
-    desktopOnly: true,
     icon: (
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
         <path
@@ -121,8 +127,6 @@ const LINKS: {
   {
     to: '/timeline',
     label: 'Timeline',
-    short: 'Story',
-    desktopOnly: true,
     icon: (
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
         <path d="M4 4.5h12M4 10h12M4 15.5h8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -132,8 +136,6 @@ const LINKS: {
   {
     to: '/discipline',
     label: 'Review',
-    short: 'Review',
-    desktopOnly: true,
     icon: (
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
         <rect x="4" y="3.5" width="12" height="13" rx="2" stroke="currentColor" strokeWidth="1.5" />
@@ -144,8 +146,6 @@ const LINKS: {
   {
     to: '/history',
     label: 'History',
-    short: 'History',
-    desktopOnly: true,
     icon: (
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
         <rect x="3.5" y="4.5" width="13" height="12" rx="2" stroke="currentColor" strokeWidth="1.5" />
@@ -156,8 +156,6 @@ const LINKS: {
   {
     to: '/settings',
     label: 'Settings',
-    short: 'More',
-    desktopOnly: true,
     icon: (
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
         <circle cx="10" cy="10" r="2.25" stroke="currentColor" strokeWidth="1.5" />
@@ -172,19 +170,22 @@ const LINKS: {
   },
 ];
 
-const PROGRESS_PATHS = ['/progress', '/physique', '/body', '/history', '/timeline', '/discipline', '/motivation', '/health'];
+/** The new screens carry their own heading, so the wordmark bar would only push them down. */
+const OWN_HEADING = ['/', '/train', '/squash', '/recovery', '/sleep', '/body-age', '/progress', '/data', '/more'];
 
 /** Phone header: wordmark plus settings, which no longer has a tab. */
 export function MobileTopBar() {
+  const { pathname } = useLocation();
+  if (OWN_HEADING.includes(pathname)) return null;
   return (
     <header className="top-bar">
       <NavLink to="/" className="top-bar-brand" aria-label="Project 85, Today">
         PROJECT <span className="hero-brand-num">85</span>
       </NavLink>
       <NavLink
-        to="/settings"
+        to="/more"
         className={({ isActive }) => `top-bar-btn${isActive ? ' active' : ''}`}
-        aria-label="Settings and backup"
+        aria-label="More: settings, history, backup"
       >
         <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
           <circle cx="10" cy="7" r="3" stroke="currentColor" strokeWidth="1.5" />
@@ -199,7 +200,7 @@ export function MobileTopBar() {
 export function ProgressSwitch() {
   const location = useLocation();
   const items = [
-    { to: '/progress', label: 'Proof' },
+    { to: '/progress/all', label: 'Charts' },
     { to: '/physique', label: 'Body' },
     { to: '/history', label: 'History' },
   ];
@@ -219,8 +220,6 @@ export function ProgressSwitch() {
 }
 
 export function AppNav() {
-  const location = useLocation();
-  const mobile = LINKS.filter((l) => !l.desktopOnly);
   return (
     <>
       <aside className="sidebar" aria-label="Primary">
@@ -247,24 +246,7 @@ export function AppNav() {
         </nav>
       </aside>
 
-      <nav className="bottom-nav" aria-label="Primary">
-        {mobile.map((l) => (
-          <NavLink
-            key={l.to}
-            to={l.to}
-            end={l.to === '/'}
-            className={({ isActive }) => {
-              // Progress covers Body, measurements and history on phones
-              const progressActive = l.to === '/progress' && PROGRESS_PATHS.includes(location.pathname);
-              return `bottom-item${isActive || progressActive ? ' active' : ''}`;
-            }}
-            aria-label={l.label}
-          >
-            <span className="bottom-icon">{l.icon}</span>
-            <span>{l.short}</span>
-          </NavLink>
-        ))}
-      </nav>
+      <BottomNav />
     </>
   );
 }

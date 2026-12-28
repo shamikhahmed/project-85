@@ -166,6 +166,8 @@ export interface SquashSession {
   kind: 'match' | 'drills';
   opponent?: string;
   games: { me: number; them: number }[];
+  /** Who won each rally, one string per game ("mmtm"), when scored live */
+  rallies?: string[];
 }
 
 export interface SavedWorkout {
