@@ -1,7 +1,10 @@
 import { OAuthProvider, type AuthRequest, type OAuthHelpers } from '@cloudflare/workers-oauth-provider';
-import { handleApp, keyOk, onTimer, page } from './app';
+import { handleApp, keyOk, page } from './app';
 import { handleMcp } from './mcp';
+import { Clock } from './clock';
 import type { Env } from './types';
+
+export { Clock };
 
 type WithAuth = Env & { OAUTH_PROVIDER: OAuthHelpers };
 
@@ -50,6 +53,10 @@ function providerFor(origin: string): OAuthProvider<Env> {
 }
 
 export default {
-  fetch: (req: Request, env: Env, ctx: ExecutionContext) => providerFor(new URL(req.url).origin).fetch(req, env, ctx),
-  scheduled: (_e: ScheduledController, env: Env, ctx: ExecutionContext) => ctx.waitUntil(onTimer(env)),
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const res = await providerFor(new URL(req.url).origin).fetch(req, env, ctx);
+    // Any answer to the owner makes sure the clock is running.
+    if (res.ok && new URL(req.url).pathname.startsWith('/v1/') && req.method !== 'OPTIONS') ctx.waitUntil(env.CLOCK.get(env.CLOCK.idFromName('main')).start().catch(() => undefined));
+    return res;
+  },
 };

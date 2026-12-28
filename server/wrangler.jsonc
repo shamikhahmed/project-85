@@ -12,7 +12,9 @@
     "APP_ORIGIN": "https://shamikhahmed.github.io",
     "TIME_ZONE": "Asia/Karachi"
   },
-  // Every 30 minutes
-  "triggers": { "crons": ["*/30 * * * *"] },
+  // Its own clock, see src/clock.ts. Free Cloudflare accounts get only 5 cron timers in all, so it uses none.
+  "triggers": { "crons": [] },
+  "durable_objects": { "bindings": [{ "name": "CLOCK", "class_name": "Clock" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Clock"] }],
   "observability": { "enabled": false }
 }

@@ -20,7 +20,7 @@ npx wrangler whoami | grep -q "You are logged in" || npx wrangler login
 
 new_kv() {
   local id
-  id=$(npx wrangler kv namespace create "$1" 2>&1 | grep -Eo '[0-9a-f]{32}' | head -1)
+  id=$(npx wrangler kv namespace create "$1" 2>&1 | grep -Eo '"id": *"[0-9a-f]{32}"' | grep -Eo '[0-9a-f]{32}' | head -1)
   [[ -n "$id" ]] || { echo "Cloudflare did not create the $1 storage. Run: npx wrangler kv namespace list"; exit 1; }
   echo "$id"
 }

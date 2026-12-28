@@ -2,6 +2,7 @@
 
 ## v1.0.2: New link and a full check (2026-12-28)
 
+- The sync server runs on its own 30-minute clock, because free Cloudflare accounts allow only 5 timers.
 - P90 has its own link: https://shamikhahmed.github.io/p90/. The old link keeps working, so an icon already on a phone keeps its data.
 - **Start workout** in the week plan opened the old player without the coach. It now opens the coach.
 - **All readings** said there were no heart or fitness readings even when there were. Fixed.

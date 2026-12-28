@@ -23,12 +23,14 @@ if [[ "$who" != *"You are logged in"* ]]; then
   echo "   Your browser opens Cloudflare. Sign in, or make a free account, and press Allow."
   npx wrangler login
 fi
-new_kv() {
-  local out id
-  out=$(npx wrangler kv namespace create "$1" 2>&1) || true
-  id=$(printf '%s' "$out" | grep -Eo '[0-9a-f]{32}' | head -1) || true
-  # Made on an earlier run: find it instead
-  [[ -n "$id" ]] || id=$(npx wrangler kv namespace list 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const n=process.argv[1];const x=JSON.parse(s.slice(s.indexOf("["))).find(k=>k.title===n||k.title.endsWith("-"+n));console.log(x?x.id:"")})' "$1") || true
+new_kv() { # Finds the storage from an earlier run, or makes it
+  local id out
+  find_kv() { npx wrangler kv namespace list 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const n=process.argv[1];const m=s.match(/\[\s*(\{[\s\S]*\})?\s*\]/);const x=(m?JSON.parse(m[0]):[]).find(k=>k.title===n);console.log(x?x.id:"")})' "$1" || true; }
+  id=$(find_kv "$1")
+  if [[ -z "$id" ]]; then
+    out=$(npx wrangler kv namespace create "$1" 2>&1) || true
+    id=$(find_kv "$1")
+  fi
   [[ -n "$id" ]] || { echo "Cloudflare did not make the storage: $out" >&2; exit 1; }
   printf '%s' "$id"
 }

@@ -1,5 +1,7 @@
+import type { Clock } from './clock';
 export interface Env {
   STORE: KVNamespace;
+  CLOCK: DurableObjectNamespace<Clock>;
   OAUTH_KV: KVNamespace;
   APP_ORIGIN: string;
   TIME_ZONE: string;
