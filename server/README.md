@@ -4,6 +4,17 @@ Your own small server. Every 30 minutes it fetches your readings from Google Hea
 
 About 25 minutes on a Mac, once. Cloudflare's free plan should be enough for one person.
 
+## The quick way
+
+In Terminal on your Mac:
+
+```bash
+git clone --depth 1 https://github.com/shamikhahmed/project-85.git ~/p85-connect
+~/p85-connect/server/connect.sh
+```
+
+It opens each page for you, copies what you need to paste, and links your Fitbit Air. If it stops, run the second line again. The rest of this page is the same thing by hand.
+
 ## 1. Put it online
 
 ```bash
@@ -18,9 +29,10 @@ It opens Cloudflare to sign in, makes the storage, puts the server online and pr
 1. Open https://console.cloud.google.com, make a project called `Project 85`.
 2. In the API library, turn on **Google Health API**.
 3. Under Google Auth Platform: audience **External**, your own email as the contact.
-4. Under Audience press **Publish app**, so it says *In production*. In *Testing* mode Google ends the link every 7 days. You do not need to ask for verification for yourself.
-5. Under Clients make an OAuth client, type **Web application**, with this redirect address: `https://YOUR-SERVER.workers.dev/callback/google`
-6. Run `./setup.sh google` and paste the client ID and secret.
+4. Under Data Access press **Add or remove scopes** and add the three Google Health scopes that end in `activity_and_fitness.readonly`, `health_metrics_and_measurements.readonly` and `sleep.readonly`. Save.
+5. Under Audience press **Publish app**, so it says *In production*. In *Testing* mode Google ends the link every 7 days. You do not need to ask for verification for yourself.
+6. Under Clients make an OAuth client, type **Web application**, with this redirect address: `https://YOUR-SERVER.workers.dev/callback/google`
+7. Run `./setup.sh google` and paste the client ID and secret.
 
 ## 3. Link the app
 

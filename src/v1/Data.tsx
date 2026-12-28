@@ -135,7 +135,7 @@ export function YourData() {
           </ul>
         </div>
       ) : (
-        <div className="v-card"><h2>Nothing is linked yet</h2><p className="v-sub">Link your own sync server once. After that your Fitbit Air, Strava and Apple Health come in by themselves.</p></div>
+        <div className="v-card"><h2>Nothing is linked yet</h2><p className="v-sub">One command on your Mac puts your private server online and links your Fitbit Air. Then paste its address and key below, once.</p></div>
       )}
       {!!o?.newest.length && (
         <div className="v-card">

@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.0.0: One app for everything (not released yet)
+## v1.0.0: One app for everything (2026-12-28)
 
 **New screens**
 - **Today** fits one screen: Recovery, Sleep and Load, one thing to do next, your weight line, food and steps. The old long page is still there as "Everything about today".
@@ -27,7 +27,7 @@
 - One recovery score. The second "readiness" number is gone when a real one exists.
 
 **P85 Sync**
-- A private server you run yourself links Google Health, Strava and Apple Health, and keeps a copy of your log. See `server/README.md`.
+- A private server you run yourself links Google Health, Strava and Apple Health, and keeps a copy of your log. One command sets it up: see `server/README.md`.
 
 **Fixed**
 - A page could stay blank if one file failed to download.
