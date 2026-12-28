@@ -54,7 +54,7 @@ export async function fillDemo(): Promise<void> {
     reading('respiratory_rate', 'respiratory', Math.round((14.2 + wob(i, 0.4)) * 10) / 10, 'breaths/min');
     if (i % 3 === 0) reading('vo2_max', 'fitness', 44.5, 'mL/kg/min');
     if (!i) {
-      const now = new Date().getHours() * 60 + new Date().getMinutes();
+      const now = Math.max(17 * 60, new Date().getHours() * 60 + new Date().getMinutes()); // a full enough day to look at
       const hr = Array.from({ length: Math.floor(now / 5) }, (_, k) => {
         const m = k * 5;
         return [m, Math.round(m < 430 ? 54 + wob(k / 4, 3) : 76 + wob(k, 7) + wob(k / 9, 9))];
