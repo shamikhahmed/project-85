@@ -1,5 +1,5 @@
 /**
- * PROJECT 85 Health Profile — transparent domain scores.
+ * P90 Health Profile — transparent domain scores.
  *
  * This is NOT a proprietary biological-age formula (WHOOP Healthspan / Bevel / Levine
  * PhenoAge require either protected weights or clinical lab panels we do not have).
@@ -249,7 +249,7 @@ export function buildHealthProfile(input: DomainInput): HealthProfileResult {
     biologicalAgeYears: null,
     biologicalAgeStatus: 'not_implemented',
     biologicalAgeReason:
-      'No numerical biological age is shown. Published models either need clinical labs (e.g. PhenoAge) or use proprietary weights (e.g. WHOOP Healthspan). PROJECT 85 ships a transparent Health Profile instead.',
+      'No numerical biological age is shown. Published models either need clinical labs (e.g. PhenoAge) or use proprietary weights (e.g. WHOOP Healthspan). P90 ships a transparent Health Profile instead.',
     paceOfChange: {
       label: 'Pace of change',
       direction,

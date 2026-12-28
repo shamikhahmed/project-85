@@ -14,7 +14,7 @@ const nowIso = () => new Date().toISOString();
 
 export const manualAdapter: HealthAdapter = {
   provider: 'manual',
-  displayName: 'Manual entry (PROJECT 85)',
+  displayName: 'Manual entry (P90)',
   worksInPwa: true,
   diagnose() {
     return {

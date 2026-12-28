@@ -97,7 +97,7 @@ export function BodyIntelligencePage() {
   return (
     <div className="stack page">
       <header className="panel page-header">
-        <p className="briefing-kicker">PROJECT 85 · Body Intelligence</p>
+        <p className="briefing-kicker">P90 · Body Intelligence</p>
         <h1>Your numbers, explained.</h1>
         <p className="muted">
           Recalculates when weight, height, sex, age or tape inputs change. Estimates are never

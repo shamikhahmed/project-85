@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Puts P85 Sync on your own Cloudflare account. Run it on your Mac: ./setup.sh
+# Puts P90 Sync on your own Cloudflare account. Run it on your Mac: ./setup.sh
 # After making the Google sign-in (README step 2): ./setup.sh google
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -11,7 +11,7 @@ if [[ "${1:-}" == "google" || "${1:-}" == "strava" ]]; then
   echo "Paste the $1 client ID, then the client secret. They go straight to Cloudflare and are not saved here."
   put "${name}_CLIENT_ID"
   put "${name}_CLIENT_SECRET"
-  echo "Done. In Project 85 open More, Your data, and press Link."
+  echo "Done. In P90 open More, Your data, and press Link."
   exit 0
 fi
 

@@ -4,7 +4,7 @@ import type { AppSettings, HonestyChecklist, ScoreWeights } from './types';
 export const MISSION_START = '2026-11-03';
 export const MISSION_DEADLINE = '2027-01-15';
 export const DEFAULT_START_WEIGHT = 96.0;
-export const DEFAULT_TARGET_WEIGHT = 85.0;
+export const DEFAULT_TARGET_WEIGHT = 90;
 export const DEFAULT_REQUIRED_LOSS = 11.0;
 
 export const DEFAULT_SCORE_WEIGHTS: ScoreWeights = {
@@ -63,7 +63,7 @@ export function createDefaultSettings(now = new Date().toISOString()): AppSettin
     shoulderCaution: true,
     avoidChai: true,
     dayTypeCalories: true,
-    planVersion: 2,
+    planVersion: 3,
     autoSyncHealth: true,
     lastAutoSyncAt: null,
     offerHealthWriteBack: false,

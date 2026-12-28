@@ -548,7 +548,7 @@ export function HealthIntelligencePage() {
       <section className="panel stack">
         <div className="section-head">
           <h2>Readiness</h2>
-          <span className="badge badge-accent">PROJECT 85 score, not medical</span>
+          <span className="badge badge-accent">P90 score, not medical</span>
         </div>
         <div className="bi-grid">
           <div className="bi-metric">
@@ -620,7 +620,7 @@ export function HealthIntelligencePage() {
       {bodyIntel && (
         <section className="panel stack">
           <div className="section-head">
-            <h2>Derived energy (PROJECT 85)</h2>
+            <h2>Derived energy (P90)</h2>
             <Link to="/body">Details</Link>
           </div>
           <div className="grid-metrics">

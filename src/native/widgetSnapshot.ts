@@ -29,7 +29,7 @@ export interface WidgetSnapshot {
   updatedAt: string;
   /** ISO calendar date the daily metrics refer to */
   date: string;
-  brand: 'PROJECT 85';
+  brand: 'P90';
   deadline: string;
   daysRemaining: number;
   dayNumber: number;
@@ -81,14 +81,14 @@ export function emptyWidgetSnapshot(partial?: Partial<WidgetSnapshot>): WidgetSn
     schemaVersion: WIDGET_SCHEMA_VERSION,
     updatedAt: new Date().toISOString(),
     date: today,
-    brand: 'PROJECT 85',
+    brand: 'P90',
     deadline: '2027-01-15',
     daysRemaining: 0,
     dayNumber: 1,
     weight: {
       currentKg: null,
       startKg: 96.5,
-      targetKg: 85,
+      targetKg: 90,
       lostKg: null,
       remainingKg: null,
       percentComplete: null,
@@ -130,7 +130,7 @@ export function emptyWidgetSnapshot(partial?: Partial<WidgetSnapshot>): WidgetSn
     sleepHours: null,
     workoutLogged: false,
     workoutSummary: null,
-    primaryAction: 'Open PROJECT 85 to log',
+    primaryAction: 'Open P90 to log',
     score: null,
     redactSensitiveOnLockScreen: true,
     discreetLockScreen: false,

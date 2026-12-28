@@ -527,7 +527,7 @@ export function SettingsPage() {
           onClick={async () => {
             if (
               !confirm(
-                'Delete ALL local Project 85 data on this device? This cannot be undone.',
+                'Delete ALL local P90 data on this device? This cannot be undone.',
               )
             )
               return;

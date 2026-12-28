@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>PROJECT 85</string>
+        <string>P90</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -67,9 +67,9 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>NSHealthShareUsageDescription</key>
-	<string>PROJECT 85 reads steps, heart, sleep and body metrics you already keep in Apple Health to show your progress. It is never sold.</string>
+	<string>P90 reads steps, heart, sleep and body metrics you already keep in Apple Health to show your progress. It is never sold.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>PROJECT 85 only writes health data when you explicitly choose to save a measurement back to Apple Health.</string>
+	<string>P90 only writes health data when you explicitly choose to save a measurement back to Apple Health.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

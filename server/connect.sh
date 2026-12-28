@@ -58,13 +58,13 @@ if [[ "$have" == *GOOGLE_CLIENT_SECRET* ]]; then
 else
   echo "   Use the Google account your Fitbit Air is on. Six short pages."
   echo
-  echo "   a) Make a project called Project 85 and press Create."
+  echo "   a) Make a project called P90 and press Create."
   show "https://console.cloud.google.com/projectcreate"; wait_key
   echo
-  echo "   b) Check Project 85 is picked at the top, then press Enable."
+  echo "   b) Check P90 is picked at the top, then press Enable."
   show "https://console.cloud.google.com/apis/library/health.googleapis.com"; wait_key
   echo
-  echo "   c) Press Get started. App name: Project 85. Your own email, twice. Audience: External. Then Create."
+  echo "   c) Press Get started. App name: P90. Your own email, twice. Audience: External. Then Create."
   show "https://console.cloud.google.com/auth/overview"; wait_key
   echo
   g=https://www.googleapis.com/auth/googlehealth
@@ -111,7 +111,7 @@ call POST '/v1/pull?days=30' | node -e 'let s="";process.stdin.on("data",d=>s+=d
 
 say "4 of 4  Your iPhone"
 copy "$key"
-echo "   Open Project 85 on your phone: More, Your data, Link your sync server."
+echo "   Open P90 on your phone: More, Your data, Link your sync server."
 echo "   Server address:  ${site#https://}"
 echo "   Your key:        copied. On your iPhone, press and hold in the box and choose Paste."
 echo "   (It is also saved in this Mac's Keychain as p85-sync-key.)"

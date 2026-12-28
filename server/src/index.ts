@@ -5,7 +5,7 @@ import type { Env } from './types';
 
 type WithAuth = Env & { OAUTH_PROVIDER: OAuthHelpers };
 
-/** Claude's own sign-in. The only account is the owner, proved with the Project 85 key. */
+/** Claude's own sign-in. The only account is the owner, proved with the P90 key. */
 async function authorize(req: Request, env: WithAuth): Promise<Response> {
   const url = new URL(req.url);
   if (req.method === 'GET') {
@@ -14,7 +14,7 @@ async function authorize(req: Request, env: WithAuth): Promise<Response> {
     if (!['claude.ai', 'claude.com', 'localhost'].includes(back.hostname)) return page('Not allowed', '<h1>Not allowed</h1><p>Only Claude can connect here.</p>', 400);
     const ticket = crypto.randomUUID();
     await env.STORE.put(`auth:${ticket}`, JSON.stringify(auth), { expirationTtl: 600 });
-    return page('Connect Claude', `<h1>Let Claude read your P85 data?</h1><p>Claude can read steps, sleep, heart and workout numbers. It cannot change anything.</p><form method="post" action="/authorize"><input type="hidden" name="ticket" value="${ticket}"><input type="password" name="key" autocomplete="off" required aria-label="Your Project 85 key" placeholder="Your Project 85 key"><button>Allow</button></form>`);
+    return page('Connect Claude', `<h1>Let Claude read your P90 data?</h1><p>Claude can read steps, sleep, heart and workout numbers. It cannot change anything.</p><form method="post" action="/authorize"><input type="hidden" name="ticket" value="${ticket}"><input type="password" name="key" autocomplete="off" required aria-label="Your P90 key" placeholder="Your P90 key"><button>Allow</button></form>`);
   }
   if (req.method !== 'POST') return page('Not found', '<h1>Not found</h1>', 404);
   const form = await req.formData();

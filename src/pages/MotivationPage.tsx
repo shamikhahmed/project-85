@@ -11,7 +11,7 @@ import { toLocalISODate } from '../lib/dates';
 import { useAppStore } from '../store/useAppStore';
 
 const SUGGESTED_PROMPTS = [
-  'What does reaching 85 kg make possible in your daily life?',
+  'What does reaching 90 kg make possible in your daily life?',
   'Who are you becoming through this process?',
   'What would a kind coach say after a hard day?',
 ];

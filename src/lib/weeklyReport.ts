@@ -191,7 +191,7 @@ export function buildWeeklyReport(
   const highlights = weekHighlights(workouts, week);
 
   const pw = planWeek(weekEnd);
-  const title = pw > 0 ? `Project 85 · week ${pw} report` : 'Project 85 · weekly report';
+  const title = pw > 0 ? `P90 · week ${pw} report` : 'P90 · weekly report';
   const shareText = [
     `${title} (${format(parseLocalDate(weekStart), 'd MMM')} → ${format(parseLocalDate(weekEnd), 'd MMM')})`,
     avgWeightKg != null ? `Avg weight ${avgWeightKg} kg (line ${lineKg} kg)` : 'No weigh-ins this week',

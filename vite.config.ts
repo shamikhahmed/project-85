@@ -26,8 +26,8 @@ export default defineConfig({
       ],
       manifest: {
         id: '/',
-        name: 'PROJECT 85',
-        short_name: 'P85',
+        name: 'P90',
+        short_name: 'P90',
         description:
           'Training, food, sleep and weight in one place.',
         theme_color: '#0B0D10',

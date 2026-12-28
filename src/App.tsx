@@ -167,7 +167,7 @@ export default function App() {
     return (
       <div className="empty-state boot">
         <h2>
-          PROJECT <span className="hero-brand-num">85</span>
+          P<span className="hero-brand-num">90</span>
         </h2>
         <p className="muted">Opening your private mission…</p>
       </div>

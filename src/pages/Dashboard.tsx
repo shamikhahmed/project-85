@@ -146,7 +146,7 @@ export function Dashboard() {
     return (
       <div className="empty-state boot">
         <h2>
-          PROJECT <span className="hero-brand-num">85</span>
+          P<span className="hero-brand-num">90</span>
         </h2>
         <p className="muted">Loading your private mission data on this device.</p>
       </div>

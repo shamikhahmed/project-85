@@ -1,4 +1,4 @@
-// Project 85 widget for the Scriptable app on iPhone. Updates by itself from your own P85 Sync server.
+// P90 widget for the Scriptable app on iPhone. Updates by itself from your own P90 Sync server.
 // First run: open it in Scriptable and tap play. It asks for your server address and key once and keeps
 // both in the iPhone Keychain. Nothing secret is in this file.
 
@@ -10,7 +10,7 @@ const num = (n) => new Font('AvenirNextCondensed-DemiBold', n);
 
 async function setUp() {
   const a = new Alert();
-  a.title = 'Project 85';
+  a.title = 'P90';
   a.message = 'Your sync server and key. They stay in this iPhone\'s Keychain.';
   a.addTextField('p85-sync.yourname.workers.dev', Keychain.contains(K_URL) ? Keychain.get(K_URL) : '');
   a.addSecureTextField('Key', '');

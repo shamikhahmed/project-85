@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.capricorn.project85',
-  appName: 'PROJECT 85',
+  appName: 'P90',
   webDir: 'dist',
   server: {
     androidScheme: 'https',

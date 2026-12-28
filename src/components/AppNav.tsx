@@ -179,8 +179,8 @@ export function MobileTopBar() {
   if (OWN_HEADING.includes(pathname)) return null;
   return (
     <header className="top-bar">
-      <NavLink to="/" className="top-bar-brand" aria-label="Project 85, Today">
-        PROJECT <span className="hero-brand-num">85</span>
+      <NavLink to="/" className="top-bar-brand" aria-label="P90, Today">
+        P<span className="hero-brand-num">90</span>
       </NavLink>
       <NavLink
         to="/more"
@@ -225,7 +225,7 @@ export function AppNav() {
       <aside className="sidebar" aria-label="Primary">
         <div className="sidebar-brand">
           <span className="brand">
-            PROJECT <span className="hero-brand-num">85</span>
+            P<span className="hero-brand-num">90</span>
           </span>
           <span className="dim" style={{ fontSize: 'var(--text-caption)' }}>
             Local · private · offline

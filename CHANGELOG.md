@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.0.1: P90 (2026-12-28)
+
+- The app is now called **P90**. The web address and your data stay where they are.
+- The birthday target is 90 kg. If you had set your own target, it is kept.
+
 ## v1.0.0: One app for everything (2026-12-28)
 
 **New screens**

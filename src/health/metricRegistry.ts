@@ -90,7 +90,7 @@ export const METRIC_REGISTRY: MetricCapability[] = [
     unit: 'kcal',
     nature: 'derived',
     typicalCadence: 'daily rollup',
-    notes: 'Keep distinct from PROJECT 85 TDEE estimate.',
+    notes: 'Keep distinct from P90 TDEE estimate.',
     providers: [
       { provider: 'google_health', support: 'requires_oauth', permissionNote: 'total-calories' },
       { provider: 'apple_health', support: 'requires_native', permissionNote: 'Basal + Active if both authorised' },
@@ -257,7 +257,7 @@ export const METRIC_REGISTRY: MetricCapability[] = [
     unit: 'kg',
     nature: 'measured',
     typicalCadence: 'daily manual / scale',
-    notes: 'Primary morning weigh-ins in PROJECT 85 weights table.',
+    notes: 'Primary morning weigh-ins in P90 weights table.',
     providers: [
       { provider: 'manual', support: 'supported', permissionNote: 'Local WeightEntry' },
       { provider: 'apple_health', support: 'requires_native', permissionNote: 'BodyMass' },

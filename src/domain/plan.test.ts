@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultSettings } from './defaults';
 import { macrosFor, missionFor, planPhase, planStepsTarget, planWeek, sessionFor, sundayCheckpoints, targetWeightOn, weighInReaction, withPlanTargets } from './plan';
-import { applyPlanV2 } from '../data/repository';
+import { applyPlanV2, applyPlanV3 } from '../data/repository';
 
 const S = createDefaultSettings('2026-11-01T00:00:00.000Z');
 
@@ -50,9 +50,9 @@ describe('phases and missions', () => {
 describe('targets', () => {
   it('draws a straight line from start to target', () => {
     expect(targetWeightOn(S, S.startDate)).toBe(96);
-    expect(targetWeightOn(S, S.deadline)).toBe(85);
+    expect(targetWeightOn(S, S.deadline)).toBe(90);
     const mid = targetWeightOn(S, '2026-12-09');
-    expect(mid).toBeGreaterThan(85);
+    expect(mid).toBeGreaterThan(90);
     expect(mid).toBeLessThan(96);
   });
   it('lists Sunday checkpoints with decreasing targets', () => {
@@ -109,5 +109,14 @@ describe('weighInReaction', () => {
     expect(weighInReaction(s, '2026-11-20', line - 1)).toMatch(/1 kg ahead/);
     expect(weighInReaction(s, '2026-11-20', line + 0.8)).toMatch(/0.8 kg above.*7-day average/);
     expect(weighInReaction(s, '2026-10-01', 96)).toBeNull();
+  });
+});
+
+describe('the 90 kg target', () => {
+  it('moves 85 to 90 once and keeps a target he chose', () => {
+    const old = { ...createDefaultSettings(), planVersion: 2 };
+    expect(applyPlanV3({ ...old, targetWeightKg: 85 })).toMatchObject({ targetWeightKg: 90, planVersion: 3 });
+    expect(applyPlanV3({ ...old, targetWeightKg: 88 }).targetWeightKg).toBe(88);
+    expect(applyPlanV3({ ...old, planVersion: 3, targetWeightKg: 85 }).targetWeightKg).toBe(85);
   });
 });

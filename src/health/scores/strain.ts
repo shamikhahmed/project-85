@@ -1,8 +1,8 @@
-/** Tanaka et al. 2001 HRmax estimate; Edwards TRIMP zone weights; PROJECT 85 strain scale 0–21. */
+/** Tanaka et al. 2001 HRmax estimate; Edwards TRIMP zone weights; P90 strain scale 0–21. */
 /** 160 keeps room at the top: an easy day is about 4, an hour of hard squash 14–17, a huge day 20. */
 export const STRAIN_K = 160;
 export const STRAIN_CITATION =
-  'HRmax: Tanaka H et al. J Am Coll Cardiol 2001. TRIMP zones: Edwards S. High performance training and racing. 1993. Strain mapping: PROJECT 85 (not medical).';
+  'HRmax: Tanaka H et al. J Am Coll Cardiol 2001. TRIMP zones: Edwards S. High performance training and racing. 1993. Strain mapping: P90 (not medical).';
 
 export type HrSample = { at: string; bpm: number };
 

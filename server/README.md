@@ -1,6 +1,6 @@
-# P85 Sync
+# P90 Sync
 
-Your own small server. Every 30 minutes it fetches your readings from Google Health (your Fitbit Air), and from Strava if you want it, and keeps them for Project 85, the widget and Claude. One owner, no accounts, nobody else can sign in.
+Your own small server. Every 30 minutes it fetches your readings from Google Health (your Fitbit Air), and from Strava if you want it, and keeps them for P90, the widget and Claude. One owner, no accounts, nobody else can sign in.
 
 About 25 minutes on a Mac, once. Cloudflare's free plan should be enough for one person.
 
@@ -26,7 +26,7 @@ It opens Cloudflare to sign in, makes the storage, puts the server online and pr
 
 ## 2. Google Health
 
-1. Open https://console.cloud.google.com, make a project called `Project 85`.
+1. Open https://console.cloud.google.com, make a project called `P90`.
 2. In the API library, turn on **Google Health API**.
 3. Under Google Auth Platform: audience **External**, your own email as the contact.
 4. Under Data Access press **Add or remove scopes** and add the three Google Health scopes that end in `activity_and_fitness.readonly`, `health_metrics_and_measurements.readonly` and `sleep.readonly`. Save.
@@ -36,7 +36,7 @@ It opens Cloudflare to sign in, makes the storage, puts the server online and pr
 
 ## 3. Link the app
 
-In Project 85: **More, Your data, Link your sync server**. Enter the address and the key, then press **Link** beside Google Health and choose the Google account your Fitbit Air uses. Google warns that the app is not verified, because it is yours alone: check that the address shown is your own server, then Advanced, Continue.
+In P90: **More, Your data, Link your sync server**. Enter the address and the key, then press **Link** beside Google Health and choose the Google account your Fitbit Air uses. Google warns that the app is not verified, because it is yours alone: check that the address shown is your own server, then Advanced, Continue.
 
 The first sync brings in the last 30 days.
 
@@ -62,7 +62,7 @@ Strava's API needs a paid Strava subscription. If you have one: make an app at h
 
 - Daily readings, in your own Cloudflare storage.
 - Google and Strava sign-in tokens, encrypted with your key.
-- A copy of your Project 85 log every three days, kept 90 days. **Your data, Bring back** restores it.
+- A copy of your P90 log every three days, kept 90 days. **Your data, Bring back** restores it.
 
 Changed your mind? **Unlink** in the app removes the sign-in, and deleting the Worker and its two storages in Cloudflare removes everything.
 

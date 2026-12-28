@@ -3,7 +3,7 @@ export interface Env {
   OAUTH_KV: KVNamespace;
   APP_ORIGIN: string;
   TIME_ZONE: string;
-  /** Long random key the owner puts into Project 85 once */
+  /** Long random key the owner puts into P90 once */
   APP_KEY: string;
   GOOGLE_CLIENT_ID: string;
   GOOGLE_CLIENT_SECRET: string;

@@ -153,10 +153,10 @@ export async function handleApp(req: Request, env: Env, wait: (p: Promise<unknow
     const which = url.pathname.endsWith('google') ? 'google' : 'strava';
     const state = url.searchParams.get('state') ?? '';
     const known = state.startsWith(`${which}.`) && (await env.STORE.get(`state:${state}`));
-    if (!known) return page('Link expired', '<h1>This link has expired</h1><p>Go back to Project 85 and press Connect again.</p>', 400);
+    if (!known) return page('Link expired', '<h1>This link has expired</h1><p>Go back to P90 and press Connect again.</p>', 400);
     await env.STORE.delete(`state:${state}`);
     const code = url.searchParams.get('code');
-    if (!code) return page('Not connected', '<h1>Not connected</h1><p>You can close this page and try again from Project 85.</p>', 400);
+    if (!code) return page('Not connected', '<h1>Not connected</h1><p>You can close this page and try again from P90.</p>', 400);
     try {
       if (which === 'google') await finishGoogle(env, url.origin, code);
       else await finishStrava(env, code);
@@ -165,9 +165,9 @@ export async function handleApp(req: Request, env: Env, wait: (p: Promise<unknow
     }
     const to = localDate(Date.now(), env.TIME_ZONE);
     wait(pullAll(env, addDays(to, -29), to)); // the last month, in the background
-    return page('Connected', `<h1>Connected</h1><p>${which === 'google' ? 'Google Health' : 'Strava'} is linked. Go back to Project 85; the last 30 days arrive within a minute or two.</p>`);
+    return page('Connected', `<h1>Connected</h1><p>${which === 'google' ? 'Google Health' : 'Strava'} is linked. Go back to P90; the last 30 days arrive within a minute or two.</p>`);
   }
 
-  if (url.pathname === '/') return page('P85 Sync', '<h1>P85 Sync</h1><p>Private. There is nothing to see here.</p>');
+  if (url.pathname === '/') return page('P90 Sync', '<h1>P90 Sync</h1><p>Private. There is nothing to see here.</p>');
   return page('Not found', '<h1>Not found</h1>', 404);
 }

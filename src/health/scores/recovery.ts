@@ -76,7 +76,7 @@ function baselineDaysWithKind(history: RecoveryDayInput[], kind: HrvKind): Recov
   return history.filter((d) => d.hrv?.kind === kind && d.hrv.value > 0);
 }
 
-/** PROJECT 85 recovery score (not medical). Requires ≥7 baseline days in the 30d window. */
+/** P90 recovery score (not medical). Requires ≥7 baseline days in the 30d window. */
 export function computeRecovery(
   today: RecoveryDayInput,
   history: RecoveryDayInput[],

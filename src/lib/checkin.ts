@@ -32,7 +32,7 @@ export function buildCheckin(
     return `${d.date}: ${parts.join(', ')}`;
   });
   return [
-    `PROJECT 85 / New Me. Sunday check-in (${today})`,
+    `P90 / New Me. Sunday check-in (${today})`,
     `Plan: ${settings.startingWeightKg} kg on ${settings.startDate} to ${settings.targetWeightKg} kg on ${settings.deadline}. Week ${phase.week}, ${phase.phase} (${phase.mode}).`,
     `This week's mission: ${mission.text}`,
     '',

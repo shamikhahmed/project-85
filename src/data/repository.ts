@@ -84,8 +84,14 @@ export function applyPlanV2(raw: AppSettings): AppSettings {
   };
 }
 
+/** One-time move to the 90 kg birthday target (28 Dec 2026). A target he set himself stays. */
+export function applyPlanV3(raw: AppSettings): AppSettings {
+  if ((raw.planVersion ?? 0) >= 3) return raw;
+  return { ...raw, targetWeightKg: raw.targetWeightKg === 85 ? 90 : raw.targetWeightKg, planVersion: 3 };
+}
+
 function migrateSettings(input: AppSettings): AppSettings {
-  const raw = applyPlanV2(input);
+  const raw = applyPlanV3(applyPlanV2(input));
   const defaults = createDefaultSettings(raw.createdAt);
   return {
     ...defaults,

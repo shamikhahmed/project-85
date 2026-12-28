@@ -69,7 +69,7 @@ export function InstallPwaBanner() {
         <div>
           <strong>Update available</strong>
           <p className="muted" style={{ margin: '4px 0 0', fontSize: '0.85rem' }}>
-            A newer version of PROJECT 85 is ready.
+            A newer version of P90 is ready.
           </p>
         </div>
         <button type="button" className="btn btn-primary" onClick={() => updateReady()}>

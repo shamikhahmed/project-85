@@ -17,7 +17,7 @@ const RANGE = {
 const READ = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
 
 export const TOOLS = [
-  { name: 'get_today', title: 'Today at a glance', description: "Shamikh's recovery, sleep, load, steps, weight and body age for today, from his Fitbit Air and Project 85. Missing values are null, never zero.", inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: READ },
+  { name: 'get_today', title: 'Today at a glance', description: "Shamikh's recovery, sleep, load, steps, weight and body age for today, from his Fitbit Air and P90. Missing values are null, never zero.", inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: READ },
   { name: 'get_days', title: 'Daily numbers', description: 'Steps, resting heart rate, heart rate variability, cardio fitness, breathing rate and sleep for each day in a range, up to 90 days.', inputSchema: RANGE, annotations: READ },
   { name: 'get_workouts', title: 'Workouts', description: 'Workouts the band or iPhone recorded in a range of up to 90 days, with times, average heart rate, calories and distance.', inputSchema: RANGE, annotations: READ },
 ];
@@ -84,7 +84,7 @@ async function answer(m: Rpc, env: Env): Promise<unknown> {
       return ok({
         protocolVersion: VERSIONS.includes(asked) ? asked : VERSIONS[0],
         capabilities: { tools: {} },
-        serverInfo: { name: 'project-85', title: 'Project 85', version: '1.0.0' },
+        serverInfo: { name: 'project-85', title: 'P90', version: '1.0.0' },
         instructions: `Read-only health data for one person. Today is ${localDate(Date.now(), env.TIME_ZONE)} in ${env.TIME_ZONE}. Null means not measured. Estimates, not medical advice.`,
       });
     }
