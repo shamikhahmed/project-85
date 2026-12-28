@@ -123,7 +123,7 @@ export function QuickLogSheet({ open, initialMode = 'meal', onClose }: Props) {
       setToast(okMsg, undo || undefined);
       onClose();
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Could not save — try again';
+      const msg = e instanceof Error ? e.message : 'Could not save. Try again';
       setError(msg);
       setToast(msg);
     } finally {
@@ -430,7 +430,7 @@ export function QuickLogSheet({ open, initialMode = 'meal', onClose }: Props) {
                 <div className="ql-meal-list">
                   {meals.length === 0 && recentFoods.length === 0 && (
                     <p className="muted">
-                      No matching meals — add templates in Settings → Food library.
+                      No matching meals. Add templates in Settings → Food library.
                     </p>
                   )}
                   {meals.map((item) => {
@@ -489,7 +489,7 @@ export function QuickLogSheet({ open, initialMode = 'meal', onClose }: Props) {
             {mode === 'steps' && (
               <div className="stack">
                 <p className="dim" style={{ margin: 0, fontSize: '0.85rem' }}>
-                  Enter the day’s total for {selectedDate} — this replaces the saved number (does
+                  Enter the day’s total for {selectedDate}. This replaces the saved number (does
                   not add).
                 </p>
                 <label>
@@ -549,7 +549,7 @@ export function QuickLogSheet({ open, initialMode = 'meal', onClose }: Props) {
             {mode === 'weight' && (
               <div className="stack">
                 <p className="dim" style={{ margin: 0, fontSize: '0.85rem' }}>
-                  One measurement doesn’t tell the whole story — trends use your rolling average.
+                  One measurement doesn’t tell the whole story. Trends use your rolling average.
                 </p>
                 <label>
                   <span className="label">Weight (kg)</span>

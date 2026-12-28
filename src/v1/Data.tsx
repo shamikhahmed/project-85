@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import * as repo from '../data/repository';
-import { cleanUrl, cloudStatus, cloudSync, connectUrl, disconnect, hasSyncKey, lastCloudSync, setSyncKey, type CloudStatus } from '../health/cloudSync';
+import { cleanUrl, fetchCloudBackup, lastCloudBackup, cloudStatus, cloudSync, connectUrl, disconnect, hasSyncKey, lastCloudSync, setSyncKey, type CloudStatus } from '../health/cloudSync';
 import { downloadFile, markBackedUp } from '../lib/backupReminder';
 import { maybeRunAutoHealthSync } from '../health/autoSync';
 import { useAppStore } from '../store/useAppStore';
@@ -170,6 +170,24 @@ export function YourData() {
         )}
       </details>
       <div className="v-card v-row"><span><h2>Backup</h2><span className="v-sub">Everything you logged, in one file</span></span><button type="button" className="v-btn" onClick={() => void backup()}>Save</button></div>
+      {ready && (
+        <div className="v-card v-row">
+          <span><h2>Copy on your server</h2><span className="v-sub">{lastCloudBackup() ? `Saved ${ago(lastCloudBackup()!)}. Every three days by itself.` : 'Saved every three days by itself'}</span></span>
+          <button type="button" className="v-btn" disabled={busy} onClick={async () => {
+            setBusy(true);
+            try {
+              const { date, backup: b } = await fetchCloudBackup();
+              const r = await repo.restoreBackup(b, { mode: 'merge_keep_newer' });
+              await refreshSettings();
+              setToast(`Copy from ${date}: ${r.imported} entries brought back`);
+            } catch (e) {
+              setError(e instanceof Error ? e.message : 'Could not bring it back.');
+            } finally {
+              setBusy(false);
+            }
+          }}>Bring back</button>
+        </div>
+      )}
       <Link to="/health" className="v-btn quiet">All readings</Link>
     </div>
   );

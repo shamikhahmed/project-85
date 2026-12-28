@@ -68,7 +68,7 @@ export function TimelinePage() {
         consentExternalAnalysis: false,
       });
       await reload();
-      setToast('Photo saved locally — original preserved; no upload');
+      setToast('Photo saved locally. Original preserved; no upload');
     } finally {
       setBusy(false);
     }
@@ -79,7 +79,7 @@ export function TimelinePage() {
 
   const exportReport = () => {
     const text = [
-      'PROJECT 85 — Transformation report (local export)',
+      'PROJECT 85. Transformation report (local export)',
       `Exported: ${new Date().toISOString()}`,
       '',
       ...events.map(
@@ -94,7 +94,7 @@ export function TimelinePage() {
     a.download = `project85-timeline-${toLocalISODate()}.txt`;
     a.click();
     URL.revokeObjectURL(url);
-    setToast('Report downloaded — stays private unless you share the file');
+    setToast('Report downloaded. Stays private unless you share the file');
   };
 
   if (!settings) return null;
@@ -105,7 +105,7 @@ export function TimelinePage() {
         <p className="briefing-kicker">Transformation</p>
         <h1>Timeline</h1>
         <p className="muted">
-          Weights, measurements, photos, workouts, journals and milestones — private by default.
+          Weights, measurements, photos, workouts, journals and milestones. Private by default.
           Photos are never altered to simulate transformation.
         </p>
       </header>
@@ -186,7 +186,7 @@ export function TimelinePage() {
             <div>{left ? <img src={left.dataUrl} alt="left" /> : <p className="muted">Select L</p>}</div>
             <div>{right ? <img src={right.dataUrl} alt="right" /> : <p className="muted">Select R</p>}</div>
           </div>
-          <p className="muted">Originals unchanged — overlay slider deferred; side-by-side only.</p>
+          <p className="muted">Originals unchanged. Overlay slider deferred; side-by-side only.</p>
         </section>
       )}
 
@@ -203,7 +203,7 @@ export function TimelinePage() {
           <ul className="plain-list">
             {months.map((m) => (
               <li key={m.month}>
-                <strong>{m.month}</strong> — weights {m.weightEvents}, measurements{' '}
+                <strong>{m.month}</strong>: weights {m.weightEvents}, measurements{' '}
                 {m.measureEvents}, photos {m.photoEvents}, workouts {m.workoutEvents}
               </li>
             ))}

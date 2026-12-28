@@ -814,7 +814,7 @@ function prescribe(e: LibExercise, workSets: number, warmSets: number, hold: Car
         ? 'Hold with good form'
         : spare
           ? last
-            ? `2 in the tank — ${next}`
+            ? `2 in the tank, ${next}`
             : tier === 'core'
               ? t.early
               : '2–3 reps in the tank'
@@ -929,7 +929,7 @@ function explain(
   else if (b.adds.length) out.push(`Picked for the ${joinWords(b.adds.map((f) => lower(info.facets[f] ?? f)))}.`);
   else out.push(`More ${name(b.muscle)} work from another angle.`);
   if (e.primary !== b.muscle) out.push(`Counts for ${name(b.muscle)} as well as ${name(e.primary)}.`);
-  if (e.stretch >= 0.8) out.push('Loads the muscle at long length — a strong growth signal.');
+  if (e.stretch >= 0.8) out.push('Loads the muscle at long length. A strong growth signal.');
 
   const protects = (Object.entries(e.limit) as [MuscleId, number][])
     .filter(([m, v]) => v >= 0.4 && m !== e.primary && later.some((x) => x.ex.primary === m))
@@ -967,7 +967,7 @@ function explain(
     if (partner) {
       const opp = isAntagonist(e.primary, partner.ex.primary);
       out.push(
-        `Superset ${b.group} with ${partner.ex.name}${opp ? ' (opposite muscle)' : ''}: alternate sets — saves time, neither gets weaker.`,
+        `Superset ${b.group} with ${partner.ex.name}${opp ? ' (opposite muscle)' : ''}: alternate sets. Saves time, neither gets weaker.`,
       );
     }
   }
@@ -978,7 +978,7 @@ function explain(
     if (drag >= TIRED_LINE) {
       const noun = CARDIO_MODE_BY_ID.get(cardio.behind.mode)?.noun ?? 'cardio';
       out.push(
-        `Starts part-tired from the ${noun} ${cardio.behind.when === 'before' ? 'before' : 'earlier today'}: a few fewer reps than usual is expected — the effort still counts.`,
+        `Starts part-tired from the ${noun} ${cardio.behind.when === 'before' ? 'before' : 'earlier today'}: a few fewer reps than usual is expected. The effort still counts.`,
       );
     }
   }
@@ -988,7 +988,7 @@ function explain(
     out.push(
       b.cardioHold === 'set'
         ? `One set fewer and 2–3 reps in the tank: leaves your ${LOWER.has(e.primary) ? 'legs' : 'energy'} for the ${noun} ${when}.`
-        : `Stops 2–3 reps short so the ${noun} ${when} still goes well — failure adds fatigue, not much growth.`,
+        : `Stops 2–3 reps short so the ${noun} ${when} still goes well. Failure adds fatigue, not much growth.`,
     );
   }
   return out;
@@ -1009,7 +1009,7 @@ function cardioNote(blocks: CardioBlock[], list: BuiltExercise[]): string | null
     if (!mode) continue;
     const when = b.when === 'before' ? 'before' : 'earlier today';
     if (isWarmupCardio(b)) {
-      parts.push(`${cap(cardioLabel(b))} as a warm-up costs no reps — the warm-up sets still do the priming.`);
+      parts.push(`${cap(cardioLabel(b))} as a warm-up costs no reps. The warm-up sets still do the priming.`);
       continue;
     }
     // Fatigue it leaves at the start: all of it straight before, the lasting part hours later.
@@ -1019,8 +1019,8 @@ function cardioNote(blocks: CardioBlock[], list: BuiltExercise[]): string | null
     if (tired.length) {
       parts.push(
         b.when === 'before'
-          ? `The ${mode.noun} before leaves your ${joinWords(tired.map(name))} part-tired: fewer reps there, easing as the session goes on (cycling cut leg-press reps for hours while bench press held — Sporer & Wenger 2003).`
-          : `The ${mode.noun} earlier today still costs your ${joinWords(tired.map(name))} a few reps (cycling cut leg-press reps for up to 8 h, gone by 24 h — Sporer & Wenger 2003).`,
+          ? `The ${mode.noun} before leaves your ${joinWords(tired.map(name))} part-tired: fewer reps there, easing as the session goes on (cycling cut leg-press reps for hours while bench press held. Sporer & Wenger 2003).`
+          : `The ${mode.noun} earlier today still costs your ${joinWords(tired.map(name))} a few reps (cycling cut leg-press reps for up to 8 h, gone by 24 h, Sporer & Wenger 2003).`,
       );
       if (b.when === 'before' && tired.some((m) => LOWER.has(m))) {
         parts.push('Lifting first and cardio after is the better order for leg strength (Murlasits 2018).');
@@ -1029,7 +1029,7 @@ function cardioNote(blocks: CardioBlock[], list: BuiltExercise[]): string | null
       parts.push(
         used.length
           ? `The ${cardioLabel(b)} ${when} is light enough that the lifting is unchanged.`
-          : `The ${mode.noun} ${when} works other muscles than today's, so the lifting is unchanged (bench press held up after cycling — Sporer & Wenger 2003).`,
+          : `The ${mode.noun} ${when} works other muscles than today's, so the lifting is unchanged (bench press held up after cycling. Sporer & Wenger 2003).`,
       );
     }
   }
@@ -1176,7 +1176,7 @@ export function buildWorkout(input: BuildInput): BuildResult {
   for (const p of picks) {
     const pct = input.readiness?.[p.muscle];
     if (pct != null && pct < 60) {
-      notes.push(`${muscleLabel(p.muscle)} is ${pct}% recovered — go lighter today or pick another muscle.`);
+      notes.push(`${muscleLabel(p.muscle)} is ${pct}% recovered. Go lighter today or pick another muscle.`);
     }
   }
   const cardioSays = cardioNote(blocks, list);
@@ -1185,15 +1185,15 @@ export function buildWorkout(input: BuildInput): BuildResult {
   const over = volume.filter((v) => v.picked && v.band === 'over');
   if (over.length === 1) {
     notes.push(
-      `${muscleLabel(over[0].muscle)}: ${over[0].sets} sets in one session. Past about 11, extra sets add fatigue more than growth — fewer exercises or sets is enough.`,
+      `${muscleLabel(over[0].muscle)}: ${over[0].sets} sets in one session. Past about 11, extra sets add fatigue more than growth. Fewer exercises or sets is enough.`,
     );
   } else if (over.length > 1) {
     // One card for all of them: six copies of the same warning would bury the workout.
     notes.push(
-      `Sets in one session: ${over.map((v) => `${muscleLabel(v.muscle)} ${v.sets}`).join(' · ')}. Past about 11 a muscle, extra sets add fatigue more than growth — fewer exercises or sets is enough.`,
+      `Sets in one session: ${over.map((v) => `${muscleLabel(v.muscle)} ${v.sets}`).join(' · ')}. Past about 11 a muscle, extra sets add fatigue more than growth. Fewer exercises or sets is enough.`,
     );
   }
-  if (minutes > 90) notes.push(`About ${minutes} min — long. Fewer exercises or 2 sets each keeps the quality up.`);
+  if (minutes > 90) notes.push(`About ${minutes} min is long. Fewer exercises or 2 sets each keeps the quality up.`);
   if (
     input.shoulderCaution &&
     picks.some((p) => LIBRARY.some((e) => SHOULDER_RISK.has(e.id) && serves(e, p.muscle) && fitsSetting(e, input.setting)))
@@ -1300,7 +1300,7 @@ export function toPlayerExercises(list: BuiltExercise[], cardio: CardioBlock[] =
       muscle: b.when === 'before' ? 'Cardio · before lifting' : 'Cardio · after lifting',
       sets: [['Cardio', `${b.minutes} min`, `${effort.label}: ${effort.talk}`]],
       rest: b.when === 'before' ? '60 sec' : '0 sec',
-      cue: isWarmupCardio(b) ? 'Easy pace — just get warm' : null,
+      cue: isWarmupCardio(b) ? 'Easy pace. Just get warm' : null,
       group: null,
       logs: false,
     };

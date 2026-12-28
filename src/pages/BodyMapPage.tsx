@@ -352,7 +352,7 @@ export function BodyMapPage() {
       setToast(
         ok > 0
           ? `Saved ${ok} separate measurement${ok === 1 ? '' : 's'}`
-          : 'Nothing saved — check values',
+          : 'Nothing saved. Check values',
       );
       if (ok > 0) setTab('overview');
     } finally {
@@ -390,7 +390,7 @@ export function BodyMapPage() {
         <p className="briefing-kicker">My Physique</p>
         <h1>Measurements</h1>
         <p className="muted">
-          Every site is its own record — left ≠ right, relaxed ≠ flexed. History is append-only.
+          Every site is its own record. Left ≠ right, relaxed ≠ flexed. History is append-only.
           Calculations: <Link to="/body">Body Intelligence</Link>.
         </p>
         <div className="physique-stats" aria-label="Coverage">
@@ -446,7 +446,7 @@ export function BodyMapPage() {
             <section className="panel empty-physique">
               <h2>No tape readings yet</h2>
               <p className="muted">
-                Start a measurement session — each circumference is saved as its own line of
+                Start a measurement session. Each circumference is saved as its own line of
                 history.
               </p>
               <button type="button" className="btn btn-primary" onClick={() => setTab('log')}>
@@ -653,7 +653,7 @@ export function BodyMapPage() {
             <h2>{region?.replace('_', ' ') ?? 'Region'}</h2>
             <p className="muted">
               Tap a region to see which separate sites belong there. Log them from the session
-              tab — the guide never averages left/right.
+              tab. The guide never averages left/right.
             </p>
             <ul className="measure-list">
               {guideDefs
@@ -700,7 +700,7 @@ export function BodyMapPage() {
               />
             </label>
             {filteredMaster.length === 0 ? (
-              <p className="muted">No rows — log a session first.</p>
+              <p className="muted">No rows. Log a session first.</p>
             ) : (
               <div className="table-wrap">
                 <table className="data-table">
@@ -786,7 +786,7 @@ export function BodyMapPage() {
             <div className="section-head">
               <div>
                 <h2>Multi-site trend · line graph</h2>
-                <p className="muted">Separate series — never averaged across sides</p>
+                <p className="muted">Separate series. Never averaged across sides</p>
               </div>
               <select
                 className="select"
@@ -1061,7 +1061,7 @@ export function BodyMapPage() {
                               onClick={() =>
                                 void repo.deleteBodyMeasurement(r.id).then(async () => {
                                   await reload();
-                                  setToast('Deleted one entry — other history kept');
+                                  setToast('Deleted one entry. Other history kept');
                                 })
                               }
                             >

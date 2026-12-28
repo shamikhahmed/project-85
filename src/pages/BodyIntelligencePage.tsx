@@ -122,7 +122,7 @@ export function BodyIntelligencePage() {
           value={bi.bmi != null ? String(bi.bmi) : '—'}
           hint={
             bi.bmiCategory ??
-            'Needs height + weight — set height in Settings or Body Map'
+            'Needs height + weight. Set height in Settings or Body Map'
           }
         />
         <MetricBlock
@@ -190,7 +190,7 @@ export function BodyIntelligencePage() {
           ))}
         </ul>
         <p className="muted">
-          Inputs — height: {bi.updatedInputs.heightCm ?? 'missing'} cm · age:{' '}
+          Used: height {bi.updatedInputs.heightCm ?? 'missing'} cm · age:{' '}
           {bi.updatedInputs.ageYears ?? 'missing'} · sex: {bi.updatedInputs.biologicalSex}
         </p>
       </section>

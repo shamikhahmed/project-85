@@ -125,7 +125,7 @@ export function computeBmrMifflinStJeor(opts: {
   }
   return {
     bmr: round0((male + female) / 2),
-    formula: 'Mifflin–St Jeor (sex unspecified — mid estimate)',
+    formula: 'Mifflin–St Jeor (sex unspecified, mid estimate)',
   };
 }
 
@@ -244,7 +244,7 @@ export function buildBodyIntelligence(
     });
     if (bodyFatPctEstimate != null) {
       bodyFatFormula = 'US Navy circumference method (estimate)';
-      notes.push('Body-fat % is a formula estimate — not a DXA or caliper measurement.');
+      notes.push('Body-fat % is a formula estimate. Not a DXA or caliper measurement.');
       if (weightKg != null) {
         leanMassKgEstimate = estimateLeanMassKg(weightKg, bodyFatPctEstimate);
       }
@@ -252,7 +252,7 @@ export function buildBodyIntelligence(
   }
 
   notes.push('BMI is a screening measure, not body-fat percentage.');
-  notes.push('BMR/TDEE are estimates — not live metabolic measurements.');
+  notes.push('BMR/TDEE are estimates. Not live metabolic measurements.');
 
   return {
     bmi,

@@ -16,9 +16,8 @@ function providerToSource(
 }
 
 /** Aggregate steps / weight / sleep / hydration from records into domain tables. */
-export async function projectHealthRecordsIntoApp(
-  records: HealthMetricRecord[],
-): Promise<{ steps: number; weights: number; sleep: number; water: number; workouts: number }> {
+/** `days`: dates fetched whole. One with no workout left loses its imported ones. */
+export async function projectHealthRecordsIntoApp(records: HealthMetricRecord[], days: Iterable<string> = []): Promise<{ steps: number; weights: number; sleep: number; water: number; workouts: number }> {
   const counts = { steps: 0, weights: 0, sleep: 0, water: 0, workouts: 0 };
   const days = new Set(records.map((r) => localCalendarDay(r.startAt)));
 
@@ -70,7 +69,7 @@ export async function projectHealthRecordsIntoApp(
     if (res === 'applied') counts.sleep += 1;
   }
 
-  counts.workouts = await projectWorkouts(records);
+  counts.workouts = await projectWorkouts(records, days);
   return counts;
 }
 
@@ -112,9 +111,9 @@ export function activityFromRecord(r: HealthMetricRecord): Activity | null {
  * Put recorded workouts on their days. A recording of something already logged here adds its heart
  * rate and calories to that entry; anything else becomes one new entry. Safe to run again and again.
  */
-async function projectWorkouts(records: HealthMetricRecord[]): Promise<number> {
+async function projectWorkouts(records: HealthMetricRecord[], days: Iterable<string>): Promise<number> {
   const merged = mergeActivities(records.map(activityFromRecord).filter((a): a is Activity => a != null));
-  const byDay = new Map<string, typeof merged>();
+  const byDay = new Map<string, typeof merged>([...days].map((d) => [d, []]));
   for (const m of merged) byDay.set(localCalendarDay(m.startAt), [...(byDay.get(localCalendarDay(m.startAt)) ?? []), m]);
   let n = 0;
   for (const [day, list] of byDay) n += await repo.applyRecordedWorkouts(day, list, couldMatch);

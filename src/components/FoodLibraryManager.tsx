@@ -1,3 +1,4 @@
+import { Fold } from '../v1/Fold';
 import { useState } from 'react';
 import type { MealCategory, NutritionConfidence } from '../domain/types';
 import * as repo from '../data/repository';
@@ -84,16 +85,8 @@ export function FoodLibraryManager() {
   );
 
   return (
-    <section className="panel stack">
-      <div className="section-head">
-        <div>
-          <h2 style={{ fontSize: '1.05rem' }}>Food library</h2>
-          <p className="muted" style={{ margin: 0 }}>
-            Create, edit, duplicate. Logging a meal never changes the template.
-          </p>
-        </div>
-      </div>
-
+    <Fold title="Meals I eat often">
+      <p className="muted" style={{ margin: 0 }}>Changing one here never changes meals you already logged.</p>
       <div className="grid-2">
         <label>
           <span className="label">Name</span>
@@ -195,7 +188,7 @@ export function FoodLibraryManager() {
         )}
       </div>
       <p className="dim" style={{ fontSize: '0.8rem', margin: 0 }}>
-        Restaurant macros stay estimated — never invent exact values.
+        Restaurant macros stay estimated. Never invent exact values.
       </p>
 
       <label>
@@ -213,7 +206,7 @@ export function FoodLibraryManager() {
           <div
             key={item.id}
             className="metric"
-            style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}
+            style={{ display: 'grid', gap: 8 }}
           >
             <div style={{ minWidth: 0, flex: 1 }}>
               <strong style={{ wordBreak: 'break-word' }}>{item.name}</strong>
@@ -252,7 +245,7 @@ export function FoodLibraryManager() {
                   await reload();
                 }}
               >
-                Dup
+                Copy
               </button>
               <button
                 type="button"
@@ -270,6 +263,6 @@ export function FoodLibraryManager() {
           </div>
         ))}
       </div>
-    </section>
+    </Fold>
   );
 }

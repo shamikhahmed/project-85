@@ -284,7 +284,7 @@ describe('buildWorkout — prescription', () => {
     const long = build([pick('chest', 4), pick('back', 4), pick('shoulders', 4)]);
     expect(short.minutes).toBeGreaterThan(0);
     expect(long.minutes).toBeGreaterThan(short.minutes);
-    expect(long.notes.join(' ')).toMatch(/min — long/);
+    expect(long.notes.join(' ')).toMatch(/min is long/);
   });
 
   it('warns when a picked muscle is not recovered', () => {
@@ -409,7 +409,7 @@ describe('buildWorkout — cardio the same day', () => {
       expect(b.cardioHold).toBe('set');
       expect(b.workSets).toBe(3);
       const guides = b.rows.filter((x) => !x.warmup).map((x) => x.guide);
-      expect(guides.at(-1)).toBe('2 in the tank — cardio next');
+      expect(guides.at(-1)).toBe('2 in the tank, cardio next');
       expect(guides.join(' ')).not.toMatch(/failure|never grind|1 rep|1–2/);
       expect(b.why.join(' ')).toMatch(/One set fewer .* for the bike after/);
     }
@@ -439,7 +439,7 @@ describe('buildWorkout — cardio the same day', () => {
     const later = build(legsChest, { sets: 4, cardio: [{ when: 'later', mode: 'run', minutes: 45, effort: 'moderate' }] });
     expect(legs(later).every((b) => b.cardioHold === 'reps')).toBe(true);
     expect(later.exercises.filter((b) => b.ex.primary === 'chest').every((b) => b.cardioHold === 'none')).toBe(true);
-    expect(legs(later)[0].rows.filter((x) => !x.warmup).at(-1)!.guide).toBe('2 in the tank — cardio later');
+    expect(legs(later)[0].rows.filter((x) => !x.warmup).at(-1)!.guide).toBe('2 in the tank, cardio later');
     expect(later.cardioMinutes).toBe(0);
     // Running on a leg day gets the gentler-machine hint, with both sides of the evidence.
     expect(cardioNotes(later).join(' ')).toMatch(/Wilson 2012.*Schumann 2022/);

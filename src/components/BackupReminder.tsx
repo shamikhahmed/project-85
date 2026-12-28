@@ -31,9 +31,9 @@ export function BackupReminder() {
       downloadFile(`project85-backup-${backup.exportedAt.slice(0, 10)}.json`, JSON.stringify(backup, null, 2), 'application/json');
       markBackedUp();
       setNudge(null);
-      setToast('JSON backup downloaded — keep this file safe');
+      setToast('JSON backup downloaded. Keep this file safe');
     } catch {
-      setToast('Backup failed — try again from Settings');
+      setToast('Backup failed. Try again from Settings');
     } finally {
       setBusy(false);
     }
@@ -46,7 +46,7 @@ export function BackupReminder() {
       </h2>
       <p className="muted" style={{ margin: 0 }}>
         {nudge.days == null ? 'No backup on record yet.' : `Last backup was ${nudge.days} days ago.`} Your logs live only on
-        this device — a lost phone or cleared browser deletes them.
+        this device. A lost phone or cleared browser deletes them.
       </p>
       <div style={{ display: 'flex', gap: 8 }}>
         <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void save()}>

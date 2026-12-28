@@ -143,7 +143,7 @@ export function projectWeightAtDeadline(opts: {
   let paceNote: string;
   if (recentWeeklyRateKg >= 0) {
     paceNote =
-      'Recent rate is not losing weight. Projection is an estimate only — not a promise or a crash-diet plan.';
+      'Recent rate is not losing weight. Projection is an estimate only. Not a promise or a crash-diet plan.';
   } else if (Math.abs(recentWeeklyRateKg) > 0.9) {
     paceNote = `Recent pace ~${Math.abs(recentWeeklyRateKg)} kg/week is ambitious. Prefer sustainable loss; never crash diet to force the birthday date.`;
   } else {

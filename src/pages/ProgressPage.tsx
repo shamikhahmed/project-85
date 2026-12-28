@@ -402,7 +402,7 @@ export function ProgressPage() {
           <strong className="mono">
             {weekly == null ? 'n/a' : `${weekly} kg/week`}
           </strong>
-          . Informational — never an instruction to crash diet.
+          . Informational. Never an instruction to crash diet.
         </p>
         <p className="dim" style={{ fontSize: '0.85rem', margin: 0 }}>
           {projection.confidence === 'insufficient_data' || projection.projectedKg == null

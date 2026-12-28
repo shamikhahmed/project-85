@@ -47,7 +47,7 @@ export function skipOptions(date: ISODate, routines?: unknown): SkipOption[] | n
   const drop: SkipOption = {
     choice: 'drop',
     title: 'Drop it',
-    detail: 'Move on. Hit steps, protein and sleep today — that keeps fat loss on track.',
+    detail: 'Move on. Hit steps, protein and sleep today. That keeps fat loss on track.',
     recommended: false,
   };
   const moved: SkipOption = {

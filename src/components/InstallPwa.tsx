@@ -1,3 +1,4 @@
+import { Fold } from '../v1/Fold';
 import { useEffect, useState } from 'react';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -161,18 +162,10 @@ export function PwaStatusCard() {
   }, []);
 
   return (
-    <section className="panel stack">
-      <h2 style={{ fontSize: '1.05rem' }}>PWA / offline</h2>
+    <Fold title="Works offline">
       <p className="muted" style={{ margin: 0 }}>
-        Service worker: <strong className="mono">{swState}</strong>
+        {swState === 'active' || swState === 'activated' ? 'Ready. The app opens with no internet.' : 'Open the app once with internet and it will work without it after that.'} You are {offline ? 'offline' : 'online'} now.
       </p>
-      <p className="muted" style={{ margin: 0 }}>
-        Network: <strong>{offline ? 'Offline' : 'Online'}</strong>
-      </p>
-      <p className="dim" style={{ fontSize: '0.8rem', margin: 0 }}>
-        After install (or first production visit), the app shell caches for offline use. Your logs
-        already live in IndexedDB on this device — export backups from below.
-      </p>
-    </section>
+    </Fold>
   );
 }

@@ -97,7 +97,7 @@ export function MotivationPage() {
       showOnDashboard: false,
     });
     await reload();
-    setToast('Suggested prompt stored — clearly labelled as not written by you');
+    setToast('Suggested prompt stored. Clearly labelled as not written by you');
   };
 
   const saveLetter = async () => {
@@ -190,7 +190,7 @@ export function MotivationPage() {
     a.download = `project85-motivation-${today}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setToast('Exported — keep this file private');
+    setToast('Exported. Keep this file private');
   };
 
   if (!settings) return null;
@@ -201,8 +201,8 @@ export function MotivationPage() {
         <p className="briefing-kicker">Private · local only</p>
         <h1>Motivation Centre</h1>
         <p className="muted">
-          Your reasons, letters and journals stay on this device. Suggested prompts are labelled —
-          the app never invents your motivations or claims you wrote them.
+          Your reasons, letters and journals stay on this device. Suggested prompts are labelled.
+          The app never invents your motivations or claims you wrote them.
         </p>
       </header>
 
@@ -288,7 +288,7 @@ export function MotivationPage() {
       <section className="panel stack">
         <h2>Your entries</h2>
         {visibleItems.length === 0 ? (
-          <p className="muted">Nothing saved yet — add a reason or reminder above.</p>
+          <p className="muted">Nothing saved yet. Add a reason or reminder above.</p>
         ) : (
           <ul className="history-list">
             {visibleItems.map((item) => (
@@ -343,7 +343,7 @@ export function MotivationPage() {
 
       <section className="panel stack">
         <h2>Suggested prompts</h2>
-        <p className="muted">Clearly suggested — never presented as your writing.</p>
+        <p className="muted">Clearly suggested. Never presented as your writing.</p>
         {SUGGESTED_PROMPTS.map((p) => (
           <div key={p} className="row" style={{ justifyContent: 'space-between', gap: 12 }}>
             <span>{p}</span>

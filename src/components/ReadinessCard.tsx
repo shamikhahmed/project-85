@@ -4,6 +4,7 @@ import { sessionFor } from '../domain/plan';
 import { assessReadiness, type Readiness } from '../domain/readiness';
 import type { DailyNotes, ISODate } from '../domain/types';
 import { previousISODate, sleepDurationHours } from '../lib/dates';
+import { useOverview } from '../v1/quick';
 import { useAppStore } from '../store/useAppStore';
 
 const SORE: [1 | 2 | 3 | 4, string][] = [
@@ -27,6 +28,8 @@ export function ReadinessCard({ date }: { date: ISODate }) {
   const [notes, setNotes] = useState<DailyNotes | undefined>();
   const [r, setR] = useState<Readiness | null>(null);
   const [editing, setEditing] = useState(false);
+  // With a real recovery score this card only asks how he feels: two different scores would argue.
+  const recovery = useOverview((s) => s.data?.score?.recovery ?? null);
 
   const load = useCallback(async () => {
     const y = previousISODate(date);
@@ -60,14 +63,14 @@ export function ReadinessCard({ date }: { date: ISODate }) {
     <section className={`panel ready-card ${r.level}`} aria-labelledby="ready-title">
       <div className="section-head">
         <h2 id="ready-title" className="t-section">
-          Readiness
+          {recovery == null ? 'Readiness' : 'How do you feel?'}
         </h2>
         <span className="dim" style={{ fontSize: 'var(--text-caption)' }}>
-          Estimate · {r.inputs}/4 inputs
+          {recovery == null ? `Estimate, ${r.inputs} of 4 inputs` : `Recovery ${recovery}`}
         </span>
       </div>
 
-      {r.score != null && (
+      {r.score != null && recovery == null && (
         <div className="ready-main">
           <span className="ready-score">{r.score}</span>
           <div>

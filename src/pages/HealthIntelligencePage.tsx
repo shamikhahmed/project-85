@@ -400,7 +400,7 @@ export function HealthIntelligencePage() {
           </span>
         </div>
         <p className="muted">
-          Completeness {Math.round(profile.completeness * 100)}% · transparent domain scores — not
+          Completeness {Math.round(profile.completeness * 100)}% · transparent domain scores. Not
           a medical assessment.
         </p>
         <div className="bi-grid">
@@ -417,11 +417,11 @@ export function HealthIntelligencePage() {
       <section className="panel stack">
         <div className="section-head">
           <h2>Body age</h2>
-          <span className="badge badge-info">Two estimates — never averaged</span>
+          <span className="badge badge-info">Two estimates. Never averaged</span>
         </div>
         <p className="muted">
           Fitness Age (VO₂max, HUNT) and PhenoAge (Levine 2018 labs) are separate published models.
-          Chronological age{chronoAge != null ? `: ${chronoAge}` : ' — set birth year in Settings'}.
+          Chronological age{chronoAge != null ? `: ${chronoAge}` : '. Set birth year in Settings'}.
         </p>
         <div className="bi-grid">
           <div className="bi-metric">
@@ -540,7 +540,7 @@ export function HealthIntelligencePage() {
         <div className="panel-inset">
           <p className="label">{profile.paceOfChange.label}</p>
           <p>
-            {profile.paceOfChange.direction} — {profile.paceOfChange.note}
+            {profile.paceOfChange.direction}, {profile.paceOfChange.note}
           </p>
         </div>
       </section>
@@ -590,7 +590,7 @@ export function HealthIntelligencePage() {
 
       <section className="panel stack">
         <h2>Journal tags · today</h2>
-        <p className="muted">Optional yes/no tags — insights appear after enough data.</p>
+        <p className="muted">Optional yes/no tags. Insights appear after enough data.</p>
         <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
           {JOURNAL_TAG_KEYS.map((key) => {
             const on = journalRow?.tags.includes(key) ?? false;
@@ -697,7 +697,7 @@ export function HealthIntelligencePage() {
 
       <section className="panel stack">
         <h2>Metric catalogue</h2>
-        <p className="muted">Honest availability — not live device values unless imported.</p>
+        <p className="muted">Honest availability. Not live device values unless imported.</p>
         <div className="metric-catalogue-cards">
           {METRIC_REGISTRY.map((m) => {
             const local =

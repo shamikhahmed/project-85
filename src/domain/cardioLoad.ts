@@ -214,10 +214,10 @@ export function cardioImpact(b: CardioBlock, sets: number): string {
   const what = cardioMuscles(b.mode);
   if (b.when === 'before') {
     if (isWarmupCardio(b)) return 'A warm-up: no cost to your lifts.';
-    return d * top >= 0.06 ? `Your ${what} start part-tired — the order and reasons account for it.` : 'Light: the lifting is unchanged.';
+    return d * top >= 0.06 ? `Your ${what} start part-tired. The order and reasons account for it.` : 'Light: the lifting is unchanged.';
   }
   if (b.when === 'earlier') {
-    return d * top * CARDIO_SLOW >= 0.03 ? `A little tiredness stays in your ${what} for hours — counted.` : 'Light: the lifting is unchanged.';
+    return d * top * CARDIO_SLOW >= 0.03 ? `A little tiredness stays in your ${what} for hours, and it is counted.` : 'Light: the lifting is unchanged.';
   }
   const k = b.when === 'after' ? 1 : LATER_SHARE;
   const trim = k * d * top >= RESERVE_SET && sets >= 3;

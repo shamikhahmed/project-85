@@ -13,6 +13,7 @@ const makeKv = () => ({
   get: async (k: string, t?: string) => { const v = kv.get(k) ?? null; return v && t === 'json' ? JSON.parse(v) : v; },
   put: async (k: string, v: string) => void kv.set(k, v),
   delete: async (k: string) => void kv.delete(k),
+  list: async ({ prefix }: { prefix: string }) => ({ keys: [...kv.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) }),
 }) as unknown as KVNamespace;
 
 const reply = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status });
@@ -144,5 +145,17 @@ describe('Claude connector', () => {
     const w = (await rpc('tools/call', { name: 'get_workouts', arguments: { from: '2026-12-20', to: '2026-12-28' } })).result.structuredContent;
     expect(w.workouts).toHaveLength(1);
     expect((await rpc('tools/call', { name: 'get_days', arguments: { from: '2026-01-01', to: '2026-12-28' } })).result.isError).toBe(true);
+  });
+});
+
+describe('copy of the log', () => {
+  it('keeps the newest one and refuses anything that is not a backup', async () => {
+    expect((await call('/v1/backup')).status).toBe(404);
+    expect((await call('/v1/backup', { method: 'POST', body: '{"hello":1}' })).status).toBe(400);
+    expect((await call('/v1/backup', { method: 'POST', body: '{', key: null })).status).toBe(401);
+    await call('/v1/backup', { method: 'POST', body: JSON.stringify({ version: 1, exportedAt: 'x', weights: [{ id: 'old' }] }) });
+    vi.setSystemTime(NOW + 86_400_000);
+    await call('/v1/backup', { method: 'POST', body: JSON.stringify({ version: 1, exportedAt: 'y', weights: [{ id: 'new' }] }) });
+    expect(await (await call('/v1/backup')).json()).toMatchObject({ date: '2026-12-29', backup: { weights: [{ id: 'new' }] } });
   });
 });

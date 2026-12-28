@@ -77,6 +77,16 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api/],
         runtimeCaching: [
           {
+            // Exercise GIFs: seen once (or fetched ahead for this week), then they play with no signal.
+            urlPattern: ({ url }) => url.hostname === 'cdn.jsdelivr.net' && /\.(gif|jpg)$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'p85-exercises',
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 180 },
+            },
+          },
+          {
             urlPattern: ({ request }) => request.destination === 'font',
             handler: 'CacheFirst',
             options: {

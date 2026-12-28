@@ -11,7 +11,9 @@ import type { WorkoutEntry } from '../domain/types';
 import { liftAdvice, strengthProgress } from '../domain/strength';
 import { addLocalCalendarDays, parseLocalDate, toLocalISODate } from '../lib/dates';
 import { PLAN_NOTE_PREFIX } from '../lib/trainingLog';
-import { demoUrl } from '../domain/exerciseMedia';
+import { demoUrl, mediaFor } from '../domain/exerciseMedia';
+import { mediaSources } from '../components/ExerciseGif';
+import { moveFor } from './figure';
 import { useAppStore } from '../store/useAppStore';
 import { Demo, Logger } from './Logger';
 import { buildLive, hardCount, lastSets, readLive, volume, type LiveSession } from './live';
@@ -60,6 +62,20 @@ export function TrainHome() {
       return { date: d, s: sessionFor(d, routines), done: (history ?? []).filter((w) => w.date === d && w.type !== 'rest') };
     });
   }, [today, routines, history]);
+
+  // Fetch this week's few GIFs ahead, so the gym basement does not matter.
+  useEffect(() => {
+    const c = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (!navigator.onLine || c?.saveData || !('caches' in window)) return;
+    const t = window.setTimeout(() => {
+      const names = new Set(week.flatMap((d) => exercisesFor(dayKeyOf(d.s, d.date))).flatMap((e) => [e.name, e.blockB ?? '']));
+      for (const n of names) {
+        const url = n && !moveFor(n) ? mediaSources(mediaFor(n), 'gif')[0] : null;
+        if (url) void fetch(url, { mode: 'no-cors' }).catch(() => undefined);
+      }
+    }, 3000);
+    return () => window.clearTimeout(t);
+  }, [week]);
 
   const planned = sessionFor(date, routines);
   const key = pick ?? dayKeyOf(planned, date);

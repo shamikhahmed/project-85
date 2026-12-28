@@ -33,7 +33,7 @@ export function SupplementsCard({ date }: { date: string }) {
           <p className="muted" style={{ margin: 0 }}>
             No stack yet. Add creatine, whey or vitamins once, then tick them off here each day.
           </p>
-          <Link to="/settings#supplements" className="link-btn">
+          <Link to="/settings?open=supplements" className="link-btn">
             Set up supplements
           </Link>
         </>

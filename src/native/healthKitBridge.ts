@@ -124,8 +124,8 @@ export function getHealthKitBridgeStatus(): HealthKitBridgeStatus {
     pluginPresent: true,
     reason:
       platform === 'ios'
-        ? 'Native iOS — call requestHealthAuthorization() then sync. Requires HealthKit entitlement on device.'
-        : 'Native Android — Health Connect may be available after authorization.',
+        ? 'Native iOS. Call requestHealthAuthorization() then sync. Requires HealthKit entitlement on device.'
+        : 'Native Android. Health Connect may be available after authorization.',
   };
 }
 

@@ -76,7 +76,7 @@ export function StreakMoment({
           {sessionsThisWeek} sessions this week
         </h2>
         <p className="muted" style={{ margin: '6px 0 0', fontSize: 'var(--text-sm)' }}>
-          Earned from real logs — keep showing up; missed days pause the counter, never wipe history.
+          Earned from real logs. Keep showing up; missed days pause the counter, never wipe history.
         </p>
       </m.div>
     </m.section>

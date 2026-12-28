@@ -40,7 +40,7 @@ export function SwapPanel({ planName, muscle, alts, reason, onReason, current, b
       </div>
       {reason === 'pain' && (
         <p className="ex-pain" role="alert">
-          Stop — don&apos;t push through pain. Pick the lightest option first.
+          Stop. Don&apos;t push through pain. Pick the lightest option first.
         </p>
       )}
       <div className="swap-chips">

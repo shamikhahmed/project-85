@@ -289,7 +289,7 @@ export async function syncAppleHealthIfAvailable(opts?: {
       await db.healthConnections.bulkPut(states);
       return {
         imported: 0,
-        status: e instanceof Error ? e.message : 'Sync failed — previous data kept',
+        status: e instanceof Error ? e.message : 'Sync failed. Previous data kept',
       };
     }
 
@@ -331,7 +331,7 @@ export async function syncAppleHealthIfAvailable(opts?: {
     return {
       imported: 0,
       status:
-        'No health samples in range — authorize via Connect, or no data yet.',
+        'No health samples in range. Authorize via Connect, or no data yet.',
     };
   });
 }

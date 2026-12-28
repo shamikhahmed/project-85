@@ -35,7 +35,7 @@ export function assessComeback(
       missedDays: 0,
       lastLoggedDate: null,
       message: 'Your next chapter starts with today’s data.',
-      nextStep: 'Log a weight, meal, or steps when you’re ready — no perfect day required.',
+      nextStep: 'Log a weight, meal, or steps when you’re ready. No perfect day required.',
     };
   }
 

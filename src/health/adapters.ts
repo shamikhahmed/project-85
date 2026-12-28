@@ -27,7 +27,7 @@ export const manualAdapter: HealthAdapter = {
       lastError: null,
       scopesGranted: ['local'],
       notes:
-        'Weights, steps, sleep, water and workouts you log locally — mirrored into healthRecords on sync.',
+        'Weights, steps, sleep, water and workouts you log locally. Mirrored into healthRecords on sync.',
       updatedAt: nowIso(),
     };
   },
@@ -51,7 +51,7 @@ export const appleHealthAdapter: HealthAdapter = {
       lastError: null,
       scopesGranted: [],
       notes: native
-        ? `${bridge.reason} Connect Apple Health, authorize reads, then Sync — status stays permission_needed until a successful pull.`
+        ? `${bridge.reason} Connect Apple Health, authorize reads, then Sync. Status stays permission_needed until a successful pull.`
         : bridge.reason,
       updatedAt: nowIso(),
     };

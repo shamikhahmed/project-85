@@ -76,8 +76,8 @@ import './WorkoutBuilder.css';
 const SETTINGS: Setting[] = ['gym', 'dumbbells', 'home'];
 const SETTING_HINT: Record<Setting, string> = {
   gym: 'Everything: barbells, machines, cables, dumbbells.',
-  dumbbells: 'Dumbbells and a bench — no bars or machines.',
-  home: 'Bodyweight and a resistance band — no bar, no bench.',
+  dumbbells: 'Dumbbells and a bench. No bars or machines.',
+  home: 'Bodyweight and a resistance band. No bar, no bench.',
 };
 const fmtDay = (iso: string) => format(parseLocalDate(iso), 'd MMM');
 const WHEN_WORD: Record<CardioWhen, string> = { earlier: 'earlier today', before: 'before', after: 'after', later: 'later today' };
@@ -124,7 +124,7 @@ export function WorkoutBuilder({ api, onOpenLibrary }: { api: BuilderApi; onOpen
     await repo.updateSettings({ customWorkouts: [t, ...templates.filter((x) => x.name !== t.name)].slice(0, 30) });
     await refreshSettings();
     setSaveName(null);
-    setToast(`Saved “${t.name}” — open it any time from Edit`);
+    setToast(`Saved “${t.name}”. Open it any time from Edit`);
   };
 
   const deleteTemplate = async (t: SavedWorkout) => {
@@ -496,7 +496,7 @@ function BuilderSetup({
           <label className="wb-opt">
             <span>
               Supersets
-              <small>Pairs moves that don't tire each other and alternates their sets — saves time</small>
+              <small>Pairs moves that don't tire each other and alternates their sets, which saves time</small>
             </span>
             <input
               type="checkbox"
@@ -593,7 +593,7 @@ function CardioPicker({
       </div>
       {logged && !has('earlier') && (
         <button type="button" className="btn btn-ghost wb-mini wb-cardio-logged" onClick={() => onChange('earlier', logged)}>
-          Logged today: {CARDIO_MODE_BY_ID.get(logged.mode)?.label} · {logged.minutes} min — count it as earlier today
+          Logged today: {CARDIO_MODE_BY_ID.get(logged.mode)?.label} · {logged.minutes} min. Count it as earlier today
         </button>
       )}
       {blocks.map((b) => (

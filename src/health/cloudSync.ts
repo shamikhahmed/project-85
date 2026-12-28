@@ -137,7 +137,7 @@ export async function applyDays(days: DayDoc[]): Promise<string[]> {
     await replaceHealthRecords(all);
     // Look one day either side, for nights and workouts across midnight.
     const near = new Set([...dates].flatMap((d) => [addLocalCalendarDays(d, -1), d, addLocalCalendarDays(d, 1)]));
-    await projectHealthRecordsIntoApp(all.filter((r) => r.provider !== 'manual' && near.has(dayOf(r))));
+    await projectHealthRecordsIntoApp(all.filter((r) => r.provider !== 'manual' && near.has(dayOf(r))), dates);
     await recomputeDailyScoresForDates([...near].filter((d) => d <= toLocalISODate()));
     return [...dates];
   });
@@ -147,6 +147,22 @@ export async function applyDays(days: DayDoc[]): Promise<string[]> {
 export async function shareSummary(s: Omit<AppSummary, 'updatedAt'>): Promise<void> {
   await api('/v1/summary', { method: 'POST', body: JSON.stringify(s) });
 }
+
+const BACKUP = 'p85-backup-last';
+export const lastCloudBackup = (): string | null => ls.get(BACKUP);
+/** Every three days, a copy of the log goes to his own server. Readings that came from there are left out. */
+export async function cloudBackup(force = false): Promise<boolean> {
+  if (!(await repo.getSettings()).syncUrl || !hasSyncKey()) return false;
+  const last = lastCloudBackup();
+  if (!force && last && Date.now() - Date.parse(last) < 3 * 86_400_000) return false;
+  const b = await repo.createBackup();
+  // An empty phone must never replace a full copy.
+  if (b.weights.length + b.foods.length + b.workouts.length < 5) return false;
+  await api('/v1/backup', { method: 'POST', body: JSON.stringify({ ...b, healthRecords: b.healthRecords?.filter((r) => !isCloud(r)) }) });
+  ls.set(BACKUP, new Date().toISOString());
+  return true;
+}
+export const fetchCloudBackup = () => api<{ date: string; backup: unknown }>('/v1/backup');
 
 /** Returns null when nothing is set up or it ran a moment ago. */
 export async function cloudSync(opts: { force?: boolean; days?: number } = {}): Promise<{ days: number } | null> {

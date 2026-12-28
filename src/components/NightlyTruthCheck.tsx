@@ -76,7 +76,7 @@ export function NightlyTruthCheck() {
       dailyReviewCompleted: true,
     });
     await refreshDay();
-    setToast('Truth locked in. Tomorrow gets one practical action — journey continues.');
+    setToast('Truth locked in. Tomorrow gets one practical action. Journey continues.');
     setOpen(false);
   };
 
@@ -108,15 +108,15 @@ export function NightlyTruthCheck() {
             </div>
             <p className="muted" style={{ fontSize: '0.9rem' }}>
               Close the day honestly. Start tomorrow clearly. Check oil, sauces, drinks and
-              unplanned bites — then fix totals with Quick Log if needed. Never skip meals,
+              unplanned bites. Then fix totals with Quick Log if needed. Never skip meals,
               force dehydration, punish with workouts, lose sleep, or pay money penalties.
             </p>
 
-            <Q label="Did I log everything I ate — including oil, sauces, snacks and unplanned meals?">
+            <Q label="Did I log everything I ate, including oil, sauces, snacks and unplanned meals?">
               <YesNo value={honestFood} onChange={setHonestFood} />
             </Q>
             <Q
-              label={`Did I reach my step goal (${settings.stepsTarget.toLocaleString()})? Enter today’s true total (replaces saved steps — no adding on top).`}
+              label={`Did I reach my step goal (${settings.stepsTarget.toLocaleString()})? Enter today’s true total (replaces saved steps. No adding on top).`}
             >
               <input
                 className="input"
@@ -146,7 +146,7 @@ export function NightlyTruthCheck() {
                 className="textarea"
                 value={better}
                 onChange={(e) => setBetter(e.target.value)}
-                placeholder="One practical improvement — not a punishment plan"
+                placeholder="One practical improvement. Not a punishment plan"
               />
             </Q>
 

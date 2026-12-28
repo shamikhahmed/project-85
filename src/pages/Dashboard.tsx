@@ -24,7 +24,6 @@ import { useAppStore, useWeightProgress } from '../store/useAppStore';
 import { calorieTargetFor } from '../domain/plan';
 import { format, parseISO } from 'date-fns';
 
-import { coachLine } from '../health/scores';
 
 const STATUS_CLASS: Record<string, string> = {
   ON_TRACK: 'badge-ok',
@@ -57,14 +56,14 @@ function focusPriorities(
   else if (!agg.honestyAnswered) items.push('Finish the honesty checklist tonight');
   if (agg.steps == null || agg.steps < settings.stepsTarget) {
     items.push(
-      `Move toward ${settings.stepsTarget.toLocaleString()} steps when it fits — don’t sacrifice sleep`,
+      `Move toward ${settings.stepsTarget.toLocaleString()} steps when it fits. Don’t sacrifice sleep`,
     );
   }
   if (agg.proteinG < settings.proteinTargetG * 0.85 && agg.foodEntryCount > 0) {
     items.push('Hit protein with tikka, boti, daal, or whey');
   }
   if (settings.shoulderCaution && agg.workoutTypes.includes('strength')) {
-    items.push('Protect the shoulder — skip painful presses');
+    items.push('Protect the shoulder. Skip painful presses');
   }
   return [...new Set(items)].slice(0, 3);
 }
@@ -90,7 +89,6 @@ export function Dashboard() {
   const [comeback, setComeback] = useState<ComebackState | null>(null);
   const [quickOpen, setQuickOpen] = useState(false);
   const [quickMode, setQuickMode] = useState<QuickLogMode>('meal');
-  const [readinessCoach, setReadinessCoach] = useState<string | null>(null);
 
   useEffect(() => {
     void (async () => {
@@ -122,15 +120,6 @@ export function Dashboard() {
     })();
   }, [settings, today, agg?.loggingCompleteness, agg?.foodEntryCount, agg?.steps]);
 
-  useEffect(() => {
-    void repo.getDailyScore(today).then((row) => {
-      if (row?.recovery != null && row.strain != null) {
-        setReadinessCoach(coachLine(row.recovery, row.strain));
-      } else {
-        setReadinessCoach(null);
-      }
-    });
-  }, [today, agg?.sleepHours, agg?.steps]);
 
   const trend = useMemo(() => assessWeightTrend(weightSeries), [weightSeries]);
   const previousWeightKg = useMemo(() => {
@@ -200,12 +189,6 @@ export function Dashboard() {
           ? `Starts in ${calendarDaysElapsed(today, settings.startDate)} days · ${daysLeft} days to the birthday`
           : `Day ${daysIn + 1} · ${daysLeft} days left`}
       </p>
-      {readinessCoach && (
-        <p className="panel-inset muted" style={{ margin: 0 }}>
-          <strong>Coach:</strong> {readinessCoach}
-        </p>
-      )}
-
       {comeback && comeback.missedDays >= 2 && (
         <section className="panel comeback-panel stack" aria-labelledby="comeback-title">
           <h2 id="comeback-title" style={{ fontSize: 'var(--text-lg)' }}>

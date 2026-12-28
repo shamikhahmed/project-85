@@ -18,7 +18,7 @@ export function coachLine(recoveryScore: number, strain: number): string {
     return 'Push today: Advanced mode.';
   }
   if (band === 'green') {
-    return 'Green recovery — match intensity to today’s strain.';
+    return 'Green recovery. Match intensity to today’s strain.';
   }
   return 'Steady day: Basic or moderate work, protect sleep tonight.';
 }

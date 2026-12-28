@@ -32,7 +32,7 @@ export function DisciplinePage() {
           <div>
             <h1>Review</h1>
             <p className="muted">
-              Firm, direct, supportive — missed targets are information, not a verdict
+              Firm, direct, supportive. Missed targets are information, not a verdict
             </p>
           </div>
           <ProgressRing
@@ -91,7 +91,7 @@ export function DisciplinePage() {
           financial penalties by default.
         </p>
         {consequences.length === 0 ? (
-          <p className="badge badge-ok">No open consequences — keep the streak honest.</p>
+          <p className="badge badge-ok">No open consequences. Keep the streak honest.</p>
         ) : (
           consequences.map((c) => (
             <div key={c.id} className="metric">
@@ -107,7 +107,7 @@ export function DisciplinePage() {
       <section className="panel stack">
         <h2 style={{ fontSize: '1.05rem' }}>Nightly Truth Check</h2>
         <p className="muted" style={{ margin: 0 }}>
-          Wind-down check-in: honest answers help the score reflect reality — one day never
+          Wind-down check-in: honest answers help the score reflect reality. One day never
           resets your progress.
         </p>
         <button type="button" className="btn btn-primary" onClick={() => setNightlyOpen(true)}>
@@ -129,7 +129,7 @@ export function DisciplinePage() {
       <section className="panel">
         <h2 style={{ fontSize: '1.05rem' }}>Achievements & streaks</h2>
         <p className="dim" style={{ fontSize: '0.85rem' }}>
-          Welcome back anytime — previous effort still counts. Missed days may pause a streak
+          Welcome back anytime. Previous effort still counts. Missed days may pause a streak
           counter, but historical achievements are never wiped.
         </p>
         <div className="grid-metrics" style={{ marginTop: 12 }}>

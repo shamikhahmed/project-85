@@ -187,7 +187,7 @@ function LibRow({ e, onAdd, risky }: { e: LibExercise; onAdd: (id: string) => vo
             {e.stretch >= 0.8 && (
               <div>
                 <dt>Stretch</dt>
-                <dd>Hard at long muscle length — a strong growth signal</dd>
+                <dd>Hard at long muscle length. A strong growth signal</dd>
               </div>
             )}
           </dl>

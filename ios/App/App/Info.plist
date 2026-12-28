@@ -67,7 +67,7 @@
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
 	<key>NSHealthShareUsageDescription</key>
-	<string>PROJECT 85 reads steps, heart, sleep and body metrics you already keep in Apple Health to show honest progress — never sold or uploaded.</string>
+	<string>PROJECT 85 reads steps, heart, sleep and body metrics you already keep in Apple Health to show your progress. It is never sold.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>PROJECT 85 only writes health data when you explicitly choose to save a measurement back to Apple Health.</string>
 	<key>CFBundleURLTypes</key>

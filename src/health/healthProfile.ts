@@ -206,7 +206,7 @@ function fitnessDomain(vo2: number | null, age: number | null): DomainScore {
     score,
     max: 100,
     status: score >= 60 ? 'ok' : 'attention',
-    explanation: `Device VO₂ estimate ${vo2} mL/kg·min${age != null ? ` (age ${age})` : ''} — not a lab test.`,
+    explanation: `Device VO₂ estimate ${vo2} mL/kg·min${age != null ? ` (age ${age})` : ''}. Not a lab test.`,
     inputsUsed: ['vo2Max'],
   };
 }
@@ -235,7 +235,7 @@ export function buildHealthProfile(input: DomainInput): HealthProfileResult {
       note = 'Weight trend moving toward goal (logged weigh-ins). Not “reversed aging”.';
     } else if (input.weightTrendKgPerWeek > 0.2) {
       direction = 'worsening';
-      note = 'Weight trend rising — review sleep, steps and intake honesty.';
+      note = 'Weight trend rising. Review sleep, steps and intake honesty.';
     } else {
       direction = 'stable';
       note = 'Weight trend roughly flat recently.';

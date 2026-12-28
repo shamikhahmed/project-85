@@ -52,7 +52,7 @@ const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 const INSUFFICIENT: WeightTrendAssessment = {
   status: 'insufficient_data',
   message:
-    'Not enough weigh-ins yet for a trend (need 5+ across at least a week). Daily weight is noisy — keep logging.',
+    'Not enough weigh-ins yet for a trend (need 5+ across at least a week). Daily weight is noisy. Keep logging.',
   avg7ChangeKg: null,
   sampleSize: 0,
   spanDays: null,
@@ -130,7 +130,7 @@ export function assessWeightTrend(
   if (change <= -o.stableBandKg) {
     return {
       status: 'trending_down',
-      message: `7-day average is down ~${abs} kg versus the week before (${sampleSize} weigh-ins). Steady, sustainable change — keep going.`,
+      message: `7-day average is down ~${abs} kg versus the week before (${sampleSize} weigh-ins). Steady, sustainable change. Keep going.`,
       avg7ChangeKg: change,
       sampleSize,
       spanDays,
@@ -139,7 +139,7 @@ export function assessWeightTrend(
   if (change >= o.stableBandKg) {
     return {
       status: 'trending_up',
-      message: `One measurement doesn’t tell the whole story. 7-day average is up ~${abs} kg versus the week before (${sampleSize} weigh-ins) — often water, salt, or logging gaps. Check the longer trend before changing the plan.`,
+      message: `One measurement doesn’t tell the whole story. 7-day average is up ~${abs} kg versus the week before (${sampleSize} weigh-ins). Often water, salt, or logging gaps. Check the longer trend before changing the plan.`,
       avg7ChangeKg: change,
       sampleSize,
       spanDays,
@@ -150,7 +150,7 @@ export function assessWeightTrend(
   if (spanDays >= o.plateauMinSpanDays && Math.abs(change) < o.stableBandKg) {
     return {
       status: 'plateau',
-      message: `Your 7-day average has been roughly flat across ~${spanDays} days (${sampleSize} recent weigh-ins). Plateaus are common — check protein, sleep, and consistency before cutting calories harder.`,
+      message: `Your 7-day average has been roughly flat across ~${spanDays} days (${sampleSize} recent weigh-ins). Plateaus are common. Check protein, sleep, and consistency before cutting calories harder.`,
       avg7ChangeKg: change,
       sampleSize,
       spanDays,

@@ -258,6 +258,6 @@ export const CONSEQUENCE_CATALOG = [
     id: 'hydrate_plan',
     trigger: 'hydration',
     title: 'Hydration reminders',
-    description: 'Set gentle water reminders across the day — no chugging.',
+    description: 'Set gentle water reminders across the day. No chugging.',
   },
 ] as const;

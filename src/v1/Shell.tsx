@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { QuickLogSheet, type QuickLogMode } from '../components/QuickLogSheet';
-import { cloudSync, hasSyncKey, shareSummary } from '../health/cloudSync';
+import { cloudBackup, cloudSync, hasSyncKey, shareSummary } from '../health/cloudSync';
 import { calorieTargetFor, sessionFor } from '../domain/plan';
 import * as repo from '../data/repository';
 import { addLocalCalendarDays } from '../lib/dates';
@@ -62,7 +62,11 @@ export function LiveData() {
     const run = () => {
       if (document.visibilityState !== 'visible') return;
       void cloudSync()
-        .then((r) => (r ? useAppStore.getState().refreshDay() : undefined))
+        .then(async (r) => {
+          if (!r) return;
+          await useAppStore.getState().refreshDay();
+          await cloudBackup();
+        })
         .catch(() => undefined); // The reason shows on Your data; old numbers stay.
     };
     run();

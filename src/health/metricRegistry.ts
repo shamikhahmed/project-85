@@ -77,7 +77,7 @@ export const METRIC_REGISTRY: MetricCapability[] = [
     unit: 'kcal',
     nature: 'derived',
     typicalCadence: 'daily',
-    notes: 'BasalCaloriesBurned / resting energy — keep distinct from active.',
+    notes: 'BasalCaloriesBurned / resting energy. Keep distinct from active.',
     providers: [
       { provider: 'apple_health', support: 'requires_native', permissionNote: 'BasalEnergyBurned' },
       { provider: 'google_health', support: 'requires_oauth', permissionNote: 'basal-metabolic-rate' },
@@ -134,7 +134,7 @@ export const METRIC_REGISTRY: MetricCapability[] = [
       {
         provider: 'zepp_via_apple',
         support: 'partial',
-        permissionNote: 'Only if Zepp writes HRV into AH — not guaranteed',
+        permissionNote: 'Only if Zepp writes HRV into AH. Not guaranteed',
       },
     ],
   },
@@ -160,7 +160,7 @@ export const METRIC_REGISTRY: MetricCapability[] = [
     unit: 'min',
     nature: 'derived',
     typicalCadence: 'nightly session',
-    notes: 'In-bed window — not the same as asleep minutes.',
+    notes: 'In-bed window. Not the same as asleep minutes.',
     providers: [
       { provider: 'apple_health', support: 'requires_native', permissionNote: 'SleepAnalysis inBed' },
       { provider: 'google_health', support: 'requires_oauth', permissionNote: 'sleep session' },
@@ -186,7 +186,7 @@ export const METRIC_REGISTRY: MetricCapability[] = [
     unit: 'mL/kg·min',
     nature: 'estimated',
     typicalCadence: 'periodic',
-    notes: 'Cardio fitness estimate — not a lab VO₂ test.',
+    notes: 'Cardio fitness estimate. Not a lab VO₂ test.',
     providers: [
       { provider: 'apple_health', support: 'requires_native', permissionNote: 'VO2Max' },
       { provider: 'google_health', support: 'requires_oauth', permissionNote: 'vo2-max / daily-vo2-max' },

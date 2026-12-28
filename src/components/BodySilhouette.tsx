@@ -37,7 +37,7 @@ export function BodySilhouette({
   return (
     <div className="body-silhouette" data-view={view}>
       <svg viewBox="0 0 200 420" role="img" aria-label={`Body map ${view} view schematic`}>
-        <title>Instructional body schematic — {view}</title>
+        <title>Instructional body schematic, {view}</title>
         {/* Torso outline */}
         <path
           className="body-outline"
@@ -90,7 +90,7 @@ export function BodySilhouette({
         )}
       </svg>
       <p className="body-disclaimer muted">
-        Instructional schematic — not an anatomical diagnostic tool.
+        Instructional schematic. Not an anatomical diagnostic tool.
       </p>
     </div>
   );

@@ -304,7 +304,7 @@ function PlanTraining({ onQuick }: { onQuick?: () => void }) {
     setCheckin(text);
     try {
       await navigator.clipboard.writeText(text);
-      setToast('Check-in copied — paste it into Claude');
+      setToast('Check-in copied. Paste it into Claude');
     } catch {
       setToast('Select the text below and copy it');
     }
@@ -322,7 +322,7 @@ function PlanTraining({ onQuick }: { onQuick?: () => void }) {
     await repo.updateSettings({ skippedSessions: next });
     await refreshSettings();
     setSkipOpen(false);
-    setToast(choice == null ? 'Skip undone' : 'Plan adjusted — see you tomorrow');
+    setToast(choice == null ? 'Skip undone' : 'Plan adjusted. See you tomorrow');
   };
 
   const saveWeek = async (next: RoutineWeek) => {
@@ -426,9 +426,9 @@ function PlanTraining({ onQuick }: { onQuick?: () => void }) {
         {forceBasic && (
           <div className="train-banner warn" role="status">
             {lastNightSleepH != null && lastNightSleepH < 6.5
-              ? `Slept ${Math.floor(lastNightSleepH)}h ${Math.round((lastNightSleepH % 1) * 60)}m last night — `
+              ? `Slept ${Math.floor(lastNightSleepH)}h ${Math.round((lastNightSleepH % 1) * 60)}m last night, `
               : todayRecovery != null && todayRecovery <= 33
-                ? 'Low recovery today — '
+                ? 'Low recovery today, '
                 : ''}
             using <strong>Basic</strong> today (readiness + sleep).
           </div>
@@ -572,7 +572,7 @@ function PlanTraining({ onQuick }: { onQuick?: () => void }) {
             <WarmupList rows={[...plan.warmupBase, ...(isLower ? plan.warmupLower : plan.warmupUpper)]} />
             {!isLower && (
               <p className="dim" style={{ margin: 0, fontSize: 'var(--text-caption)' }}>
-                No band "dislocates" over the head — that end position is how a shoulder comes out.
+                No band "dislocates" over the head. That end position is how a shoulder comes out.
               </p>
             )}
           </section>
@@ -789,11 +789,11 @@ export function TrainingPage() {
       r.reason === 'setting'
         ? SHOULDER_RISK.has(id) && shoulderCaution
           ? 'Left out while shoulder caution is on (Settings)'
-          : `${e.name} needs ${kitNeeded(e)} — set Build to ${where} first`
+          : `${e.name} needs ${kitNeeded(e)}. Set Build to ${where} first`
         : r.reason === 'already'
           ? `${e.name} is already in your workout`
           : r.reason === 'full'
-            ? 'Six muscles is the most — take one out in Build first'
+            ? 'Six muscles is the most. Take one out in Build first'
             : r.reason === 'max'
               ? `${muscleLabel(r.muscle!)} already has ${MAX_COUNT} exercises`
               : 'Could not add that one',

@@ -206,15 +206,15 @@ export function nextActions(agg: DayAggregate, settings: AppSettings): string[] 
     actions.push('Log today’s steps (manual entry).');
   } else if (agg.steps < settings.stepsTarget) {
     actions.push(
-      `${settings.stepsTarget - agg.steps} steps remaining — walk when it fits; don’t sacrifice sleep.`,
+      `${settings.stepsTarget - agg.steps} steps remaining. Walk when it fits; don’t sacrifice sleep.`,
     );
   }
   if (agg.foodEntryCount === 0) {
-    actions.push('Start food log — honesty matters more than a perfect day.');
+    actions.push('Start food log. Honesty matters more than a perfect day.');
   } else {
     if (agg.proteinG < settings.proteinTargetG) {
       actions.push(
-        `${Math.round(settings.proteinTargetG - agg.proteinG)} g protein remaining — prioritize protein foods.`,
+        `${Math.round(settings.proteinTargetG - agg.proteinG)} g protein remaining. Prioritize protein foods.`,
       );
     }
     if (!agg.honestyAnswered) {
@@ -223,18 +223,18 @@ export function nextActions(agg: DayAggregate, settings: AppSettings): string[] 
   }
   if (agg.waterMl < settings.waterTargetMl) {
     actions.push(
-      `${settings.waterTargetMl - agg.waterMl} ml water remaining — sip steadily.`,
+      `${settings.waterTargetMl - agg.waterMl} ml water remaining. Sip steadily.`,
     );
   }
   if (agg.calories >= calorieTargetFor(settings, agg.date)) {
     // Do NOT encourage filling remaining calories
-    actions.push('Calorie target reached — no need to “use up” remaining allowance.');
+    actions.push('Calorie target reached. No need to “use up” remaining allowance.');
   }
   if (agg.workoutTypes.length === 0) {
     actions.push('Log training or mark a planned recovery day.');
   }
   if (actions.length === 0) {
-    actions.push('Day looks solid — finish the evening review when ready.');
+    actions.push('Day looks solid. Finish the evening review when ready.');
   }
   return actions.slice(0, 5);
 }

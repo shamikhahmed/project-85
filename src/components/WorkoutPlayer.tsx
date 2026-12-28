@@ -355,7 +355,7 @@ export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onFi
               <div className="player-clock" aria-live="polite">
                 {handoff ? 'GO' : formatClock(left)}
               </div>
-              {handoff && <p className="player-handoff-cue">Up next — tap Go when ready</p>}
+              {handoff && <p className="player-handoff-cue">Up next. Tap Go when ready</p>}
               <div className="player-next">
                 <span className="player-kicker">Up next</span>
                 <ExerciseGif name={next!.name} media={next!.media} size="sm" />

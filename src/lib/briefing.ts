@@ -83,14 +83,14 @@ export function buildDailyBriefing(input: BriefingInput): DailyBriefing {
 
   if (softRecovery) {
     bullets.push(
-      `Yesterday’s sleep was ~${input.yesterdaySleepHours} h — keep today’s effort manageable.`,
+      `Yesterday’s sleep was ~${input.yesterdaySleepHours} h. Keep today’s effort manageable.`,
     );
   }
 
   if (agg.primaryWeightKg == null) {
     bullets.push(
       hour < 12
-        ? 'No morning weight yet — add it when you’re ready.'
+        ? 'No morning weight yet. Add it when you’re ready.'
         : 'No measurement yet for today.',
     );
   } else {
@@ -98,7 +98,7 @@ export function buildDailyBriefing(input: BriefingInput): DailyBriefing {
   }
 
   if (agg.foodEntryCount === 0) {
-    bullets.push('Food not logged — calorie totals are unknown, not zero.');
+    bullets.push('Food not logged. Calorie totals are unknown, not zero.');
   } else if (foodProvisional) {
     bullets.push(
       `Food total may be incomplete (${Math.round(agg.calories)} kcal logged). Oil, sauces and bites count.`,
@@ -121,7 +121,7 @@ export function buildDailyBriefing(input: BriefingInput): DailyBriefing {
     bullets.push(`Steps not logged (target ${settings.stepsTarget.toLocaleString()}).`);
   } else if (stepsRemaining != null && stepsRemaining > 0) {
     bullets.push(
-      `${agg.steps.toLocaleString()} steps · ~${stepsRemaining.toLocaleString()} to go — finish when it fits; don’t sacrifice sleep.`,
+      `${agg.steps.toLocaleString()} steps · ~${stepsRemaining.toLocaleString()} to go. Finish when it fits; don’t sacrifice sleep.`,
     );
   } else if (agg.steps != null) {
     bullets.push(`Step target met (${agg.steps.toLocaleString()}).`);
@@ -130,7 +130,7 @@ export function buildDailyBriefing(input: BriefingInput): DailyBriefing {
   if (agg.waterMl === 0) {
     bullets.push('Water not logged yet.');
   } else if (waterRemaining > 0) {
-    bullets.push(`Water ${agg.waterMl} / ${settings.waterTargetMl} ml — sip steadily.`);
+    bullets.push(`Water ${agg.waterMl} / ${settings.waterTargetMl} ml. Sip steadily.`);
   }
 
   if (agg.workoutTypes.length > 0) {
@@ -216,7 +216,7 @@ function choosePrimary(
     return {
       primaryAction: 'Record this morning’s weight',
       quickAction: 'weight',
-      narrative: 'A single number starts today’s trend — estimates are fine if labelled.',
+      narrative: 'A single number starts today’s trend. Estimates are fine if labelled.',
     };
   }
 
@@ -224,7 +224,7 @@ function choosePrimary(
     return {
       primaryAction: 'Log lunch (or your first meal)',
       quickAction: 'meal',
-      narrative: 'You don’t need a perfect day — an honest estimate beats a blank page.',
+      narrative: 'You don’t need a perfect day. An honest estimate beats a blank page.',
     };
   }
 
@@ -232,7 +232,7 @@ function choosePrimary(
     return {
       primaryAction: 'Log your first meal',
       quickAction: 'meal',
-      narrative: 'Open Quick Log and tap a saved or recent meal — usually two to four taps.',
+      narrative: 'Open Quick Log and tap a saved or recent meal. Usually two to four taps.',
     };
   }
 
@@ -240,7 +240,7 @@ function choosePrimary(
     return {
       primaryAction: 'Close the food honesty checklist',
       quickAction: 'nightly',
-      narrative: 'Oil, sauces, drinks and unplanned bites — then tomorrow’s briefing is trustworthy.',
+      narrative: 'Oil, sauces, drinks and unplanned bites. Then tomorrow’s briefing is trustworthy.',
     };
   }
 
@@ -251,8 +251,8 @@ function choosePrimary(
         primaryAction: 'Log a recovery or light movement day',
         quickAction: 'workout',
         narrative: settings.shoulderCaution
-          ? 'Short sleep — train lighter (stop 2-3 reps short) or run Mobility in Quick. Skip anything that hurts the shoulder.'
-          : 'Short sleep — prefer recovery or an easy session over forcing intensity.',
+          ? 'Short sleep. Train lighter (stop 2-3 reps short) or run Mobility in Quick. Skip anything that hurts the shoulder.'
+          : 'Short sleep. Prefer recovery or an easy session over forcing intensity.',
       };
     }
     if (planned === 'squash') {
@@ -266,7 +266,7 @@ function choosePrimary(
       primaryAction: 'Log tonight’s session in Train, or a recovery day',
       quickAction: 'workout',
       narrative: settings.shoulderCaution
-        ? 'Protect the shoulder — skip anything painful; machine and cable work still counts.'
+        ? 'Protect the shoulder. Skip anything painful; machine and cable work still counts.'
         : 'Mark what you did so consistency shows up on Progress.',
     };
   }
@@ -285,7 +285,7 @@ function choosePrimary(
       primaryAction: `Close ~${stepsRemaining.toLocaleString()} steps when it fits`,
       quickAction: 'steps',
       narrative: softRecovery
-        ? 'If you’re tired, take an easy walk — don’t trade more sleep for steps.'
+        ? 'If you’re tired, take an easy walk. Don’t trade more sleep for steps.'
         : isHotSeason(agg.date)
           ? 'In this heat, walk early, late or indoors. Don’t trade sleep for steps.'
           : 'A walk after a meal counts. Don’t trade sleep for steps.',
@@ -296,7 +296,7 @@ function choosePrimary(
     return {
       primaryAction: 'Add a glass of water',
       quickAction: 'water',
-      narrative: 'Sip across the day — no chugging to hit a number.',
+      narrative: 'Sip across the day. No chugging to hit a number.',
     };
   }
 
@@ -319,7 +319,7 @@ function choosePrimary(
   }
 
   return {
-    primaryAction: 'Day looks solid — protect sleep',
+    primaryAction: 'Day looks solid. Protect sleep',
     quickAction: 'nightly',
     narrative: 'Stay consistent tomorrow. No need to open the app twenty times.',
   };

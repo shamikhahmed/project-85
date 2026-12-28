@@ -295,7 +295,7 @@ function FoodPanel({
       honestyChecklist: honesty,
       loggedEverythingHonestly: honestAnswer,
     });
-    toast('Honesty check saved — accurate reporting earns XP');
+    toast('Honesty check saved. Accurate reporting earns XP');
     await onSaved();
   };
 
@@ -324,13 +324,13 @@ function FoodPanel({
         {totals.estimatedCount > 0 && (
           <p className="badge badge-info">
             {totals.estimatedCount} estimated {totals.estimatedCount === 1 ? 'entry' : 'entries'}{' '}
-            — macros stay labelled estimated until verified.
+            Macros stay labelled estimated until verified.
           </p>
         )}
         {totals.calorieMismatch && (
           <p className="badge badge-warn">
-            Macro-derived calories ({totals.macroDerivedCalories}) differ from declared totals —
-            often rounding or incomplete macros. Declared calories drive targets.
+            Macro-derived calories ({totals.macroDerivedCalories}) differ from declared totals.
+            Often rounding or incomplete macros. Declared calories drive targets.
           </p>
         )}
 
@@ -413,7 +413,7 @@ function FoodPanel({
         <h3 style={{ fontSize: '1rem' }}>Today’s entries</h3>
         {foods.length === 0 && (
           <div className="empty-state" style={{ padding: '24px 8px' }}>
-            <h2 style={{ fontSize: '1rem' }}>Nothing logged yet — that’s fine</h2>
+            <h2 style={{ fontSize: '1rem' }}>Nothing logged yet, and that’s fine</h2>
             <p>
               Add a meal above or tap a library item (tikka, boti, chapati, whey…). Estimates are
               OK when labelled. Honesty beats a blank perfect-looking day.
@@ -520,7 +520,7 @@ function StepsPanel({
       return;
     }
     await repo.setStepsForDate(date, n);
-    toast('Steps saved (replaces day’s total — no double-count)');
+    toast('Steps saved (replaces day’s total. No double-count)');
     await onSaved();
   };
 
@@ -531,7 +531,7 @@ function StepsPanel({
       <h2 style={{ fontSize: '1.05rem' }}>Steps</h2>
       <p className="dim" style={{ margin: 0 }}>
         Rule: each save <strong>replaces</strong> the day’s total. Enter the absolute count from your
-        phone/watch. Manual only — Health sync is future work.
+        phone/watch. Manual only. Health sync is future work.
       </p>
       <div className="metric">
         <div className="label">Today</div>
@@ -550,7 +550,7 @@ function StepsPanel({
         Save steps
       </button>
       <p className="dim" style={{ fontSize: '0.8rem' }}>
-        Missed the target? Log honestly and resume tomorrow — don’t sacrifice sleep to finish steps.
+        Missed the target? Log honestly and resume tomorrow. Don’t sacrifice sleep to finish steps.
       </p>
     </section>
   );
@@ -591,7 +591,7 @@ function WaterPanel({
     <section className="panel stack">
       <h2 style={{ fontSize: '1.05rem' }}>Water</h2>
       <p className="dim" style={{ margin: 0 }}>
-        Personal hydration estimate — not a medical requirement. Sip steadily; never chug for weight
+        Personal hydration estimate. Not a medical requirement. Sip steadily; never chug for weight
         loss.
       </p>
       <div className="metric">
@@ -842,7 +842,7 @@ function SmokingPanel({
           className="btn btn-primary"
           onClick={async () => {
             await repo.logZeroCigarettes(date);
-            toast('Logged zero — strong choice');
+            toast('Logged zero. Strong choice');
             await onSaved();
             await reload();
           }}
@@ -869,7 +869,7 @@ function SmokingPanel({
             substance: 'tobacco',
             timestamp: new Date().toISOString(),
           });
-          toast('Logged — plan a healthier response for next time');
+          toast('Logged. Plan a healthier response for next time');
           setNote('');
           await onSaved();
           await reload();

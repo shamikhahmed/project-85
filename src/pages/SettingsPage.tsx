@@ -12,6 +12,7 @@ import { useAppStore } from '../store/useAppStore';
 import type { BiologicalSex, ThemeMode } from '../domain/types';
 import { applyTheme } from '../lib/theme';
 import { Link } from 'react-router-dom';
+import { Fold } from '../v1/Fold';
 import { addSupplement, TIMINGS, type Supplement, type SupplementTiming } from '../domain/supplements';
 
 function SupplementStackEditor({
@@ -29,8 +30,7 @@ function SupplementStackEditor({
     setName('');
   };
   return (
-    <section className="panel stack" id="supplements">
-      <h2 style={{ fontSize: '1.05rem' }}>Supplements</h2>
+    <Fold title="Supplements" id="supplements">
       <p className="muted" style={{ margin: 0, fontSize: 'var(--text-sm)' }}>
         Your daily stack. Tick them off on Today.
       </p>
@@ -81,7 +81,7 @@ function SupplementStackEditor({
           Add
         </button>
       </div>
-    </section>
+    </Fold>
   );
 }
 
@@ -118,7 +118,7 @@ export function SettingsPage() {
         'application/json',
       );
       markBackedUp();
-      setToast('JSON backup downloaded — keep this file safe');
+      setToast('JSON backup downloaded. Keep this file safe');
     } finally {
       setBusy(false);
     }
@@ -129,13 +129,11 @@ export function SettingsPage() {
       <header className="panel page-header">
         <h1>Settings</h1>
         <p className="muted">
-          Local-only on this device. Clearing browser storage or uninstalling can erase data —
-          export backups regularly. No cloud sync.
+          Your logs live on this phone. Save a backup before you change or reset it.
         </p>
       </header>
 
-      <section className="panel stack">
-        <h2 style={{ fontSize: '1.05rem' }}>Mission</h2>
+      <Fold title="Mission">
         <Field
           label="Start date"
           type="date"
@@ -160,10 +158,9 @@ export function SettingsPage() {
           value={String(settings.targetWeightKg)}
           onCommit={(v) => void save({ targetWeightKg: Number(v) })}
         />
-      </section>
+      </Fold>
 
-      <section className="panel stack">
-        <h2 style={{ fontSize: '1.05rem' }}>Body profile</h2>
+      <Fold title="Body profile">
         <p className="muted">
           Needed for BMI/BMR/TDEE. Tape sites live on <Link to="/physique">Body Map</Link>.
         </p>
@@ -199,10 +196,9 @@ export function SettingsPage() {
           Also: <Link to="/body">Body Intelligence</Link> · <Link to="/health">Health</Link> ·{' '}
           <Link to="/motivation">Motivation</Link> · <Link to="/timeline">Timeline</Link>
         </p>
-      </section>
+      </Fold>
 
-      <section className="panel stack">
-        <h2 style={{ fontSize: '1.05rem' }}>Daily targets</h2>
+      <Fold title="Daily targets">
         <Field
           label="Calories"
           type="number"
@@ -248,13 +244,13 @@ export function SettingsPage() {
           onCommit={(v) => void save({ sleepTargetHours: Number(v) })}
         />
         <Field
-          label="Sleep need baseline (hours, WHOOP-style)"
+          label="Sleep I need (hours)"
           type="number"
           value={String(settings.sleepNeedBaselineHours ?? 8)}
           onCommit={(v) => void save({ sleepNeedBaselineHours: Number(v) })}
         />
         <Field
-          label="HR max override (bpm, optional)"
+          label="Highest heart rate (bpm, optional)"
           type="number"
           value={
             settings.hrMaxOverrideBpm != null ? String(settings.hrMaxOverrideBpm) : ''
@@ -271,15 +267,14 @@ export function SettingsPage() {
           value={String(settings.cigaretteTarget)}
           onCommit={(v) => void save({ cigaretteTarget: Number(v) })}
         />
-      </section>
+      </Fold>
 
       <SupplementStackEditor
         stack={settings.supplements ?? []}
         onChange={(supplements) => void save({ supplements })}
       />
 
-      <section className="panel stack">
-        <h2 style={{ fontSize: '1.05rem' }}>Appearance & experience</h2>
+      <Fold title="Appearance & experience">
         <button type="button" className="btn" onClick={() => window.dispatchEvent(new Event(OPEN_TOUR_EVENT))}>
           Take the tour
         </button>
@@ -351,10 +346,9 @@ export function SettingsPage() {
           />
           Reminders
         </label>
-      </section>
+      </Fold>
 
-      <section className="panel stack">
-        <h2 style={{ fontSize: '1.05rem' }}>Health sync</h2>
+      <Fold title="Health sync">
         {isNative ? (
           <>
             <label className="row">
@@ -408,14 +402,13 @@ export function SettingsPage() {
             Safari cannot read Apple Health by itself. Link your band and other apps in <Link to="/data">Your data</Link>.
           </p>
         )}
-      </section>
+      </Fold>
 
       <FoodLibraryManager />
 
       <PwaStatusCard />
 
-      <section className="panel stack">
-        <h2 style={{ fontSize: '1.05rem' }}>Backup & export</h2>
+      <Fold title="Backup & export">
         <p className="dim" style={{ margin: 0, fontSize: '0.85rem' }}>
           A backup is one file with everything you logged. Restoring one keeps whichever copy of each entry is newer.
         </p>
@@ -546,7 +539,7 @@ export function SettingsPage() {
         >
           Clear all data
         </button>
-      </section>
+      </Fold>
     </div>
   );
 }

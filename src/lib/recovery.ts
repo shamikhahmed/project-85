@@ -37,7 +37,7 @@ export function buildRecoveryPlan(
       id: 'keep_streak',
       title: 'Protect the streak with honesty',
       description:
-        'Keep logging tomorrow even if today was imperfect — returning counts more than a perfect reset.',
+        'Keep logging tomorrow even if today was imperfect. Returning counts more than a perfect reset.',
       trigger: 'reflection',
     });
   }

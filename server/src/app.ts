@@ -14,6 +14,14 @@ const SECURITY = {
   'Strict-Transport-Security': 'max-age=31536000',
 };
 
+const safeJson = (t: string): unknown => {
+  try {
+    return JSON.parse(t);
+  } catch {
+    return null;
+  }
+};
+
 export function page(title: string, body: string, status = 200): Response {
   return new Response(
     `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0B0D10;color:#F4F6F1;font:17px/1.45 -apple-system,system-ui,sans-serif}main{max-width:360px;padding:24px}h1{font-size:26px;margin:0 0 8px}p{color:#B8C0B8}input{width:100%;box-sizing:border-box;height:52px;border-radius:14px;border:1px solid #4A545B;background:#14181C;color:inherit;font:inherit;padding:0 14px}button{width:100%;height:52px;margin-top:12px;border:0;border-radius:26px;background:#C4F36B;color:#12150A;font:600 17px -apple-system,system-ui}</style><main>${body}</main></html>`,
@@ -95,6 +103,21 @@ export async function handleApp(req: Request, env: Env, wait: (p: Promise<unknow
       if (!s) return json({ error: 'Not a summary' }, 400);
       await saveSummary(env, s);
       return json({ ok: true });
+    }
+    // A copy of the whole log, so a lost phone does not mean a lost year. Dated, and kept 90 days.
+    if (url.pathname === '/v1/backup' && req.method === 'POST') {
+      const body = await req.text();
+      if (body.length > 20_000_000) return json({ error: 'The backup is too big' }, 413);
+      const b = safeJson(body) as { version?: unknown; exportedAt?: unknown; weights?: unknown } | null;
+      if (!b || typeof b.version !== 'number' || typeof b.exportedAt !== 'string' || !Array.isArray(b.weights)) return json({ error: 'Not a backup' }, 400);
+      await env.STORE.put(`backup:${new Date().toISOString().slice(0, 10)}`, body, { expirationTtl: 90 * 86_400 });
+      return json({ ok: true });
+    }
+    if (url.pathname === '/v1/backup' && req.method === 'GET') {
+      const { keys } = await env.STORE.list({ prefix: 'backup:' });
+      const last = keys.map((k) => k.name).sort().at(-1);
+      const body = last && (await env.STORE.get(last));
+      return body ? json({ date: last.slice(7), backup: JSON.parse(body) }) : json({ error: 'No backup saved yet' }, 404);
     }
     if (url.pathname === '/v1/apple' && req.method === 'POST') {
       const got = readApple(await req.json().catch(() => null), env.TIME_ZONE);
