@@ -349,7 +349,7 @@ function PlanTraining({ onQuick }: { onQuick?: () => void }) {
       <header className="panel page-header stack">
         <div>
           <p className="briefing-kicker">
-            {today < PLAN_START ? 'Plan starts Tue 3 Nov' : `Week ${phase.week} · ${phase.phase}`}
+            {today < PLAN_START ? 'Plan starts Tue 3 Nov' : today > PLAN_END ? 'Your routine' : `Week ${phase.week} · ${phase.phase}`}
           </p>
           <h1>Train</h1>
           <p className="muted" style={{ margin: 0 }}>
@@ -359,13 +359,13 @@ function PlanTraining({ onQuick }: { onQuick?: () => void }) {
           </p>
         </div>
         <div className="train-banner">
-          {session.kind !== 'squash' && session.kind !== 'rest' && (
+          {today <= PLAN_END && session.kind !== 'squash' && session.kind !== 'rest' && (
             <>
               <strong>Mode: {effectivePhase.mode}.</strong> <ModeText phase={effectivePhase} />
               <br />
             </>
           )}
-          <strong>Week {mission.week} mission:</strong> {mission.text}
+          {today > PLAN_END ? 'The birthday plan is finished. Your weekly routine carries on.' : <><strong>Week {mission.week} mission:</strong> {mission.text}</>}
         </div>
         {carry && (
           <div className="train-banner" role="status">

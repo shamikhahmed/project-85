@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import * as repo from '../data/repository';
-import { missionFor, planPhase, PLAN_START, sessionFor } from '../domain/plan';
+import { missionFor, planPhase, PLAN_END, PLAN_START, sessionFor } from '../domain/plan';
 import { mealIdeas } from '../domain/quickLog';
 import type { AppSettings, DayAggregate, FoodLibraryItem, ISODate } from '../domain/types';
 import { addLocalCalendarDays, eachISODate, parseLocalDate } from '../lib/dates';
@@ -113,6 +113,7 @@ function Sparkline({ points }: { points: number[] }) {
 export function TodayMission({ date, routines, trained }: { date: ISODate; routines: AppSettings['routines']; trained: boolean }) {
   const navigate = useNavigate();
   const before = date < PLAN_START;
+  const after = date > PLAN_END;
   const session = sessionFor(before ? PLAN_START : date, routines);
   const phase = planPhase(date);
   const mission = missionFor(before ? PLAN_START : date);
@@ -122,12 +123,12 @@ export function TodayMission({ date, routines, trained }: { date: ISODate; routi
     : session.kind === 'lift'
       ? { label: 'Start today’s session', to: '/train?play=1' }
       : session.kind === 'squash'
-        ? { label: 'Log squash', to: '/train' }
-        : { label: 'Review recovery', to: '/train' };
+        ? { label: 'Score a match', to: '/squash' }
+        : { label: 'Review recovery', to: '/recovery' };
   return (
     <section className={`panel t-mission ${rest ? 'rest' : session.kind}`} aria-labelledby="t-mission-title">
       <p className="w-kicker">
-        {before ? 'Starts Tue 3 Nov' : `Today · Week ${phase.week} · ${phase.mode}`}
+        {before ? 'Starts Tue 3 Nov' : after ? 'Today' : `Today · Week ${phase.week} · ${phase.mode}`}
         {trained && <span className="t-done"> · Done ✓</span>}
       </p>
       <h2 id="t-mission-title" className="t-mission-title">
@@ -138,7 +139,7 @@ export function TodayMission({ date, routines, trained }: { date: ISODate; routi
           ? 'Easy walk, water, sleep. Rest is part of the plan.'
           : session.kind === 'squash'
             ? 'Warm up 8 min, then log the match with the score.'
-            : session.note ?? `Week ${mission.week}: ${mission.text}`}
+            : session.note ?? (after ? 'Beat last time by one rep or a small plate.' : `Week ${mission.week}: ${mission.text}`)}
       </p>
       <button type="button" className="btn btn-primary" onClick={() => void navigate(cta.to)}>
         {cta.label}

@@ -35,3 +35,12 @@ Dexie IndexedDB database `project85` (**v5**). Local-only; no sync.
 
 ## Backup
 `validateBackupPayload` + JSON restore; CSV export via `backupToCsv`. New tables optional on older backups.
+
+## v1.0 additions (no new tables, old data reads unchanged)
+
+- `workouts.exercises[].setLogs[]`: every set (`kind`, `kg`, `reps`, `rpe`). The older `weightKg`, `reps` and `sets` hold the best working set.
+- `workouts.startedAt`, `endedAt`, `recorded` (what a device measured, and which sources), `imported`.
+- `workouts.squash.rallies[]`: who won each rally, one string per game.
+- `sleep.asleepMin`, `stages`, `segments`: only when a device measured the night.
+- `settings.nextGoal`, `weeklySetGoal`, `syncUrl`. The sync key lives in localStorage only and is never in a backup.
+- Which source wins: typed, band, watch, strap, app, phone. See `src/health/consolidate.ts`.

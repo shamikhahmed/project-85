@@ -1,5 +1,30 @@
 # Changelog
 
+## v1.0.0: One app for everything (not released yet)
+
+**New screens**
+- **Today** fits one screen: Recovery, Sleep and Load, one thing to do next, your weight line, food and steps. The old long page is still there as "Everything about today".
+- **Workouts, set by set.** Last time sits beside every set. Warm-up, drop and failure sets, effort, automatic rest timer, plates, swaps, and a summary at the end. Closing the app loses nothing.
+- **Squash, live.** Tap a half of the screen for each rally. It keeps the serve, the games and the match, and shows how each game went.
+- **Recovery**, **Sleep** with stages, **Body age** and **Your data**.
+- **Moving figures** for 29 movements, drawn for this app. They work with no signal.
+- After 15 January the app stops counting down and asks what you want next.
+
+**One set of numbers**
+- The same walk, workout or night seen by several apps counts once. Steps used to be added together.
+- A squash match you score here joins the one your band recorded.
+- Imported workouts now count towards Load. Sleep scores use time asleep, not time in bed.
+- One recovery score. The second "readiness" number is gone when a real one exists.
+
+**P85 Sync**
+- A private server you run yourself links Google Health, Strava and Apple Health, and keeps a copy of your log. See `server/README.md`.
+
+**Fixed**
+- A page could stay blank if one file failed to download.
+- Ticks in Settings sit beside their words. Settings is folded into sections.
+- The iPhone project now asks for Apple Health access properly.
+- Security warnings in the building tools went from 16 to 4, none of them critical.
+
 ## v0.28.0 — Right numbers, clearer screens (2026-12-24)
 
 Full check of every formula against values worked out separately, and of every screen on phone and computer in both themes.

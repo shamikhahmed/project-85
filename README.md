@@ -23,7 +23,7 @@ npm run preview
 GITHUB_PAGES=1 npm run build && npx gh-pages -d dist -t
 ```
 
-## What it does (v0.28)
+## What it does (v1.0)
 
 | Part | What is there |
 |------|---------------|
@@ -77,4 +77,8 @@ Vite · React 19 · TypeScript · Dexie · Zustand · Recharts · Framer Motion 
 
 - Clearing browser storage or uninstalling can erase local data — export backups from Settings  
 - No cloud sync across devices  
-- Wearable imports need native/OAuth work documented above — the app will **not** fake a connection  
+- Wearable imports need native/OAuth work documented above — the app will **not** fake a connection
+
+## Sync server
+
+`server/` is a private Cloudflare Worker that links Google Health, Strava and Apple Health and gives Claude a read-only connector. Setup: [server/README.md](server/README.md).

@@ -4,7 +4,7 @@ import { WATER_QUICK_ADDS } from '../domain/defaults';
 import type { FoodEntry, FoodLibraryItem, MealCategory } from '../domain/types';
 import { CATEGORY_LABEL, hoursBetween, orderLibrary, PORTION_LABEL, PORTIONS, scaleMeal, type Portion } from '../domain/quickLog';
 import * as repo from '../data/repository';
-import { overnightWakeDate, previousISODate, toLocalISODate } from '../lib/dates';
+import { overnightWakeDate, previousISODate, readableDate, toLocalISODate } from '../lib/dates';
 import { useAppStore } from '../store/useAppStore';
 import { weighInReaction } from '../domain/plan';
 import { describeAction as describeVoice, type VoiceAction } from '../domain/voiceLog';
@@ -310,7 +310,7 @@ export function QuickLogSheet({ open, initialMode = 'meal', onClose }: Props) {
                   Quick Log
                 </h2>
                 <p className="muted" style={{ margin: 0, fontSize: '0.85rem' }}>
-                  {selectedDate} · saved to this device
+                  {selectedDate === toLocalISODate() ? 'Today' : readableDate(selectedDate)}
                 </p>
               </div>
               <button type="button" className="btn btn-ghost" onClick={onClose} disabled={busy}>

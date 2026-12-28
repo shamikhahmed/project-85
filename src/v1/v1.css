@@ -60,6 +60,11 @@
   gap: 16px;
   max-width: 560px;
 }
+.main-content .ql-chip,
+.main-content .tab,
+.main-content .link-btn {
+  min-height: 44px;
+}
 .v-page h1 {
   font-size: 1.6rem;
   letter-spacing: -0.03em;

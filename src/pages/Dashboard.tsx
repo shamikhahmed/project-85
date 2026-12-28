@@ -187,7 +187,9 @@ export function Dashboard() {
         <strong>{format(parseISO(today), 'EEEE d MMMM')}</strong>{' · '}
         {today < settings.startDate
           ? `Starts in ${calendarDaysElapsed(today, settings.startDate)} days · ${daysLeft} days to the birthday`
-          : `Day ${daysIn + 1} · ${daysLeft} days left`}
+          : daysLeft > 0
+            ? `Day ${daysIn + 1} · ${daysLeft} days left`
+            : `Day ${daysIn + 1}`}
       </p>
       {comeback && comeback.missedDays >= 2 && (
         <section className="panel comeback-panel stack" aria-labelledby="comeback-title">

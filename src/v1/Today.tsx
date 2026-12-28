@@ -92,8 +92,8 @@ export function Today() {
           <Ring value={score?.sleepPerf ?? null} color="var(--v-sleep)">{score?.sleepPerf == null ? '–' : Math.round(score.sleepPerf)}</Ring>
           Sleep
         </Link>
-        <Link to="/train" className="v-ring" aria-label={score?.strain == null ? 'Load, nothing yet' : `Load ${score.strain} out of 21`}>
-          <Ring value={score?.strain ?? null} of={21} color="var(--v-load)">{score?.strain == null ? '–' : score.strain.toFixed(1)}</Ring>
+        <Link to="/train" className="v-ring" aria-label={!score?.strain ? 'Load, nothing yet' : `Load ${score.strain} out of 21`}>
+          <Ring value={score?.strain || null} of={21} color="var(--v-load)">{!score?.strain ? '–' : score.strain.toFixed(1)}</Ring>
           Load
         </Link>
       </div>
@@ -101,6 +101,9 @@ export function Today() {
         <strong>{say.bold}</strong> {say.rest}
       </p>
 
+      {daysLeft <= 0 && !settings.nextGoal && (
+        <Link to="/progress" className="v-card v-row"><span><h2>What next?</h2><span className="v-sub">Keep losing, hold, or build muscle</span></span><Icon n="next" /></Link>
+      )}
       {comeback && comeback.missedDays >= 2 && (
         <div className="v-note">
           <strong>Good to see you back.</strong> One weigh-in or one meal is enough to restart.
