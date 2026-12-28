@@ -1,4 +1,4 @@
-import type { AppSummary, DayDoc, Env, SourceDay } from './types';
+import type { AppSummary, DayDoc, Env, SourceDay, SourceStatus } from './types';
 import { daysBetween } from './time';
 
 /** Compare secrets without leaking how much of them matched. */
@@ -55,13 +55,6 @@ export async function putSourceDays(env: Env, source: 'google' | 'strava' | 'app
   return n;
 }
 
-export interface SourceStatus {
-  connected: boolean;
-  lastOkAt: string | null;
-  lastError: string | null;
-  /** Newest real reading received. Null = connected but nothing has arrived. */
-  newestReadingAt: string | null;
-}
 export async function readStatus(env: Env, source: string): Promise<SourceStatus> {
   return (await env.STORE.get<SourceStatus>(`status:${source}`, 'json')) ?? { connected: false, lastOkAt: null, lastError: null, newestReadingAt: null };
 }

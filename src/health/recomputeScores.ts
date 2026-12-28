@@ -5,7 +5,7 @@
 
 import * as repo from '../data/repository';
 import type { AppSettings, ISODate, SleepEntry } from '../domain/types';
-import { addLocalCalendarDays, localCalendarDay, previousISODate, sleepDurationHours } from '../lib/dates';
+import { addLocalCalendarDays, localCalendarDay, parseLocalDate, previousISODate, sleepDurationHours } from '../lib/dates';
 import { ageFromBirthYear } from '../lib/bodyMetrics';
 import type { HealthMetricRecord, HealthProvider } from './types';
 import { sourceKey, sourceRank } from './consolidate';
@@ -63,6 +63,16 @@ function hrSamplesForDay(
   records: HealthMetricRecord[],
   date: ISODate,
 ): { at: string; bpm: number }[] {
+  // From the sync server: one row holding [minute of the day, bpm] pairs.
+  const packed = bestSource(recordsForDay(records, date).filter((r) => r.metricId === 'heart_rate_day' && r.provenanceJson))[0];
+  if (packed) {
+    try {
+      const start = parseLocalDate(date).getTime();
+      return (JSON.parse(packed.provenanceJson!) as [number, number][]).map(([m, bpm]) => ({ at: new Date(start + m * 60_000).toISOString(), bpm }));
+    } catch {
+      /* fall through to single samples */
+    }
+  }
   return bestSource(recordsForDay(records, date).filter((r) => r.metricId === 'heart_rate' && r.value > 0))
     .map((r) => ({ at: r.startAt, bpm: r.value }));
 }
