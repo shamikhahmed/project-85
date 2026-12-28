@@ -5,7 +5,7 @@
 import { db } from '../data/db';
 import * as repo from '../data/repository';
 import { addLocalCalendarDays, toLocalISODate } from '../lib/dates';
-import type { AppSummary, DayDoc, SourceDay, SourceStatus } from '../../server/src/shapes';
+import type { AppSummary, DayDoc, History, SourceDay, SourceStatus } from '../../server/src/shapes';
 import { projectHealthRecordsIntoApp } from './projectHealthIntoApp';
 import { recomputeDailyScoresForDates } from './recomputeScores';
 import { replaceHealthRecords, withHealthSyncLock } from './syncEngine';
@@ -34,7 +34,10 @@ const ls = {
 };
 
 export const hasSyncKey = () => !!ls.get(KEY);
-export const setSyncKey = (v: string | null) => ls.set(KEY, v?.trim() || null);
+export const setSyncKey = (v: string | null) => {
+  ls.set(KEY, v?.trim() || null);
+  ls.set('p85-sync-oldest', null); // another server may hold other days
+};
 export const lastCloudSync = (): string | null => ls.get(LAST);
 
 /** Only a real https address (or this computer, for testing). */
@@ -52,6 +55,8 @@ export interface CloudStatus {
   google: SourceStatus;
   strava: SourceStatus & { available: boolean };
   apple: SourceStatus;
+  /** Missing on an older server */
+  history?: History | null;
 }
 
 async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -123,7 +128,7 @@ export function recordsFromDays(days: DayDoc[], ingestedAt = new Date().toISOStr
 const isCloud = (r: HealthMetricRecord) => r.id.startsWith('cloud|');
 
 /** Swap in the fetched days: what the server no longer has (a deleted workout) goes too. */
-export async function applyDays(days: DayDoc[]): Promise<string[]> {
+export async function applyDays(days: DayDoc[], ripple = 0): Promise<string[]> {
   if (!days.length) return [];
   return withHealthSyncLock(async () => {
     const dates = new Set(days.map((d) => d.date));
@@ -138,6 +143,9 @@ export async function applyDays(days: DayDoc[]): Promise<string[]> {
     // Look one day either side, for nights and workouts across midnight.
     const near = new Set([...dates].flatMap((d) => [addLocalCalendarDays(d, -1), d, addLocalCalendarDays(d, 1)]));
     await projectHealthRecordsIntoApp(all.filter((r) => r.provider !== 'manual' && near.has(dayOf(r))), dates);
+    // Old days change what was normal for the month after them.
+    const last = [...dates].sort().at(-1)!;
+    for (let i = 2; i <= ripple; i++) near.add(addLocalCalendarDays(last, i));
     await recomputeDailyScoresForDates([...near].filter((d) => d <= toLocalISODate()));
     return [...dates];
   });
@@ -163,6 +171,35 @@ export async function cloudBackup(force = false): Promise<boolean> {
   return true;
 }
 export const fetchCloudBackup = () => api<{ date: string; backup: unknown }>('/v1/backup');
+
+const OLDEST = 'p85-sync-oldest';
+export const oldestLoaded = (): string | null => ls.get(OLDEST);
+let filling = false;
+/** Bring in the older days the server has collected, newest first, a month and a half at a time. Picks up where it stopped. */
+export async function loadHistory(onStep?: (oldest: string) => void): Promise<number> {
+  if (filling || !(await repo.getSettings()).syncUrl || !hasSyncKey()) return 0;
+  filling = true;
+  let n = 0;
+  try {
+    const { history } = await cloudStatus();
+    if (!history?.first) return 0;
+    // Only up to what the server has finished, so no day is skipped.
+    const goal = history.first;
+    let to = oldestLoaded() ?? addLocalCalendarDays(toLocalISODate(), -1);
+    while (to > goal) {
+      const from = [addLocalCalendarDays(to, -40), goal].sort().at(-1)!;
+      const { days } = await api<{ days: DayDoc[] }>(`/v1/days?from=${from}&to=${to}`);
+      await applyDays(days, 30);
+      n += days.length;
+      to = from;
+      ls.set(OLDEST, from);
+      onStep?.(from);
+    }
+    return n;
+  } finally {
+    filling = false;
+  }
+}
 
 /** Returns null when nothing is set up or it ran a moment ago. */
 export async function cloudSync(opts: { force?: boolean; days?: number } = {}): Promise<{ days: number } | null> {

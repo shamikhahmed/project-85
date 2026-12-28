@@ -71,6 +71,15 @@ export interface AppSummary {
   sessionDone?: boolean;
 }
 
+/** How far the server got with old readings */
+export interface History {
+  first: string | null;
+  reached: string;
+  days: number;
+  done: boolean;
+  problem: string | null;
+}
+
 export interface SourceStatus {
   connected: boolean;
   lastOkAt: string | null;

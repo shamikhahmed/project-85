@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.0.3: All your history (2026-12-29)
+
+- Google Health now brings in everything back to your first reading, not only the last 30 days. **Your data** shows how far it got.
+- The server does its fetching in its own clock, which has more room on Cloudflare's free plan.
+
 ## v1.0.2: New link and a full check (2026-12-28)
 
 - The sync server runs on its own 30-minute clock, because free Cloudflare accounts allow only 5 timers.

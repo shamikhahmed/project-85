@@ -56,7 +56,7 @@ export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const res = await providerFor(new URL(req.url).origin).fetch(req, env, ctx);
     // Any answer to the owner makes sure the clock is running.
-    if (res.ok && new URL(req.url).pathname.startsWith('/v1/') && req.method !== 'OPTIONS') ctx.waitUntil(env.CLOCK.get(env.CLOCK.idFromName('main')).start().catch(() => undefined));
+    if (res.ok && new URL(req.url).pathname.startsWith('/v1/') && req.method !== 'OPTIONS') ctx.waitUntil(env.CLOCK?.get(env.CLOCK.idFromName('main')).start().catch(() => undefined) ?? Promise.resolve());
     return res;
   },
 };

@@ -2,7 +2,7 @@
  * Google Health API v4 (Fitbit Air). Field names follow Google's published API description.
  * Google merges its own sources ("reconcile", "dailyRollUp") before we see them.
  */
-import { addDays, daysBetween, localDate, midnight, minuteOfDay } from './time';
+import { addDays, daysBetween, localDate, midnight } from './time';
 import { putSourceDays, readToken, saveToken, setStatus } from './store';
 import type { Env, SleepDoc, SourceDay, Stage } from './types';
 
@@ -127,9 +127,12 @@ export function readSleep(p: Json): SleepDoc | null {
 const words = (x: string) => x.toLowerCase().replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
 /** Read a run of local days. One type failing (say, no VO2 max yet) never loses the others. */
-export async function pullGoogle(env: Env, from: string, to: string): Promise<{ days: number; notes: string[] }> {
+export async function pullGoogle(env: Env, from: string, to: string, opts: { old?: boolean } = {}): Promise<{ days: number; notes: string[]; any: boolean; first: string | null }> {
   const token = await accessToken(env);
-  if (!token) return { days: 0, notes: ['not connected'] };
+  if (!token) {
+    if (opts.old) throw new Error('Google Health is not connected');
+    return { days: 0, notes: ['not connected'], any: false, first: null };
+  }
   const zone = env.TIME_ZONE;
   const end = addDays(to, 1);
   const days = new Map<string, SourceDay>(daysBetween(from, to).map((d) => [d, {}]));
@@ -235,9 +238,13 @@ export async function pullGoogle(env: Env, from: string, to: string): Promise<{ 
         seen(x.interval.endTime);
       }
     }),
-    part('heart rate', async () => {
+  ]);
+  const some = () => [...days].filter(([, d]) => Object.keys(d).length).map(([d]) => d).sort();
+  // Going back through empty months, the minute-by-minute heart rate is not worth asking for.
+  if (!opts.old || some().length) await part('heart rate', async () => {
       // One average per minute. Google allows 14 days a request; we never ask for more than one.
       for (const date of days.keys()) {
+        if (opts.old && !Object.keys(days.get(date)!).length) continue;
         const a = midnight(date, zone);
         const b = Math.min(midnight(addDays(date, 1), zone), Math.floor(Date.now() / 60_000) * 60_000);
         if (b <= a) continue;
@@ -253,7 +260,7 @@ export async function pullGoogle(env: Env, from: string, to: string): Promise<{ 
           for (const p of r.rollupDataPoints ?? []) {
             const bpm = num(p.heartRate?.beatsPerMinuteAvg);
             if (bpm && p.startTime) {
-              hr.push([minuteOfDay(Date.parse(p.startTime), zone), Math.round(bpm)]);
+              hr.push([Math.min(1439, Math.floor((Date.parse(p.startTime) - a) / 60_000)), Math.round(bpm)]);
               seen(p.startTime);
             }
           }
@@ -262,18 +269,21 @@ export async function pullGoogle(env: Env, from: string, to: string): Promise<{ 
         }
         if (hr.length) days.get(date)!.hr = hr.sort((x, y) => x[0] - y[0]);
       }
-    }),
-  ]);
+    });
 
   if (failed === tried) {
     const why = notes[0] ?? 'failed';
-    await setStatus(env, 'google', { lastError: why });
+    if (!opts.old) await setStatus(env, 'google', { lastError: why });
     throw new Error(why);
   }
+  // For old days there is no second look, so a busy moment at Google means trying this piece again.
+  const busy = opts.old && notes.find((n) => /: (408|429|5\d\d)\b/.test(n));
+  if (busy) throw new Error(busy);
   // A type that failed keeps what was saved before; a day with nothing at all is not written.
   const { mergeKept } = await import('./merge');
   const ready = await mergeKept(env, 'google', days);
   const written = await putSourceDays(env, 'google', ready);
-  await setStatus(env, 'google', { connected: true, lastOkAt: new Date().toISOString(), lastError: notes.length ? notes.join('; ').slice(0, 300) : null, ...(newest ? { newestReadingAt: newest } : {}) });
-  return { days: written, notes };
+  // Old readings say nothing about how fresh the band's data is.
+  if (!opts.old) await setStatus(env, 'google', { connected: true, lastOkAt: new Date().toISOString(), lastError: notes.length ? notes.join('; ').slice(0, 300) : null, ...(newest ? { newestReadingAt: newest } : {}) });
+  return { days: written, notes, any: some().length > 0, first: some()[0] ?? null };
 }

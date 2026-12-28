@@ -48,6 +48,10 @@ export async function pullAll(env: Env, from: string, to: string) {
   return g.status === 'fulfilled' ? g.value : { days: 0, notes: [String(g.reason instanceof Error ? g.reason.message : g.reason)] };
 }
 
+/** The heavy fetching runs in the clock, where the free plan allows more work. Tests have no clock. */
+const clock = (env: Env) => env.CLOCK?.get(env.CLOCK.idFromName('main'));
+const fetchNow = (env: Env, from: string, to: string): Promise<{ days: number; notes: string[] }> => clock(env)?.pull(from, to) ?? pullAll(env, from, to);
+
 /** The timer: today and yesterday every half hour, the last week once a day in case the band synced late. */
 export async function onTimer(env: Env, now = Date.now()): Promise<void> {
   const today = localDate(now, env.TIME_ZONE);
@@ -86,7 +90,7 @@ export async function handleApp(req: Request, env: Env, wait: (p: Promise<unknow
 
     if (url.pathname === '/v1/status' && req.method === 'GET') {
       const [google, strava, apple] = await Promise.all(['google', 'strava', 'apple'].map((s) => readStatus(env, s)));
-      return json({ google, strava: { ...strava, available: stravaReady(env) }, apple, timeZone: env.TIME_ZONE });
+      return json({ google, strava: { ...strava, available: stravaReady(env) }, apple, timeZone: env.TIME_ZONE, history: await env.STORE.get('history', 'json') });
     }
     if (url.pathname === '/v1/days' && req.method === 'GET') {
       const from = url.searchParams.get('from');
@@ -97,7 +101,12 @@ export async function handleApp(req: Request, env: Env, wait: (p: Promise<unknow
     if (url.pathname === '/v1/pull' && req.method === 'POST') {
       const to = localDate(Date.now(), env.TIME_ZONE);
       const back = Math.min(30, Math.max(1, Number(url.searchParams.get('days') ?? 2) || 2));
-      return json(await pullAll(env, addDays(to, -(back - 1)), to));
+      return json(await fetchNow(env, addDays(to, -(back - 1)), to));
+    }
+    // Everything there is, from the first reading. It runs by itself; /v1/status says how far it got.
+    if (url.pathname === '/v1/history' && req.method === 'POST') {
+      await clock(env)?.history(url.searchParams.get('again') === '1');
+      return json({ ok: true });
     }
     // The one-look answer for the Home Screen widget
     if (url.pathname === '/v1/today' && req.method === 'GET') return json(await today(env));
@@ -164,8 +173,9 @@ export async function handleApp(req: Request, env: Env, wait: (p: Promise<unknow
       return page('Not connected', `<h1>Not connected</h1><p>${esc(e instanceof Error ? e.message : 'Something went wrong.')}</p>`, 502);
     }
     const to = localDate(Date.now(), env.TIME_ZONE);
-    wait(pullAll(env, addDays(to, -29), to)); // the last month, in the background
-    return page('Connected', `<h1>Connected</h1><p>${which === 'google' ? 'Google Health' : 'Strava'} is linked. Go back to P90; the last 30 days arrive within a minute or two.</p>`);
+    // Today and yesterday first, then everything back to the first reading, in the background
+    wait(fetchNow(env, addDays(to, -1), to).then(() => clock(env)?.history(true)));
+    return page('Connected', `<h1>Connected</h1><p>${which === 'google' ? 'Google Health' : 'Strava'} is linked. Go back to P90. Today arrives in a minute, and all your older readings follow by themselves.</p>`);
   }
 
   if (url.pathname === '/') return page('P90 Sync', '<h1>P90 Sync</h1><p>Private. There is nothing to see here.</p>');

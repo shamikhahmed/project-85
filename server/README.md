@@ -38,7 +38,7 @@ It opens Cloudflare to sign in, makes the storage, puts the server online and pr
 
 In P90: **More, Your data, Link your sync server**. Enter the address and the key, then press **Link** beside Google Health and choose the Google account your Fitbit Air uses. Google warns that the app is not verified, because it is yours alone: check that the address shown is your own server, then Advanced, Continue.
 
-The first sync brings in the last 30 days.
+The first sync brings in today, then everything back to your first reading. That carries on by itself.
 
 ## 4. Claude and the widget
 

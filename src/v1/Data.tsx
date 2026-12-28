@@ -1,8 +1,10 @@
+import { format } from 'date-fns';
+import { parseLocalDate } from '../lib/dates';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import * as repo from '../data/repository';
-import { cleanUrl, fetchCloudBackup, lastCloudBackup, cloudStatus, cloudSync, connectUrl, disconnect, hasSyncKey, lastCloudSync, setSyncKey, type CloudStatus } from '../health/cloudSync';
+import { cleanUrl, fetchCloudBackup, lastCloudBackup, cloudStatus, cloudSync, connectUrl, disconnect, hasSyncKey, lastCloudSync, setSyncKey, type CloudStatus, loadHistory } from '../health/cloudSync';
 import { downloadFile, markBackedUp } from '../lib/backupReminder';
 import { maybeRunAutoHealthSync } from '../health/autoSync';
 import { useAppStore } from '../store/useAppStore';
@@ -57,6 +59,7 @@ export function YourData() {
       if (native) await maybeRunAutoHealthSync({ force: true });
       if (ready) {
         await cloudSync({ force: true });
+        await loadHistory();
         await look();
       }
       await refreshDay();
@@ -128,6 +131,7 @@ export function YourData() {
         <div className="v-card">
           <h2>Sources</h2>
           {last && <p className="v-sub">Last sync {ago(last)}</p>}
+          {status?.history && <p className="v-sub">{status.history.problem ? `Older readings stopped: ${status.history.problem}` : status.history.first ? `${status.history.done ? 'All readings' : 'Readings so far'} back to ${format(parseLocalDate(status.history.first), 'd MMM yyyy')}${status.history.done ? '' : '. Still going further back'}` : status.history.done ? 'No older readings found' : 'Looking for older readings'}</p>}
           <ul className="v-list">
             {row('Google Health', 'Your Fitbit Air: sleep, heart, steps, workouts', status?.google, 'google')}
             {status?.strava.available !== false && row('Strava', 'Runs and rides', status?.strava, 'strava')}

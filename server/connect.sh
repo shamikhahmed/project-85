@@ -108,8 +108,19 @@ else
   for _ in $(seq 1 100); do linked && break; sleep 3; done
   linked || { echo "   Not linked yet. Run this again to retry."; exit 1; }
 fi
-echo "   Linked. Fetching the last 30 days."
-call POST '/v1/pull?days=30' | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const r=JSON.parse(s);console.log("   Days with readings: "+(r.days??0));for(const n of r.notes||[])console.log("   Note: "+n)}catch{console.log("   Still arriving. It keeps trying every 30 minutes.")}})'
+echo "   Linked. Fetching today, then everything back to your first reading."
+call POST '/v1/pull?days=2' | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const r=JSON.parse(s);for(const n of r.notes||[])console.log("   Note: "+n)}catch{console.log("   Still arriving. It keeps trying every 30 minutes.")}})'
+
+call POST /v1/history >/dev/null || true
+last=""
+for _ in $(seq 1 60); do
+  line=$(call GET /v1/status | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const h=JSON.parse(s).history;console.log(!h?"":h.done?"done "+h.days+" days"+(h.first?", back to "+h.first:"")+(h.problem?". Stopped: "+h.problem:""):h.days+" days so far, looking at "+h.reached)}catch{console.log("")}})') || true
+  [[ -n "$line" && "$line" != "$last" ]] && echo "   $line"
+  last="$line"
+  [[ "$line" == done* ]] && break
+  sleep 5
+done
+[[ "$line" == done* ]] || echo "   Still going. It carries on by itself, even with this window closed."
 
 say "4 of 4  Your iPhone"
 copy "$key"
