@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.4 (2026-12-29)
+
+- The Plan Guide PDF is no longer part of the app.
+
 ## v1.0.3: All your history (2026-12-29)
 
 - Google Health now brings in everything back to your first reading, not only the last 30 days. **Your data** shows how far it got.

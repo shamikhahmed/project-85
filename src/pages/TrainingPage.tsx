@@ -101,7 +101,6 @@ const DOCS: [string, string, string][] = [
   ['3_Food_Playbook.pdf', 'Food Playbook', 'Hand rules, groceries, meal prep'],
   ['4_Survival_Cards.pdf', 'Survival Cards', 'Weddings, restaurants, plateaus'],
   ['5_Birthday_Week.pdf', 'Birthday Week', '11-15 January'],
-  ['8_Plan_Guide.pdf', 'Plan Guide', 'Split, techniques, every muscle'],
 ];
 
 const pdfUrl = (file: string) => `${import.meta.env.BASE_URL}plan/${file}`;
