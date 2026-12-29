@@ -44,7 +44,7 @@ export function ExerciseLibrary({
   shoulderCaution: boolean;
 }) {
   const [q, setQ] = useState('');
-  const [muscle, setMuscle] = useState<MuscleId | 'all'>('all');
+  const [muscle, setMuscle] = useState<MuscleId | 'all'>('chest');
   const [where, setWhere] = useState<Setting | 'all'>('all');
 
   const mine = useMemo(() => gymLibrary(), []);
@@ -69,7 +69,6 @@ export function ExerciseLibrary({
     <div className="stack">
       <section className="panel stack">
         <div>
-          <h1 className="wb-title">Exercise library</h1>
           <p className="muted wb-sub">
             {mine.length} exercises you can do at your gym, each with a 3D movement and form cues. Add any of them to a build.
           </p>
@@ -81,7 +80,7 @@ export function ExerciseLibrary({
           placeholder="Search: incline, cable, hamstrings…"
           aria-label="Search exercises"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => { setQ(e.target.value); if (e.target.value) setMuscle('all'); }}
         />
         <div className="wb-chips" role="radiogroup" aria-label="Muscle">
           {(['all', ...MUSCLES.map((m) => m.id)] as const).map((id) => (

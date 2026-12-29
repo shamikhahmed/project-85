@@ -1,5 +1,5 @@
 import { loadText } from '../domain/gym';
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { format, parseISO } from 'date-fns';
 import * as repo from '../data/repository';
@@ -12,10 +12,11 @@ import { BackupReminder } from '../components/BackupReminder';
 import { reportDue } from '../lib/weeklyReport';
 import { useAppStore } from '../store/useAppStore';
 import { sessionOf } from '../coach/app';
-import { focusById } from '../coach/plan';
+import { focusById, WEEK_SETS, weekSets } from '../coach/plan';
+import { FOOD_RULES } from '../domain/foodRules';
 import { stillOf } from '../move3d/names';
 import { useCoach, useOverview, useQuick } from './quick';
-import { Bar, Count, Icon, Ring } from './parts';
+import { Bar, Count, Icon } from './parts';
 import { DayLine } from './DayLine';
 import { Story } from './Story';
 import { morningCards } from './story';
@@ -35,6 +36,7 @@ export function advice(o: { recovery: number | null; load: number | null; target
   return { bold: word, rest: o.target ? `Aim for a load of ${o.target[0]} to ${o.target[1]}.` : '' };
 }
 
+const Body3D = lazy(() => import('../move3d/Body3D'));
 const SEEN = 'p90-morning-seen';
 const coverOf = (id: string) => (id === 'squash' ? 'squash' : id === 'backTri' ? 'pulldown' : id === 'legDay' ? 'squat' : id === 'shoulders' ? 'lateralRaise' : id === 'rest' ? 'walk' : 'inclinePress');
 
@@ -76,8 +78,16 @@ export function Today() {
   const week = useWeekStory(today);
   const session = sessionFor(today, settings?.routines);
   const info = useMemo(() => sessionSummary(session, today), [session, today]);
+  /** The body lights up as each muscle gets its sets for the week. */
+  const lit = useMemo(() => {
+    const sets = coach ? weekSets(coach.history, coach.today) : null;
+    return sets ? Object.fromEntries(Object.entries(sets).map(([m, n]) => [m, n > 0 ? 0.25 + 0.75 * Math.min(1, n / WEEK_SETS[m as keyof typeof WEEK_SETS]) : 0])) : {};
+  }, [coach]);
   if (!settings || !agg) return null;
 
+  const trained = Object.values(lit).some((x) => x > 0);
+  const tired = (o?.muscles ?? []).filter((m) => m.pct != null && m.pct < 60).sort((a, b) => a.pct! - b.pct!).slice(0, 3).map((m) => (m.label === 'Delts' ? 'shoulders' : m.label.toLowerCase())).join(', ');
+  const rules = settings.foodRules?.[today]?.length ?? 0;
   const score = o?.score;
   const pickId = coach?.best.id ?? session.key;
   const chosen = coach && focusById(pickId) ? sessionOf(coach, pickId) : null;
@@ -125,31 +135,33 @@ export function Today() {
 
   return (
     <div className="v-page v-rise">
-      <header className="v-row">
-        <div>
-          <h1>{format(parseISO(today), 'EEEE d MMM')}</h1>
-          <p className="v-sub">
-            {birthday ? 'Happy birthday, Shamikh.' : daysLeft > 0 ? `${daysLeft} day${daysLeft === 1 ? '' : 's'} to 15 January` : 'The birthday plan is finished. Your routine carries on.'}
-          </p>
+      <section className="v-top" aria-label="Today">
+        <header className="v-row">
+          <div>
+            <h1>{format(parseISO(today), 'EEEE')}</h1>
+            <p className="v-sub">
+              {format(parseISO(today), 'd MMMM')}{birthday ? '. Happy birthday, Shamikh.' : daysLeft > 0 ? `, ${daysLeft} day${daysLeft === 1 ? '' : 's'} to go` : ''}
+            </p>
+          </div>
+          <Link to="/more" className="v-round" aria-label="More: settings, history, backup">
+            <Icon n="more" />
+          </Link>
+        </header>
+        <div className="v-body">
+          <Suspense fallback={<div className="b3"><img src={stillOf('stand')} alt="" /></div>}><Body3D id="stand" label="Your week, muscle by muscle" on={lit} spin={14} /></Suspense>
         </div>
-        <Link to="/more" className="v-round" aria-label="More: settings, history, backup">
-          <Icon n="more" />
-        </Link>
-      </header>
+        <div className="v-gauges">
+          <Gauge to="/recovery" name="Recovery" color="var(--accent)" value={score?.recovery ?? null} />
+          <Gauge to="/sleep" name="Sleep" color="var(--v-sleep)" value={score?.sleepPerf == null ? null : Math.round(score.sleepPerf)} />
+          <Gauge to="/train" name={score?.strain && o?.loadFromSteps ? 'Load, steps' : 'Load'} color="var(--v-load)" value={score?.strain || null} of={21} dp={1} />
+        </div>
+        <Link to="/shape" className="v-litnote">{trained ? 'Lit: trained this week' : 'Nothing trained yet this week'}{tired ? <><br />Still tired: {tired}</> : null}</Link>
+      </section>
 
-      <div className="v-rings">
-        <Link to="/recovery" className="v-ring" aria-label={score?.recovery == null ? 'Recovery, no score yet' : `Recovery ${score.recovery} out of 100`}>
-          <Ring value={score?.recovery ?? null} color="var(--accent)">{score?.recovery == null ? '–' : <Count to={score.recovery} />}</Ring>
-          Recovery
-        </Link>
-        <Link to="/sleep" className="v-ring" aria-label={score?.sleepPerf == null ? 'Sleep, not logged' : `Sleep ${Math.round(score.sleepPerf)} out of 100`}>
-          <Ring value={score?.sleepPerf ?? null} color="var(--v-sleep)">{score?.sleepPerf == null ? '–' : <Count to={Math.round(score.sleepPerf)} />}</Ring>
-          Sleep
-        </Link>
-        <Link to="/train" className="v-ring" aria-label={!score?.strain ? 'Load, nothing yet' : `Load ${score.strain} out of 21`}>
-          <Ring value={score?.strain || null} of={21} color="var(--v-load)">{!score?.strain ? '–' : <Count to={score.strain} dp={1} />}</Ring>
-          {score?.strain && o?.loadFromSteps ? 'Load, from steps' : 'Load'}
-        </Link>
+      <div className="v-now">
+        <h2>{live ? live.title : done ? `${session.label} done` : pickId === 'rest' ? 'Rest day' : pickId === 'squash' ? 'Squash' : (chosen?.focus.title ?? session.label)}</h2>
+        <p>{live ? 'Still open. Your sets are saved.' : done ? 'Food and sleep do the rest.' : pickId === 'rest' ? (session.note ?? 'Walk, stretch, sleep early') : pickId === 'squash' ? 'Tap a half of the screen for each point' : chosen ? `Must-dos ${chosen.shortMinutes} min, everything ${chosen.minutes} min` : info}</p>
+        <Link to={live ? '/train?play=1' : done || pickId === 'rest' ? '/train' : pickId === 'squash' ? '/squash' : '/train'} className={`v-btn wide${!live && (done || pickId === 'rest') ? '' : ' main'}`}>{live ? 'Resume' : done ? 'See what you did' : pickId === 'rest' ? 'Train anyway' : pickId === 'squash' ? 'Start scoring' : 'See the workout'}</Link>
       </div>
       {o?.needsBirthYear && (
         <Link to="/settings" className="v-card v-row"><span><h2>Add your birth year</h2><span className="v-sub">Load and Body age stay empty without it. P90 will not guess.</span></span><Icon n="next" /></Link>
@@ -176,38 +188,6 @@ export function Today() {
         <div className="v-note">
           <strong>Good to see you back.</strong> One weigh-in or one meal is enough to restart.
         </div>
-      )}
-
-      {live ? (
-        <Link to="/train?play=1" className="v-go">
-          <span style={{ flex: 1 }}>
-            <h2>{live.title}</h2>
-            <p>Workout still open. Your sets are saved.</p>
-          </span>
-          <span className="v-btn">Resume</span>
-        </Link>
-      ) : done ? (
-        <Link to="/train" className="v-card v-row">
-          <span>
-            <h2>{session.label} done</h2>
-            <span className="v-sub">See what you lifted</span>
-          </span>
-          <span style={{ color: 'var(--accent)' }}><Icon n="check" size={26} /></span>
-        </Link>
-      ) : session.kind === 'rest' && pickId === 'rest' ? (
-        <Link to="/train" className="v-card v-row">
-          <span>
-            <h2>Rest day</h2>
-            <span className="v-sub">{session.note ?? 'Walk, stretch, sleep early'}</span>
-          </span>
-          <Icon n="next" />
-        </Link>
-      ) : (
-        <Link to={pickId === 'squash' ? '/squash' : '/train?play=1'} className="v-hero go">
-          <img src={stillOf(coverOf(pickId) as never)} alt="" />
-          <span><h2>{pickId === 'squash' ? 'Squash' : (chosen?.focus.title ?? session.label)}</h2><p>{chosen ? `${chosen.rows.length} exercises, about ${chosen.minutes} min` : info}</p></span>
-          <span className="v-btn">Start</span>
-        </Link>
       )}
 
       {!!o?.heart.length && <DayLine heart={o.heart} sleep={o.lastNight ?? null} workouts={o.workouts.filter((w) => w.date === today)} day={today} />}
@@ -250,6 +230,11 @@ export function Today() {
         ))}
       </div>
 
+      <Link to="/log" className="v-card v-row">
+        <span><h2>Food rules</h2><span className="v-sub">{rules === 4 ? 'All four today' : 'Four taps, no counting'}</span></span>
+        <span className="v-pips" role="img" aria-label={`${rules} of 4 done`}>{FOOD_RULES.map((r, i) => <i key={r.id} className={i < rules ? 'on' : ''} />)}</span>
+      </Link>
+
       <Link to="/body-age" className="v-card v-row">
         <span>
           <h2>Body age</h2>
@@ -285,6 +270,17 @@ export function Today() {
       {story === 'morning' && <Story label="Your morning" cards={morning} onClose={closeMorning} />}
       {story === 'week' && <WeekStory cards={week} today={today} onClose={() => setStory(null)} />}
     </div>
+  );
+}
+
+/** A small gauge that opens its page. No reading, no number. */
+function Gauge({ to, name, color, value, of = 100, dp = 0 }: { to: string; name: string; color: string; value: number | null; of?: number; dp?: number }) {
+  return (
+    <Link to={to} aria-label={value == null ? `${name}, no reading yet` : `${name} ${value} out of ${of}`}>
+      <span className="v-num">{value == null ? '–' : <Count to={value} dp={dp} />}</span>
+      <span>{name}</span>
+      <i aria-hidden><b style={{ width: `${value == null ? 0 : Math.max(3, Math.min(100, (value / of) * 100))}%`, background: color }} /></i>
+    </Link>
   );
 }
 

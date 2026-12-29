@@ -355,7 +355,6 @@ function BuilderSetup({
     <>
       <section className="panel stack">
         <div>
-          <h1 className="wb-title">Build a workout</h1>
           <p className="muted wb-sub">
             Pick the muscles you want to train, in order of priority. The app chooses the exercises, puts them in the
             right order and sets the reps and rest.

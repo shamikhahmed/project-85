@@ -56,9 +56,8 @@ export function StrengthPanel() {
     <div className="stack">
       <header className="panel page-header stack">
         <div>
-          <h1>Strength</h1>
           <p className="muted" style={{ margin: 0 }}>
-            Built from the top sets you log.
+            From the best set of each session.
           </p>
         </div>
         {lifts.length > 0 && (
@@ -123,7 +122,7 @@ function LiftCard({ lift: l }: { lift: LiftProgress }) {
         <span>
           <span className="ex-name">{l.name}</span>
           <span className={`lift-status ${l.status}`}>
-            <span aria-hidden>{STATUS[l.status].icon}</span> {STATUS[l.status].label}
+            {STATUS[l.status].icon !== '·' && <span aria-hidden>{STATUS[l.status].icon} </span>}{STATUS[l.status].label}
           </span>
         </span>
         <span className="lift-best">

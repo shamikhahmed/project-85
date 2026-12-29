@@ -183,7 +183,7 @@ export function TrainHome() {
       </div>
       <div className="v-shelf">
         {FOCUS.filter((f) => f.kind !== 'day').map((f) => (
-          <button key={f.id} type="button" onClick={() => { setPick(f.id); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+          <button key={f.id} type="button" onClick={() => { setPick(f.id); window.scrollTo(0, 0); }}>
             <img src={stillOf(COVER[f.id] as never)} alt="" loading="lazy" />
             <b>{f.title}</b>
             <span className="v-sub">{f.line}</span>

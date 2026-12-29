@@ -9,7 +9,7 @@ import { useAppStore } from '../store/useAppStore';
 import { strengthProgress } from '../domain/strength';
 import { squashStats } from '../domain/squash';
 import { Hypnogram, WeightChart } from './charts';
-import { useOverview, useQuick } from './quick';
+import { useCoach, useOverview, useQuick } from './quick';
 import { Bar, clock, Head, hm, Icon, Ring, Waiting } from './parts';
 
 function Wait({ title }: { title: string }) {
@@ -96,7 +96,12 @@ export function Sleep() {
     <div className="v-page v-rise">
       <Head title="Sleep" back="/recovery" right={<button type="button" className="v-btn" onClick={() => show('sleep')}>{n ? 'Edit' : 'Add'}</button>} />
       {asleep == null ? (
-        <div className="v-card"><h2>Last night is not logged</h2><p className="v-sub">Add it by hand, or connect your band and it fills in by itself.</p></div>
+        <div className="v-empty">
+          <svg viewBox="0 0 320 120" aria-hidden><path d="M0 34h40v44h36v-22h30v44h52v-66h34v22h42v44h40v-66h46" fill="none" stroke="var(--v-sleep)" strokeWidth="6" strokeLinejoin="round" strokeLinecap="round" opacity="0.35" /></svg>
+          <h2>No sleep for last night</h2>
+          <p className="v-sub">Your band fills this in by itself after it syncs.</p>
+          <div className="v-two"><button type="button" className="v-btn" onClick={() => show('sleep')}>Add by hand</button><Link to="/data" className="v-btn">Check the band</Link></div>
+        </div>
       ) : (
         <>
           <div>
@@ -203,7 +208,8 @@ export function ProgressHome() {
   useEffect(() => {
     void repo.getAllWeights().then((all) => setWeights(all.filter((w) => w.isPrimaryMorning).map((w) => ({ date: w.date, weightKg: w.weightKg })).sort((a, b) => a.date.localeCompare(b.date))));
   }, [agg?.primaryWeightKg]);
-  const lifts = useMemo(() => strengthProgress(o?.workouts ?? [], today), [o, today]);
+  const history = useCoach((s) => s.data?.history);
+  const lifts = useMemo(() => strengthProgress(history ?? [], today), [history, today]);
   if (!settings || !o) return <Wait title="Progress" />;
   const p = projectWeightAtDeadline({ weights, deadline: settings.deadline, startDate: settings.startDate, targetWeightKg: settings.targetWeightKg });
   const left = calendarDaysRemaining(settings.deadline, today);
@@ -218,7 +224,7 @@ export function ProgressHome() {
       <Head title="Progress" back={null} right={<button type="button" className="v-btn" onClick={() => show('weight')}>Add weight</button>} />
       <div className="v-card">
         <div className="v-row top">
-          <span><span className="v-num" style={{ fontSize: '3.75rem' }}>{avg?.toFixed(1) ?? last?.weightKg.toFixed(1) ?? '–'}<small>kg</small></span><span className="v-sub" style={{ display: 'block', marginTop: 4 }}>{avg != null ? '7-day average' : last ? `on ${format(parseLocalDate(last.date), 'd MMM')}` : 'Not logged yet'}</span></span>
+          <span><span className="v-num" style={{ fontSize: '3.75rem' }}>{avg?.toFixed(1) ?? last?.weightKg.toFixed(1) ?? '–'}<small>kg</small></span><span className="v-sub" style={{ display: 'block', marginTop: 4 }}>{week.length > 1 ? '7-day average' : last ? `on ${format(parseLocalDate(last.date), 'd MMM')}` : 'Not logged yet'}</span></span>
           <span className="v-sub" style={{ textAlign: 'right' }}>{last ? `${Math.max(0, settings.startingWeightKg - last.weightKg).toFixed(1)} kg lost` : ''}{p.recentWeeklyRateKg != null && <><br />{Math.abs(p.recentWeeklyRateKg)} kg a week {p.recentWeeklyRateKg < 0 ? 'down' : 'up'}</>}</span>
         </div>
         <WeightChart weights={weights} target={settings.targetWeightKg} height={150} days={90} ahead={left > 0 && p.confidence === 'estimate' && p.projectedKg != null ? { date: settings.deadline, kg: p.projectedKg } : null} />

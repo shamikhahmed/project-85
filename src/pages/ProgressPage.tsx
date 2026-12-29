@@ -176,7 +176,7 @@ export function ProgressPage() {
       <ProgressHeader settings={settings} weights={weights} today={toLocalISODate()} />
 
       <section className="panel stack" aria-labelledby="truth-engine-title">
-        <h2 id="truth-engine-title">Weight trend truth</h2>
+        <h2 id="truth-engine-title">Weight trend</h2>
         <p style={{ margin: 0, fontWeight: 650 }}>{trend.message}</p>
         {truthLine && (
           <p className="proof-win" style={{ margin: 0, fontSize: 'var(--text-sm)' }}>

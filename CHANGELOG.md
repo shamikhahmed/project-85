@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.2.0: One design
+
+- **Screens open at the top.** They used to open wherever the last one had been scrolled to. Only Back returns to the old place. Nothing slides up from below any more.
+- A tapped card grows into the screen it opens. Tabs fade. Reduce Motion turns both off.
+- **Today** has your body in the middle, lit by what you trained this week, with recovery, sleep and load beside it and one button for what is next.
+- **Log is taps**: weight with plus and minus, four food rules, water, supplements. The old forms are under Type the details.
+- Every older page has the same look and heading as the rest. Long introductions are gone.
+- Exercises open on one muscle instead of one endless list.
+- "7-day average" only shows with more than one weigh-in, and lifts are counted the same everywhere.
+
 ## v1.1.0: Your day as a story
 
 - **Your morning**: up to four full-screen cards with last night, recovery and why, today's weights, and one thing to do. A card with no data is left out.

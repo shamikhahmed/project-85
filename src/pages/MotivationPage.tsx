@@ -237,7 +237,7 @@ export function MotivationPage() {
           Show one pinned reminder on Today (when you enable “show on dashboard”)
         </label>
         <button type="button" className="btn" onClick={exportMotivation}>
-          Export motivation JSON
+          Save a copy
         </button>
       </section>
 

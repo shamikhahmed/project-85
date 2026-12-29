@@ -59,7 +59,6 @@ export function QuickWorkouts() {
   return (
     <div className="stack">
       <header className="panel page-header">
-        <h1>Quick</h1>
         <p className="muted" style={{ margin: 0 }}>
           Ready sessions for a short day. They log when you finish the last move.
         </p>

@@ -12,7 +12,7 @@ export function repAt(p: number, even: boolean): number {
 }
 
 /** The moving body. A still picture shows at once and stays if 3D is not available. */
-export default function Body3D({ id, label, on, spin }: { id: Move3DId; label: string; /** Light these muscles instead of the movement's own */ on?: Partial<Record<Muscle, number>>; /** Turn slowly by itself */ spin?: boolean }) {
+export default function Body3D({ id, label, on, spin }: { id: Move3DId; label: string; /** Light these muscles instead of the movement's own */ on?: Partial<Record<Muscle, number>>; /** Turn slowly by itself; a number stops after that many seconds, to save battery */ spin?: boolean | number }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<Stage | null>(null);
@@ -57,10 +57,12 @@ export default function Body3D({ id, label, on, spin }: { id: Move3DId; label: s
       const tick = (t: number) => {
         raf = requestAnimationFrame(tick);
         if (!seen || document.hidden || (still && !dirty.current)) return;
+        const rest = typeof spin === 'number' && t - t0 > spin * 1000;
+        if (rest && !dirty.current) return;
         const m = MOVES3D[now.current.id] as { secs?: number; even?: boolean };
         const p = ((t - t0) / ((m.secs ?? 2.8) * 1000)) % 1;
         const k = still ? 1 : repAt(p, !!m.even);
-        if (spin && !still && !last) s.turn(-0.033 * Math.min(40, t - was), 0);
+        if (spin && !still && !last && !rest) s.turn(-0.033 * Math.min(40, t - was), 0);
         was = t;
         s.draw(k);
         dirty.current = false;
@@ -72,6 +74,9 @@ export default function Body3D({ id, label, on, spin }: { id: Move3DId; label: s
       raf = requestAnimationFrame(tick);
     }).catch(() => undefined); // The still picture stays.
 
+    // iOS may drop the picture while the app is in the background: draw it again on return.
+    const back = () => (dirty.current = true);
+    document.addEventListener('visibilitychange', back);
     // Turn him with a sideways drag; up and down still scrolls the page.
     const down = (e: PointerEvent) => {
       last = [e.clientX, e.clientY];
@@ -91,6 +96,7 @@ export default function Body3D({ id, label, on, spin }: { id: Move3DId; label: s
     return () => {
       gone = true;
       cancelAnimationFrame(raf);
+      document.removeEventListener('visibilitychange', back);
       io.disconnect();
       ro.disconnect();
       made?.dispose();

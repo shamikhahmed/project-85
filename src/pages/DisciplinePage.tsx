@@ -5,7 +5,7 @@ import { ProgressRing } from '../components/ProgressRing';
 
 const OUTCOME_LABEL = {
   achieved: 'Achieved',
-  missed_honest: 'Missed (honest)',
+  missed_honest: 'Missed',
   not_entered: 'Not entered',
   not_applicable: 'N/A',
 } as const;

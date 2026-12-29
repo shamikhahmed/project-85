@@ -12,12 +12,14 @@ import {
   Navigate,
   Route,
   Routes,
+  useLocation,
 } from "react-router-dom";
 // In the main bundle on purpose: as a separate file, one failed download left whole pages invisible.
 import motionFeatures from "./lib/motionFeatures";
 import { softPop } from "./lib/motion";
 import { AppNav, MobileTopBar } from "./components/AppNav";
 import { LiveData } from "./v1/Shell";
+import { Flow } from "./v1/Flow";
 import { Today } from "./v1/Today";
 import { CapAutoHealthSync } from "./components/CapAutoHealthSync";
 import { CapDeepLinks } from "./components/CapDeepLinks";
@@ -47,6 +49,7 @@ const pages = {
   ProgressHome: () => insights().then((m) => ({ default: m.ProgressHome })),
   YourData: () => dataPages().then((m) => ({ default: m.YourData })),
   More: () => dataPages().then((m) => ({ default: m.More })),
+  Log: () => import('./v1/Log').then((m) => ({ default: m.Log })),
   DailyLog: () =>
     import("./pages/DailyLog").then((m) => ({ default: m.DailyLog })),
   ProgressPage: () =>
@@ -89,6 +92,7 @@ const BodyAge = lazy(pages.BodyAge);
 const ProgressHome = lazy(pages.ProgressHome);
 const YourData = lazy(pages.YourData);
 const More = lazy(pages.More);
+const Log = lazy(pages.Log);
 const DailyLog = lazy(pages.DailyLog);
 const ProgressPage = lazy(pages.ProgressPage);
 const DisciplinePage = lazy(pages.DisciplinePage);
@@ -100,6 +104,11 @@ const MotivationPage = lazy(pages.MotivationPage);
 const TimelinePage = lazy(pages.TimelinePage);
 const HealthIntelligencePage = lazy(pages.HealthIntelligencePage);
 const TrainingPage = lazy(pages.TrainingPage);
+
+/** Taps first. The old forms open only for a named part, which the widget and shortcuts still use. */
+function LogScreen() {
+  return new URLSearchParams(useLocation().search).get("tab") ? <DailyLog /> : <Log />;
+}
 
 export default function App() {
   const init = useAppStore((s) => s.init);
@@ -202,6 +211,7 @@ export default function App() {
     <LazyMotion features={motionFeatures} strict>
       <Router basename={routerBasename}>
         <div className="app-shell">
+          <Flow />
           <CapDeepLinks />
           <CapAutoHealthSync />
           <AppNav />
@@ -220,7 +230,7 @@ export default function App() {
                 <Route path="/squash" element={<Squash />} />
                 <Route path="/data" element={<YourData />} />
                 <Route path="/more" element={<More />} />
-                <Route path="/log" element={<DailyLog />} />
+                <Route path="/log" element={<LogScreen />} />
                 <Route path="/train" element={<TrainHome key={day} />} />
                 <Route path="/train/plan" element={<TrainingPage key={day} />} />
                 <Route path="/progress" element={<ProgressHome />} />

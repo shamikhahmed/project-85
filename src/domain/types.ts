@@ -234,6 +234,8 @@ export interface AppSettings {
   supplements?: { name: string; timing: 'morning' | 'pre' | 'post' | 'evening' }[];
   /** Supplements ticked per date. */
   supplementLog?: Record<string, string[]>;
+  /** Food rules ticked per date (see domain/foodRules.ts). */
+  foodRules?: Record<string, string[]>;
   /** Sunday of the last weekly report the user dismissed. */
   weeklyReportSeen?: string;
   /** My gym: his corrections to what the gym has (see domain/gym.ts). */

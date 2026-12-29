@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { BottomNav } from '../v1/Shell';
+import { Head } from '../v1/parts';
 
 const LINKS: {
   to: string;
@@ -171,29 +172,22 @@ const LINKS: {
 ];
 
 /** The new screens carry their own heading, so the wordmark bar would only push them down. */
-const OWN_HEADING = ['/', '/train', '/shape', '/squash', '/recovery', '/sleep', '/body-age', '/progress', '/data', '/more'];
+const OWN_HEADING = ['/', '/train', '/shape', '/squash', '/recovery', '/sleep', '/body-age', '/progress', '/data', '/more', '/gym'];
 
-/** Phone header: wordmark plus settings, which no longer has a tab. */
+const TITLES: Record<string, string> = {
+  '/day': 'Today in full', '/log': 'Details', '/progress/all': 'All charts', '/discipline': 'Weekly review', '/physique': 'Measurements', '/body': 'Body numbers',
+  '/health': 'All readings', '/motivation': 'Why', '/timeline': 'Timeline', '/history': 'History', '/settings': 'Settings',
+};
+const PLAN_TITLES: Record<string, string> = { library: 'Exercises', strength: 'Strength', build: 'Build your own', quick: 'Quick workouts', plan: 'My week' };
+
+/** The same heading as every other screen, for the pages that do not carry their own. */
 export function MobileTopBar() {
-  const { pathname } = useLocation();
-  if (OWN_HEADING.includes(pathname)) return null;
-  return (
-    <header className="top-bar">
-      <NavLink to="/" className="top-bar-brand" aria-label="P90, Today">
-        P<span className="hero-brand-num">90</span>
-      </NavLink>
-      <NavLink
-        to="/more"
-        className={({ isActive }) => `top-bar-btn${isActive ? ' active' : ''}`}
-        aria-label="More: settings, history, backup"
-      >
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden>
-          <circle cx="10" cy="7" r="3" stroke="currentColor" strokeWidth="1.5" />
-          <path d="M4 16.5c.9-2.7 3.2-4 6-4s5.1 1.3 6 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-        </svg>
-      </NavLink>
-    </header>
-  );
+  const { pathname, search } = useLocation();
+  const tab = new URLSearchParams(search).get('tab');
+  if (OWN_HEADING.includes(pathname) || (pathname === '/log' && !tab)) return null;
+  const title = pathname === '/train/plan' ? PLAN_TITLES[tab ?? 'plan'] ?? 'My week' : TITLES[pathname];
+  if (!title) return null;
+  return <div className="top-bar"><Head title={title} back={pathname === '/train/plan' ? '/train' : pathname === '/log' ? '/log' : '/more'} /></div>;
 }
 
 /** Progress and Body share one tab on phones; this switch moves between them. */
