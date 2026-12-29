@@ -20,6 +20,8 @@ export interface ArmPose {
   flat?: V3;
   /** Where the open palm faces. Down unless given */
   face?: V3;
+  /** How far the open fingers bend, 0 to 1 */
+  curl?: number;
   /** Wrist bent towards the palm, degrees */
   wrist?: number;
 }
@@ -61,11 +63,22 @@ export interface Pose {
 
 const v = (a: number[]) => new Vector3(a[0], a[1], a[2]);
 const R = { ...rest } as unknown as Record<string, V3> & { L: Record<string, V3>; bones: string[] };
-const L0 = R.L;
-/** Move the shoulders out with their arms, for a wider or narrower body. */
-export function setShoulders(out: number): void {
-  const arm = new Set(['sh', 'el', 'ftw', 'wr', 'kn2', 'kn3', 'kn5', 'f2', 'f3', 't1', 't2']);
-  R.L = Object.fromEntries(Object.entries(L0).map(([k, p]) => [k, arm.has(k) ? [p[0] + out, p[1], p[2]] : k === 'clav' ? [p[0] * (1 + out / L0.sh[0]), p[1], p[2]] : p])) as Record<string, V3>;
+export interface Joints {
+  pelvis: V3;
+  spineA: V3;
+  spineB: V3;
+  chest: V3;
+  neck: V3;
+  head: V3;
+  /** The left side; the right mirrors it */
+  L: Record<string, V3>;
+}
+const pick = (r: Joints): Joints => ({ pelvis: r.pelvis, spineA: r.spineA, spineB: r.spineB, chest: r.chest, neck: r.neck, head: r.head, L: r.L });
+/** Joints of the average body */
+export const JOINTS: Joints = pick(rest as unknown as Joints);
+/** A wider or narrower body has its joints elsewhere. */
+export function setJoints(j: Joints): void {
+  Object.assign(R, pick(j));
 }
 const mir = (a: V3, s: number): V3 => [a[0] * s, a[1], a[2]];
 const DEG = Math.PI / 180;
@@ -198,14 +211,16 @@ export function solve(p: Pose): Solved {
     put('ftwist' + side, via('farm' + side, r('ftw')), fq.clone().slerp(lq, 0.6), r('ftw'));
     put('hand' + side, Wr, hq, r('wr'));
     // Fingers close around the bar, or lie open
-    const curl = flat ? [6, 6, 4] : [58, 80, 56];
-    let fqn = hq.clone();
+    const loose = arm.curl ?? 0;
+    const curl = flat ? [6 + 34 * loose, 6 + 44 * loose, 4 + 26 * loose] : [58, 80, 56];
     const ax = g0.clone().multiplyScalar(-s);
-    ['fA', 'fB', 'fC'].forEach((f, i) => {
-      fqn = fqn.clone().multiply(rot(ax, curl[i]));
-      const at = (['kn3', 'f2', 'f3'] as const)[i];
-      put(f + side, via(i ? ['fA', 'fB'][i - 1] + side : 'hand' + side, r(at)), fqn, r(at));
-    });
+    for (const f of ['f2', 'f3', 'f4', 'f5']) {
+      let fq = hq.clone();
+      ['A', 'B', 'C'].forEach((c, i) => {
+        fq = fq.clone().multiply(rot(ax, curl[i]));
+        put(f + c + side, via(i ? f + 'AB'[i - 1] + side : 'hand' + side, r(f + c)), fq, r(f + c));
+      });
+    }
     // The thumb folds over the front of the bar, onto the fingers
     const mixd = (h: number, q2: number, g: number) => h0.clone().multiplyScalar(h).addScaledVector(palm0, q2).addScaledVector(g0, g).normalize();
     const th0 = v(r('t2')).sub(v(r('t1'))).normalize();
@@ -273,7 +288,7 @@ export function blend(a: Pose, b: Pose, k: number): Pose {
     const o = p.multiplyScalar(Math.sin((1 - k) * w)).addScaledVector(q, Math.sin(k * w));
     return [o.x, o.y, o.z];
   };
-  const arm = (x: ArmPose, y: ArmPose): ArmPose => ({ hand: pt(x.hand, y.hand), pole: swing(x.pole, y.pole), upper: swing(x.upper, y.upper), fore: swing(x.fore, y.fore), grip: swing(x.grip, y.grip), flat: swing(x.flat, y.flat), face: swing(x.face, y.face), ...(x.wrist != null || y.wrist != null ? { wrist: n(x.wrist, y.wrist) } : {}) });
+  const arm = (x: ArmPose, y: ArmPose): ArmPose => ({ hand: pt(x.hand, y.hand), pole: swing(x.pole, y.pole), upper: swing(x.upper, y.upper), fore: swing(x.fore, y.fore), grip: swing(x.grip, y.grip), flat: swing(x.flat, y.flat), face: swing(x.face, y.face), ...(x.curl != null || y.curl != null ? { curl: n(x.curl, y.curl) } : {}), ...(x.wrist != null || y.wrist != null ? { wrist: n(x.wrist, y.wrist) } : {}) });
   const leg = (x: LegPose, y: LegPose): LegPose => ({ foot: pt(x.foot, y.foot), pole: swing(x.pole, y.pole), thigh: swing(x.thigh, y.thigh), shin: swing(x.shin, y.shin), toe: n(x.toe, y.toe), out: n(x.out ?? 8, y.out ?? 8) });
   return {
     hip: pt(a.hip, b.hip)!, lean: n(a.lean, b.lean), turn: n(a.turn, b.turn), roll: n(a.roll, b.roll), side: n(a.side, b.side), tilt: n(a.tilt, b.tilt), look: n(a.look, b.look), bend: n(a.bend, b.bend), twist: n(a.twist, b.twist), head: n(a.head, b.head), shrug: n(a.shrug, b.shrug), squeeze: n(a.squeeze, b.squeeze),

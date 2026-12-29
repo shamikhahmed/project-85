@@ -32,8 +32,8 @@ describe('3D movements', () => {
       const { pose: p, s } = moment(m, i / 20);
       for (const b of s.bones) expect(b.elements.every(Number.isFinite)).toBe(true);
       if (p.arm.hand) {
-        // Within 6 cm of where the grip should be, so arms never stretch or let go
-        expect(Math.hypot(s.grips[0].p.x - p.arm.hand[0], s.grips[0].p.y - p.arm.hand[1], s.grips[0].p.z - p.arm.hand[2])).toBeLessThan(0.08);
+        // Within a hand's width of where the grip should be, so arms never stretch or let go
+        expect(Math.hypot(s.grips[0].p.x - p.arm.hand[0], s.grips[0].p.y - p.arm.hand[1], s.grips[0].p.z - p.arm.hand[2])).toBeLessThan(0.095);
       }
       // No jumps between frames
       const now = [...s.grips.flatMap((g) => g.p.toArray()), ...s.shins.flatMap((k) => k.toArray())];

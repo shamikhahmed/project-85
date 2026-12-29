@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.4.0
+
+- New body: natural proportions, real hands and feet, a calm plain face with no eyes, a smooth outline, and every finger closes round the bar.
+- Your measurements now change it the way bodies really change: fat, muscle, belly and shoulders, instead of stretching.
+- Before you measure anything, it goes by your height and newest weight.
+- Muscle lines get sharper or softer with your body fat, worked out from waist, neck and height (an estimate).
+- Eight more places to measure, with left and right on their own.
+- All exercise pictures redrawn with the new body. The squash swing no longer passes through the chest.
+
 ## v1.3.0: Your day, your body
 
 - **You choose the day.** On a squash day Today asks: the workout that fits, squash, or something else. Your choice stands until midnight on every screen, and you can change it any time. You can do both.

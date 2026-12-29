@@ -7,7 +7,8 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import rest from './rest.json';
 import { MOVES3D, type Move3D, type Move3DId, type Muscle } from './poses';
 import { backBar, moment, type Solved } from './rig';
-import { shapeBody, type BodyMesh, type Figure } from './shape';
+import { shapeBody, type Figure } from './shape';
+import { smoother, spreadBones, unpack } from './skin';
 
 export interface Look {
   skin: string;
@@ -35,36 +36,23 @@ export const loadBody = () =>
   }));
 
 function bodyGeometry(buf: ArrayBuffer) {
-  const n = rest.n;
+  const f = unpack(buf);
+  const s = smoother(f.quads, rest.n);
+  const n = s.total;
   const m = rest.muscles.length;
-  let o = 0;
-  const q = new Int16Array(buf, o, n * 3);
-  o = Math.ceil((n * 6) / 4) * 4;
-  const joints = new Uint8Array(buf, o, n * 4);
-  o += n * 4;
-  const weights = new Uint8Array(buf, o, n * 4);
-  o += n * 4;
-  const masks = new Uint8Array(buf, o, n * m);
-  o += n * m;
-  const shorts = new Uint8Array(buf, o, n);
-  o += n;
-  const hollow = new Uint8Array(buf, o, n);
-  o += n;
-  if (o % 2) o++;
-  const index = new Uint16Array(buf, o, rest.tris * 3);
-  const pos = new Float32Array(n * 3);
-  for (let i = 0; i < pos.length; i++) pos[i] = q[i] / 16000;
+  const bone = spreadBones(f.mesh.joints, f.mesh.weights, rest.n, rest.bones.length, s);
+  const one = (a: Uint8Array) => new BufferAttribute(Uint8Array.from(s.spread(a, 1)), 1, true);
+  const masks = Array.from({ length: m }, (_, i) => s.spread(f.masks.subarray(i * rest.n, (i + 1) * rest.n), 1));
   const g = new BufferGeometry();
-  g.setAttribute('position', new BufferAttribute(pos, 3));
-  g.setAttribute('joints', new BufferAttribute(joints, 4));
-  g.setAttribute('weights', new BufferAttribute(weights, 4, true));
+  g.setAttribute('position', new BufferAttribute(s.surface(f.mesh.base), 3));
+  g.setAttribute('joints', new BufferAttribute(bone.joints, 4));
+  g.setAttribute('weights', new BufferAttribute(bone.weights, 4, true));
   g.setAttribute('heat', new BufferAttribute(new Float32Array(n), 1));
-  g.setAttribute('shorts', new BufferAttribute(shorts, 1, true));
-  g.setAttribute('hollow', new BufferAttribute(hollow, 1, true));
-  g.setIndex(new BufferAttribute(index, 1));
+  g.setAttribute('shorts', one(f.shorts));
+  g.setAttribute('hollow', one(f.hollow));
+  g.setIndex(new BufferAttribute(s.index, 1));
   g.computeVertexNormals();
-  const mesh: BodyMesh = { base: pos.slice(), joints, weights, index };
-  return { g, masks, n, mesh };
+  return { g, masks, n, mesh: f.mesh, surface: s.surface };
 }
 
 export interface Stage {
@@ -92,7 +80,7 @@ export async function createStage(canvas: HTMLCanvasElement, look: Look): Promis
   scene.add(new HemisphereLight(0xdfe9ff, 0x14171a, 0.55));
   const key = new DirectionalLight(0xfff4e2, 3.1);
   const rim = new DirectionalLight(0xbfd6ff, 3.6);
-  const fill = new DirectionalLight(0xdfe8ff, 0.45);
+  const fill = new DirectionalLight(0xdfe8ff, 1.0);
   // Lights ride with the camera, so every angle is lit like a studio photo.
   const rigLights = new Group();
   key.position.set(-2.4, 2.7, 1.3);
@@ -117,19 +105,19 @@ export async function createStage(canvas: HTMLCanvasElement, look: Look): Promis
       .replace('#include <beginnormal_vertex>', 'mat4 sk = skinM(); vec3 objectNormal = normalize(mat3(sk) * normal); vHeat = heat; vShorts = shorts; vHol = hollow;')
       .replace('#include <begin_vertex>', 'vec3 transformed = (sk * vec4(position + normal * shorts * 0.006, 1.0)).xyz;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vHeat; varying float vShorts; varying float vHol; uniform vec3 skinDark; uniform vec3 shortsC; uniform vec3 heatC; uniform float pulse; uniform float soft;')
+      .replace('#include <common>', `#include <common>\nvarying float vHeat; varying float vShorts; varying float vHol; uniform vec3 skinDark; uniform vec3 shortsC; uniform vec3 heatC; uniform float pulse; uniform float soft;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float sho = smoothstep(0.45, 0.55, vShorts);
-        float hot = smoothstep(0.12, 0.62, vHeat) * (0.45 + 0.55 * min(1.0, vHeat * 1.15)) * (1.0 - sho * 0.55);
+        float hot = smoothstep(0.08, 0.8, vHeat) * (0.5 + 0.5 * min(1.0, vHeat * 1.15)) * (1.0 - sho * 0.55);
         diffuseColor.rgb = mix(diffuseColor.rgb, shortsC, sho);
-        diffuseColor.rgb = mix(diffuseColor.rgb, heatC, hot * 0.94);
+        diffuseColor.rgb = mix(diffuseColor.rgb, heatC, hot * 0.86);
         float hol = (vHol - 0.5) * 2.0 * (1.0 - sho * 0.7) * (1.0 - 0.75 * soft);
         diffuseColor.rgb *= 1.0 - 0.62 * smoothstep(0.04, 0.75, hol) + 0.22 * smoothstep(0.05, 0.8, -hol);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(roughness, 0.85, sho), 0.42, hot);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float edge = pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 3.0);
         diffuseColor.rgb = mix(diffuseColor.rgb, skinDark, edge * 0.35 * (1.0 - hot));
-        totalEmissiveRadiance += heatC * hot * (0.10 + 0.16 * pulse);`);
+        totalEmissiveRadiance += heatC * hot * (0.03 + 0.08 * pulse);`);
   };
   const man = new Mesh(data.g, skin);
   man.frustumCulled = false;
@@ -285,7 +273,7 @@ export async function createStage(canvas: HTMLCanvasElement, look: Look): Promis
     rest.muscles.forEach((name, i) => {
       const w = lit[name as Muscle];
       if (!w) return;
-      for (let v = 0; v < data.n; v++) arr[v] = Math.max(arr[v], (data.masks[i * data.n + v] / 255) * w);
+      for (let v = 0; v < data.n; v++) arr[v] = Math.max(arr[v], (data.masks[i][v] / 255) * w);
     });
     heat.needsUpdate = true;
   }
@@ -382,7 +370,7 @@ export async function createStage(canvas: HTMLCanvasElement, look: Look): Promis
   function setFigure(f: Figure) {
     const r = shapeBody(data.mesh, f);
     const at = data.g.getAttribute('position') as BufferAttribute;
-    (at.array as Float32Array).set(r.pos);
+    (at.array as Float32Array).set(data.surface(r.pos));
     at.needsUpdate = true;
     data.g.computeVertexNormals();
     u.soft.value = r.soft;

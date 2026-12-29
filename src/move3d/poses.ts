@@ -596,8 +596,8 @@ export const MOVES3D = {
   },
   lyingExtension: {
     on: { triceps: 1 }, gear: { kind: 'dumbbells' }, frame: FLAT, cam: { yaw: 58, pitch: 18, look: [0, 0.75, -0.1] },
-    a: { hip: flatHip, lean: -90, leg: flatLegs, arm: { hand: [0.16, 0.86, -0.42], pole: [0.2, 1, 0.1], grip: [0.3, 0.9, -0.3] } },
-    b: { hip: flatHip, lean: -90, leg: flatLegs, arm: { hand: [0.17, 1.19, -0.22], pole: [0.3, 0.4, 1], grip: [0.3, 0.2, -0.9] } },
+    a: { hip: flatHip, lean: -90, leg: flatLegs, arm: { upper: [0.04, 1, -0.3], fore: [-0.05, -0.5, -0.9], grip: [0.3, 0.9, -0.3] } },
+    b: { hip: flatHip, lean: -90, leg: flatLegs, arm: { upper: [0.04, 1, -0.25], fore: [-0.02, 1, -0.1], grip: [0.3, 0.2, -0.9] } },
   },
   cableKick: {
     on: { triceps: 1, rearDelt: 0.25 }, gear: { kind: 'handles', cable: [0.2, 0.35, 1.1], single: true }, cam: { yaw: 112, pitch: 12, look: [0, 0.9, 0.15], dist: 3.4 },
@@ -750,8 +750,8 @@ export const MOVES3D = {
   },
   stand: {
     on: {}, cam: { yaw: 0, pitch: 4, look: [0, 0.95, 0], dist: 3.5 }, secs: 5, even: true,
-    a: soft({ lean: 0, hip: [0, 0.995, 0], squeeze: 4, arm: { upper: [0.42, -1, 0.02], fore: [0.24, -1, 0.22], grip: FWD } }),
-    b: soft({ lean: 0, hip: [0, 0.995, 0], squeeze: 6, shrug: 2, arm: { upper: [0.45, -1, 0.02], fore: [0.26, -1, 0.22], grip: FWD } }),
+    a: soft({ lean: 0, hip: [0, 0.99, 0], squeeze: 2, leg: { foot: [0.15, 0.078, 0], out: 10 }, arm: { upper: [0.25, -1, -0.06], fore: [0.12, -1, 0.2], flat: [0.02, -1, 0.16], face: [-1, 0, -0.25], curl: 0.6 } }),
+    b: soft({ lean: 0, hip: [0, 0.99, 0], squeeze: 4, shrug: 1.5, leg: { foot: [0.15, 0.078, 0], out: 10 }, arm: { upper: [0.27, -1, -0.06], fore: [0.13, -1, 0.2], flat: [0.02, -1, 0.16], face: [-1, 0, -0.25], curl: 0.55 } }),
   },
   walk: {
     on: { calves: 0.6, quads: 0.6, glutes: 0.6 }, even: true, secs: 1.3, cam: { yaw: 58, pitch: 6, look: [0, 0.92, 0], dist: 3.4 },
@@ -760,8 +760,8 @@ export const MOVES3D = {
   },
   squash: {
     on: { frontDelt: 0.8, obliques: 0.8, quads: 0.8, glutes: 0.6 }, gear: { kind: 'racket' }, secs: 1.9, cam: { yaw: 20, pitch: 8, look: [0, 0.95, 0.1], dist: 3.6 },
-    a: { hip: [0, 0.76, 0], lean: 18, turn: -28, twist: -30, head: -10, leg: { foot: [0.36, 0.078, 0.3], pole: [0.5, 0, 1], out: 20 }, legR: { foot: [-0.32, 0.09, -0.22], pole: [-0.5, 0, 1], out: -28, toe: 10 }, arm: { upper: [0.7, -0.55, 0.45], fore: [0.3, 0.12, 1], grip: [-0.3, 0.9, 0] }, armR: { hand: [-0.54, 1.38, -0.12], pole: [-0.7, -0.4, -0.6], grip: [-0.2, 1, -0.2] } },
-    b: { hip: [0.05, 0.74, 0.06], lean: 22, turn: 14, twist: 26, head: -10, leg: { foot: [0.36, 0.078, 0.3], pole: [0.5, 0, 1], out: 20 }, legR: { foot: [-0.32, 0.12, -0.22], pole: [-0.3, 0, 1], out: -10, toe: 30 }, arm: { upper: [0.85, -0.45, -0.3], fore: [0.6, 0.1, 0.75], grip: [-0.3, 0.9, 0] }, armR: { hand: [-0.1, 0.86, 0.54], pole: [-0.7, -0.6, 0], grip: [0.72, 0.68, 0.05] } },
+    a: { hip: [0, 0.76, 0], lean: 18, turn: -28, twist: -30, head: -10, leg: { foot: [0.36, 0.078, 0.3], pole: [0.5, 0, 1], out: 20 }, legR: { foot: [-0.32, 0.09, -0.22], pole: [-0.5, 0, 1], out: -28, toe: 10 }, arm: { upper: [0.7, -0.55, 0.45], fore: [0.3, 0.12, 1], grip: [-0.3, 0.9, 0] }, armR: { upper: [-0.95, -0.12, -0.3], fore: [-0.35, 0.85, -0.2], grip: [-0.2, 0.3, -1] } },
+    b: { hip: [0.05, 0.74, 0.06], lean: 22, turn: 14, twist: 26, head: -10, leg: { foot: [0.36, 0.078, 0.3], pole: [0.5, 0, 1], out: 20 }, legR: { foot: [-0.32, 0.12, -0.22], pole: [-0.3, 0, 1], out: -10, toe: 30 }, arm: { upper: [0.85, -0.45, -0.3], fore: [0.6, 0.1, 0.75], grip: [-0.3, 0.9, 0] }, armR: { upper: [-0.1, -0.75, 0.65], fore: [0.45, -0.35, 0.82], grip: [0.72, 0.68, 0.05] } },
   },
 } as const satisfies Record<string, Move3D>;
 export type Move3DId = keyof typeof MOVES3D;

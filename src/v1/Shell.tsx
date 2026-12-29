@@ -86,10 +86,10 @@ export function LiveData() {
     };
   }, [ready, load]);
 
-  // The 3D body everywhere takes the shape of his newest measurements.
+  // The 3D body everywhere takes the shape of his newest measurements and weight.
   useEffect(() => {
     if (!ready || !settings) return;
-    void repo.getAllBodyMeasurements().then((m) => setFigure(figureFrom(m, settings.heightCm)));
+    void Promise.all([repo.getAllBodyMeasurements(), repo.getAllWeights()]).then(([m, w]) => setFigure(figureFrom(m, settings.heightCm, w)));
   }, [ready, settings, agg]);
 
   // The widget and Claude show the same figures as the app.
