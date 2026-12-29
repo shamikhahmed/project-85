@@ -1,0 +1,1 @@
+function e(e){let{navel:t,neck:n}=e.cm;return!e.heightCm||!t?null:n&&t>n+10?495/(1.0324-.19077*Math.log10(t-n)+.15456*Math.log10(e.heightCm))-450:64-20*e.heightCm/t}export{e as t};

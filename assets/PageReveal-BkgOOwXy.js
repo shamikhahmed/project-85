@@ -1,0 +1,1 @@
+import{Ga as e,Ia as t,Wa as n,qa as r}from"./index-DAAfz0Ce.js";var i=r();function a({children:r,className:a}){let o=n(),s=t(o);return i.jsx(e.div,{className:a,initial:s.initial,animate:s.animate,transition:s.transition,children:r})}export{a as t};

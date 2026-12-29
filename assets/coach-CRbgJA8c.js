@@ -1,0 +1,1 @@
+function e(e){return e>=67?`green`:e>=34?`amber`:`red`}function t(t,n,r){return e(t)===`red`||r<6.5}export{t as n,e as t};
