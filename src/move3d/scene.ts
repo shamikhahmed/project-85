@@ -249,7 +249,7 @@ export async function createStage(canvas: HTMLCanvasElement, look: Look): Promis
         }
       }
       if (g.cable) {
-        const n = g.kind === 'bar' ? 1 : id === 'cableLateral' || id === 'twist' ? 1 : 2;
+        const n = g.kind === 'bar' ? 1 : g.single || id === 'cableLateral' || id === 'twist' ? 1 : 2;
         for (let i = 0; i < n; i++) {
           const m = new Mesh(new CylinderGeometry(0.0045, 0.0045, 1, 6).rotateX(Math.PI / 2), cableM);
           cables.push(m);
@@ -268,6 +268,7 @@ export async function createStage(canvas: HTMLCanvasElement, look: Look): Promis
       gear.add(m);
     }
     if (move.ride === 'sled') ride = [box([0.62, 0.05, 0.52], ironM)];
+    else if (move.ride === 'backPad') ride = [box([0.34, 0.86, 0.07], padM)];
     else if (move.ride) ride = [rod(0.42, 0.05, padM, 24)];
     for (const r of ride) gear.add(r);
 
@@ -327,6 +328,9 @@ export async function createStage(canvas: HTMLCanvasElement, look: Look): Promis
       const n = new Vector3(0, Math.sin((42 * Math.PI) / 180), Math.cos((42 * Math.PI) / 180));
       ride[0].position.copy(f).addScaledVector(n, 0.115);
       ride[0].quaternion.setFromUnitVectors(new Vector3(0, 1, 0), n);
+    } else if (move.ride === 'backPad') {
+      ride[0].quaternion.copy(s.chestQ);
+      ride[0].position.copy(s.chest).add(new Vector3(0, -0.08, -0.17).applyQuaternion(s.chestQ));
     } else if (move.ride) {
       const k = s.shins[0].clone().add(s.shins[1]).multiplyScalar(0.5);
       const a = s.feet[0].clone().add(s.feet[1]).multiplyScalar(0.5);
@@ -346,8 +350,9 @@ export async function createStage(canvas: HTMLCanvasElement, look: Look): Promis
     gearTo(s);
     const low = s.feet.reduce((t, f) => t.add(f), new Vector3()).multiplyScalar(0.5);
     const lying = Math.abs(pose.lean ?? 0) > 60;
-    shadow.position.set((low.x + pose.hip[0]) / 2, 0.003, lying ? (low.z + s.head.z) / 2 : (low.z + pose.hip[2]) / 2);
-    shadow.scale.set(lying ? 1.0 : 1.15, lying ? 2.3 : 1.25, 1);
+    const onSide = Math.abs(pose.roll ?? 0) > 40;
+    shadow.position.set(onSide ? (low.x + s.head.x) / 2 : (low.x + pose.hip[0]) / 2, 0.003, lying ? (low.z + s.head.z) / 2 : (low.z + pose.hip[2]) / 2);
+    shadow.scale.set(onSide ? 2.3 : lying ? 1.0 : 1.15, lying ? 2.3 : 1.25, 1);
 
     const c = move.cam;
     const ya = ((c.yaw + yaw) * Math.PI) / 180;

@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { format } from 'date-fns';
 import * as repo from '../data/repository';
 import { useAppStore } from '../store/useAppStore';
-import { ExerciseGif } from './ExerciseGif';
+import { ExerciseMove } from './ExerciseMove';
 import { RestTimer, type RestState } from './RestTimer';
 import { WorkoutPlayer } from './WorkoutPlayer';
 import { demoUrl } from '../domain/exerciseMedia';
@@ -756,7 +756,7 @@ function BuiltCard({
         </span>
       </summary>
       <div className="ex-body">
-        <ExerciseGif key={b.ex.id} name={b.ex.name} media={b.ex.media} />
+        <ExerciseMove key={b.ex.id} name={b.ex.name} />
         <div className="wb-tags">
           <span>{TIER_LABEL[b.tier]}</span>
           <span>{EQUIP_LABEL[b.ex.equip]}</span>
@@ -861,7 +861,7 @@ function BuiltCard({
             {options.map((e) => (
               <li key={e.id}>
                 <button type="button" onClick={() => onSwap(e.id)}>
-                  <ExerciseGif name={e.name} media={e.media} size="sm" />
+                  <ExerciseMove name={e.name} size="sm" />
                   <span>
                     <strong>{e.name}</strong>
                     <small>

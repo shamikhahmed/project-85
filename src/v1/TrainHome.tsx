@@ -160,7 +160,7 @@ export function TrainHome() {
                     <span className="v-thumb">{m && <img className="still" src={stillOf(m)} alt="" loading="lazy" width={60} height={60} />}</span>
                     <span><b>{r.name}</b><span className="v-sub" style={{ textAlign: 'left' }}>{r.sets} sets{r.extra ? ', added: behind this week' : r.note ? ', new for you' : ''}</span></span>
                   </span>
-                  <span className={`v-num v-want ${t.move}`}>{t.kg != null && <>{t.kg}<small>kg</small></>}<em>{t.kg != null ? '× ' : ''}{t.reps}{t.timed ? ' s' : ''} {ARROW[t.move]}</em></span>
+                  <span className={`v-num v-want ${t.move}`}>{!t.sure && <small>try </small>}{t.kg != null && <>{t.kg}<small>kg</small></>}<em>{t.kg != null ? '× ' : ''}{t.reps}{t.timed ? ' s' : ''} {ARROW[t.move]}</em></span>
                 </button>
               );
             })}

@@ -17,6 +17,8 @@ const GROUP: Partial<Record<Move3DId, Group>> = {
   pushdown: 'triceps', overheadExtension: 'triceps', skullCrusher: 'triceps',
   squat: 'legs', lunge: 'legs', legPress: 'legs', legExtension: 'legs', hinge: 'hinge', legCurl: 'hinge', hipThrust: 'hinge', calfRaise: 'calves',
   kneeRaise: 'core', crunch: 'core', floorCrunch: 'core', legRaise: 'core', twist: 'core', plank: 'core',
+  wristCurl: 'arms', wristUp: 'arms', tricepsKick: 'triceps', pullover: 'pull', invertedRow: 'pull', pullApart: 'shoulders', rotateOut: 'shoulders', wallPush: 'push',
+  hipOut: 'legs', hipIn: 'legs', gluteKick: 'hinge', bridge: 'hinge', seatedCalf: 'calves', hackSquat: 'legs', gobletSquat: 'legs', airSquat: 'legs', cossack: 'legs', stepUp: 'legs', carry: 'pull',
 };
 
 /** One-rep strength as a share of bodyweight for someone with a few months of training. Dumbbells: each hand. */
@@ -26,6 +28,8 @@ const SHARE: Partial<Record<Move3DId, number>> = {
   pulldown: 0.78, pullUp: 1.0, row: 0.78, chestRow: 0.7, bentRow: 0.68, straightArm: 0.36, shrug: 0.42,
   curl: 0.165, barbellCurl: 0.4, inclineCurl: 0.14, hammerCurl: 0.185, cableCurl: 0.38, pushdown: 0.4, overheadExtension: 0.3, skullCrusher: 0.34,
   squat: 1.0, lunge: 0.26, legPress: 2.1, legExtension: 0.68, hinge: 1.05, legCurl: 0.55, hipThrust: 1.35, calfRaise: 1.0, crunch: 0.6, twist: 0.25,
+  wristCurl: 0.13, wristUp: 0.09, tricepsKick: 0.1, pullover: 0.3, pullApart: 0.1, rotateOut: 0.07, hipOut: 0.6, hipIn: 0.6, gluteKick: 0.3, seatedCalf: 0.7, hackSquat: 1.25,
+  gobletSquat: 0.4, stepUp: 0.22, carry: 0.45, pallof: 0.18, crunchMachine: 0.6, sideBend: 0.3, russianTwist: 0.12,
 };
 /** Where the kit differs from the picture's usual one. */
 const BY_ID: Record<string, number> = {
@@ -34,7 +38,7 @@ const BY_ID: Record<string, number> = {
   'db-row': 0.34, 'incline-db-row': 0.28, 'tbar-row': 0.62, 'preacher-curl': 0.36, 'db-preacher': 0.14, 'machine-curl': 0.42, 'rope-hammer-curl': 0.38,
   'close-grip-bench': 0.68, 'machine-dip': 0.85, 'db-overhead-ext': 0.27, 'db-lying-ext': 0.12, 'machine-ext': 0.5,
   'goblet-squat': 0.45, 'db-squat': 0.32, 'hack-squat': 1.25, 'smith-squat': 1.0, 'front-squat': 0.8, 'walking-lunge': 0.2, bss: 0.24, 'db-rdl': 0.36, 'sl-rdl': 0.22,
-  'seated-calf': 0.7, 'leg-press-calf': 1.6, 'db-calf': 0.35, 'machine-crunch': 0.6, 'db-pullover': 0.3, 'bb-shrug': 1.1, hyperextension: 0.25,
+  'bb-rev-wrist-curl': 0.16, 'bb-wrist-curl': 0.24, 'seated-calf': 0.7, 'leg-press-calf': 1.6, 'db-calf': 0.35, 'machine-crunch': 0.6, 'db-pullover': 0.3, 'bb-shrug': 1.1, hyperextension: 0.25,
 };
 
 export interface Lift {

@@ -110,7 +110,7 @@ export function Sleep() {
             </div>
           )}
           <div className="v-card">
-            <div className="v-row"><span>Of the {hm(need)} you need</span><span className="v-num" style={{ fontSize: '1.4rem' }}>{Math.round((asleep / need) * 100)}%</span></div>
+            <div className="v-row"><span>Of your {hm(need)} goal</span><span className="v-num" style={{ fontSize: '1.4rem' }}>{Math.round((asleep / need) * 100)}%</span></div>
             <span className="v-bar" style={{ marginTop: 8 }}><i className="v-grow" style={{ width: `${Math.min(100, (asleep / need) * 100)}%`, background: 'var(--v-sleep)' }} /></span>
           </div>
         </>

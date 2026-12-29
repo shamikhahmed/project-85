@@ -1,17 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import { LIBRARY } from '../domain/exerciseLibrary';
 import { SESSIONS } from '../domain/sessions';
+import plan from '../domain/trainingPlan.json';
+import { QUICK_WORKOUTS } from '../domain/quickWorkouts';
+import { SQUASH_COOLDOWN, SQUASH_DRILLS, SQUASH_WARMUP } from '../domain/squash';
 import { move3dFor } from './names';
 import { MOVES3D, type Move3D } from './poses';
 import { moment } from './rig';
 
 describe('3D movements', () => {
-  it('has one for nearly every exercise, and a still for each', () => {
-    const names = [...new Set([...LIBRARY.map((e) => e.name), ...Object.values(SESSIONS).flat().flatMap((e) => [e.name, e.blockB ?? '']).filter(Boolean)])];
+  it('has one for every exercise, warm-up, stretch and drill, and a still for each', () => {
+    const names = [...new Set([...LIBRARY.map((e) => e.name), ...Object.values(SESSIONS).flat().flatMap((e) => [e.name, e.blockB ?? '']).filter(Boolean),
+      ...(['warmupBase', 'warmupUpper', 'warmupLower', 'cooldownUpper', 'cooldownLower'] as const).flatMap((k) => (plan as unknown as Record<string, string[][]>)[k].map((r) => r[0])),
+      ...QUICK_WORKOUTS.flatMap((w) => w.moves.map((m) => m.name)), ...[...SQUASH_WARMUP, ...SQUASH_COOLDOWN].map((r) => r[0]), ...SQUASH_DRILLS.map((d) => d.name)])];
     const none = names.filter((n) => !move3dFor(n));
-    expect(none.length, none.join(', ')).toBeLessThanOrEqual(16);
+    expect(none).toEqual([]);
     const stills = Object.keys(import.meta.glob('../../public/moves/*.webp')).map((p) => p.split('/').pop()!.replace('.webp', ''));
     expect(stills.sort()).toEqual(Object.keys(MOVES3D).sort());
+  });
+  it('never reads a word inside another word', () => {
+    // "crunch" has "run" in it, and used to show a man walking
+    expect(move3dFor('Crunch')).toBe('floorCrunch');
+    expect(move3dFor('Cable crunch')).toBe('crunch');
+    expect(move3dFor('Pallof press')).toBe('pallof');
+    expect(move3dFor('Cable glute kickback')).toBe('gluteKick');
   });
   it.each(Object.entries(MOVES3D))('%s: hands stay on the bar and nothing breaks', (_, m0) => {
     const m = m0 as Move3D;

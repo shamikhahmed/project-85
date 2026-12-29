@@ -18,6 +18,10 @@ export interface ArmPose {
   grip?: V3;
   /** Open hand lying flat: the way the fingers point */
   flat?: V3;
+  /** Where the open palm faces. Down unless given */
+  face?: V3;
+  /** Wrist bent towards the palm, degrees */
+  wrist?: number;
 }
 export interface LegPose {
   /** Ankle */
@@ -34,6 +38,14 @@ export interface Pose {
   /** Lean of the pelvis, degrees. Forward is plus. */
   lean?: number;
   turn?: number;
+  /** Tipped onto the right side, degrees */
+  roll?: number;
+  /** Spine bent to the right, degrees */
+  side?: number;
+  /** Ear to the right shoulder, degrees */
+  tilt?: number;
+  /** Head turned to the left, degrees */
+  look?: number;
   /** Extra rounding of the spine from pelvis to neck, degrees */
   bend?: number;
   twist?: number;
@@ -85,18 +97,18 @@ export function solve(p: Pose): Solved {
   const Z = new Vector3(0, 0, 1);
   const rot = (ax: Vector3, d: number) => new Quaternion().setFromAxisAngle(ax, d * DEG);
 
-  const pq = rot(Y, p.turn ?? 0).multiply(rot(X, p.lean ?? 0));
+  const pq = rot(Y, p.turn ?? 0).multiply(rot(Z, p.roll ?? 0)).multiply(rot(X, p.lean ?? 0));
   put('pelvis', v(p.hip), pq, R.pelvis);
   let q = pq.clone();
   let last = 'pelvis';
   for (const [b, k] of [['spineA', 0.35], ['spineB', 0.35], ['chest', 0.3]] as const) {
-    q = q.clone().multiply(rot(Y, (p.twist ?? 0) * k)).multiply(rot(X, (p.bend ?? 0) * k));
+    q = q.clone().multiply(rot(Y, (p.twist ?? 0) * k)).multiply(rot(X, (p.bend ?? 0) * k)).multiply(rot(Z, (p.side ?? 0) * k));
     put(b, via(last, R[b]), q, R[b]);
     last = b;
   }
   const cq = q;
   for (const b of ['neck', 'head']) {
-    q = q.clone().multiply(rot(X, (p.head ?? 0) / 2));
+    q = q.clone().multiply(rot(Y, (p.look ?? 0) / 2)).multiply(rot(Z, (p.tilt ?? 0) / 2)).multiply(rot(X, (p.head ?? 0) / 2));
     put(b, via(last, R[b]), q, R[b]);
     last = b;
   }
@@ -135,10 +147,11 @@ export function solve(p: Pose): Solved {
     const gripDir = arm.grip ? v(flip(arm.grip)).normalize() : null;
     const flat = arm.flat ? v(flip(arm.flat)).normalize() : null;
     const handQ = (l: Vector3) => {
-      if (flat) return align(h0, palm0, flat, new Vector3(0, -1, 0));
+      if (flat) return align(h0, palm0, flat, arm.face ? v(flip(arm.face)) : new Vector3(0, -1, 0));
       const g = gripDir ?? g0.clone().applyQuaternion(align(l0, n0, l, new Vector3().crossVectors(E.clone().sub(S), l)));
       const h = l.clone().addScaledVector(g, -l.dot(g));
       if (h.lengthSq() < 1e-4) h.copy(Y);
+      if (arm.wrist) h.normalize().applyQuaternion(new Quaternion().setFromAxisAngle(g, -s * arm.wrist * DEG));
       return align(h0, g0, h, g);
     };
     if (arm.hand) {
@@ -231,7 +244,7 @@ export function solve(p: Pose): Solved {
     const shq = align(s0, X, sn, hinge);
     put('shin' + side, K, shq, r('knee'));
     const out = (leg.out ?? 8) * s;
-    const footQ = rot(Y, out + (p.turn ?? 0)).multiply(rot(X, leg.toe ?? 0));
+    const footQ = rot(Y, p.turn ?? 0).multiply(rot(Z, p.roll ?? 0)).multiply(rot(Y, out)).multiply(rot(X, leg.toe ?? 0));
     put('foot' + side, A, footQ, r('ank'));
     const bendToe = Math.max(0, Math.min(50, (leg.toe ?? 0)));
     put('toe' + side, via('foot' + side, r('toe')), footQ.clone().multiply(rot(X, (leg.toe ?? 0) > 60 ? 0 : -bendToe)), r('toe'));
@@ -254,10 +267,10 @@ export function blend(a: Pose, b: Pose, k: number): Pose {
     const o = p.multiplyScalar(Math.sin((1 - k) * w)).addScaledVector(q, Math.sin(k * w));
     return [o.x, o.y, o.z];
   };
-  const arm = (x: ArmPose, y: ArmPose): ArmPose => ({ hand: pt(x.hand, y.hand), pole: swing(x.pole, y.pole), upper: swing(x.upper, y.upper), fore: swing(x.fore, y.fore), grip: swing(x.grip, y.grip), flat: swing(x.flat, y.flat) });
+  const arm = (x: ArmPose, y: ArmPose): ArmPose => ({ hand: pt(x.hand, y.hand), pole: swing(x.pole, y.pole), upper: swing(x.upper, y.upper), fore: swing(x.fore, y.fore), grip: swing(x.grip, y.grip), flat: swing(x.flat, y.flat), face: swing(x.face, y.face), ...(x.wrist != null || y.wrist != null ? { wrist: n(x.wrist, y.wrist) } : {}) });
   const leg = (x: LegPose, y: LegPose): LegPose => ({ foot: pt(x.foot, y.foot), pole: swing(x.pole, y.pole), thigh: swing(x.thigh, y.thigh), shin: swing(x.shin, y.shin), toe: n(x.toe, y.toe), out: n(x.out ?? 8, y.out ?? 8) });
   return {
-    hip: pt(a.hip, b.hip)!, lean: n(a.lean, b.lean), turn: n(a.turn, b.turn), bend: n(a.bend, b.bend), twist: n(a.twist, b.twist), head: n(a.head, b.head), shrug: n(a.shrug, b.shrug), squeeze: n(a.squeeze, b.squeeze),
+    hip: pt(a.hip, b.hip)!, lean: n(a.lean, b.lean), turn: n(a.turn, b.turn), roll: n(a.roll, b.roll), side: n(a.side, b.side), tilt: n(a.tilt, b.tilt), look: n(a.look, b.look), bend: n(a.bend, b.bend), twist: n(a.twist, b.twist), head: n(a.head, b.head), shrug: n(a.shrug, b.shrug), squeeze: n(a.squeeze, b.squeeze),
     arm: arm(a.arm, b.arm), ...(a.armR && b.armR ? { armR: arm(a.armR, b.armR) } : {}), leg: leg(a.leg, b.leg), ...(a.legR && b.legR ? { legR: leg(a.legR, b.legR) } : {}),
   };
 }

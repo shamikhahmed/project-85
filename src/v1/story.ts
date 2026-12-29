@@ -57,7 +57,7 @@ export function morningCards(i: MorningInput): StoryCard[] {
     const short = i.needMin - i.asleepMin;
     out.push({
       id: 'sleep', tone: 'sleep', kicker: 'Last night', big: hm(i.asleepMin), unit: 'asleep', night: o.lastNight?.segments ?? [],
-      text: short <= 15 ? 'You got the sleep you need.' : `${hm(short)} short of the ${hm(i.needMin)} you need.${o.bedBy ? ` Aim to be asleep by ${o.bedBy} tonight.` : ''}`,
+      text: short <= 15 ? 'You reached your sleep goal.' : `${hm(short)} short of your ${hm(i.needMin)} goal.${o.bedBy ? ` Aim to be asleep by ${o.bedBy} tonight.` : ''}`,
     });
   }
   const r = o.score?.recovery;

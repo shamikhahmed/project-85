@@ -13,7 +13,7 @@ describe('morning', () => {
   it('says how short the night was', () => {
     const c = morningCards({ ...base, o: o(), asleepMin: 380 })[0];
     expect(c.big).toBe('6:20');
-    expect(c.text).toContain('1:40 short of the 8:00');
+    expect(c.text).toContain('1:40 short of your 8:00 goal');
   });
   it('knows which way is good', () => {
     const r = (key: 'hrv' | 'rhr', at: number) => reason({ ranges: [{ key, label: '', value: '60', at }] });

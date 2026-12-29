@@ -20,7 +20,7 @@ export interface CoachData {
   muscles: MuscleStatus[];
   recovery: number | null;
   sleepHours: number | null;
-  hrMax: number;
+  hrMax: number | null;
   best: Pick;
   next: Pick | null;
   easy: boolean;
@@ -47,7 +47,7 @@ export async function loadCoach(today = toLocalISODate()): Promise<CoachData> {
     model: learnAll(history, bodyKg),
     recovery: score?.recovery ?? null,
     sleepHours: night ? (night.asleepMin ?? (Date.parse(night.wakeTime) - Date.parse(night.bedtime)) / 60_000) / 60 : null,
-    hrMax: hrMaxFromAge(ageFromBirthYear(settings.birthYear) ?? 26, settings.hrMaxOverrideBpm),
+    hrMax: settings.birthYear == null && !settings.hrMaxOverrideBpm ? null : hrMaxFromAge(ageFromBirthYear(settings.birthYear) ?? 0, settings.hrMaxOverrideBpm),
     easy: easyWeek(history, today),
     unlogged: history.find((x) => x.type === 'strength' && x.imported && !x.exercises?.length && x.date >= addLocalCalendarDays(today, -2)) ?? null,
   };

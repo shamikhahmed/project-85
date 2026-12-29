@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ExerciseGif } from './ExerciseGif';
+import { ExerciseMove } from './ExerciseMove';
 import { demoUrl } from '../domain/exerciseMedia';
 import {
   EQUIP_LABEL,
@@ -154,7 +154,7 @@ function LibRow({ e, onAdd, risky }: { e: LibExercise; onAdd: (id: string) => vo
   return (
     <details className="wb-lib-row" onToggle={(ev) => setOpen(ev.currentTarget.open)}>
       <summary>
-        <ExerciseGif name={e.name} media={e.media} size="sm" />
+        <ExerciseMove name={e.name} size="sm" />
         <span className="wb-lib-text">
           <span className="ex-name">{e.name}</span>
           <span className="ex-muscle">
@@ -168,7 +168,7 @@ function LibRow({ e, onAdd, risky }: { e: LibExercise; onAdd: (id: string) => vo
       </summary>
       {open && (
         <div className="ex-body">
-          <ExerciseGif name={e.name} media={e.media} />
+          <ExerciseMove name={e.name} />
           <dl className="wb-facts">
             <div>
               <dt>Works</dt>

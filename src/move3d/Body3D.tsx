@@ -34,7 +34,7 @@ export default function Body3D({ id, label, on, spin }: { id: Move3DId; label: s
     let seen = true;
     let made: Stage | null = null;
     let last: [number, number] | null = null;
-    const light = () => document.documentElement.dataset.theme === 'light';
+    const light = () => document.documentElement.dataset.theme === 'light' && !el.closest('.v-stage, .ex-move');
     const io = new IntersectionObserver(([e]) => (seen = e.isIntersecting));
     const ro = new ResizeObserver(() => {
       made?.resize(el.clientWidth, el.clientHeight, Math.min(2.5, window.devicePixelRatio || 1));

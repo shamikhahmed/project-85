@@ -38,13 +38,15 @@ export const sleepFactor = (h: number) => lerp(h, [[4.5, 0.15], [5, 0.3], [6, 0.
 const SORE: Record<1 | 2 | 3 | 4, number> = { 1: 1, 2: 0.75, 3: 0.45, 4: 0.2 };
 const ENERGY: Record<1 | 2 | 3 | 4, number> = { 1: 0.2, 2: 0.5, 3: 0.8, 4: 1 };
 
-/** Session RPE load for a day's workouts. Lifting without effort logged counts as 7 × 60. */
-export function dayLoad(workouts: WorkoutEntry[]): number {
-  return workouts.reduce((s, w) => {
-    const mins = w.durationMin ?? (w.type === 'squash' ? 45 : 60);
-    const rpe = w.perceivedEffort ?? 7;
-    return s + mins * rpe;
-  }, 0);
+/** Session load for a day: minutes × effort. Null when a session has no time or effort logged, because then it is not known. */
+export function dayLoad(workouts: WorkoutEntry[]): number | null {
+  let sum = 0;
+  for (const w of workouts) {
+    const mins = w.recorded?.minutes ?? w.durationMin;
+    if (mins == null || w.perceivedEffort == null) return null;
+    sum += mins * w.perceivedEffort;
+  }
+  return sum;
 }
 export const loadFactor = (load: number) => lerp(load, [[0, 1], [300, 0.85], [450, 0.7], [700, 0.55]]);
 
@@ -75,8 +77,10 @@ export function assessReadiness(opts: {
   }
   if (opts.yesterday) {
     const load = dayLoad(opts.yesterday);
-    parts.push({ w: W.load, v: loadFactor(load) });
-    if (load >= 450) reasons.push('Hard session yesterday');
+    if (load != null) {
+      parts.push({ w: W.load, v: loadFactor(load) });
+      if (load >= 450) reasons.push('Hard session yesterday');
+    }
   }
   if (parts.length < 2) {
     return {

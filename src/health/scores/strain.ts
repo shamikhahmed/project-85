@@ -7,7 +7,8 @@ export const STRAIN_CITATION =
 export type HrSample = { at: string; bpm: number };
 
 export type StrainInputs = {
-  age: number;
+  /** Null when he has not given a birth year: heart zones cannot be worked out without it */
+  age: number | null;
   hrMaxOverride?: number | null;
   hrSamples?: HrSample[];
   steps?: number | null;
@@ -25,9 +26,10 @@ export type ZoneMinutes = {
 
 export type StrainResult = {
   trimp: number;
-  strain: number;
+  /** Null when there is nothing real to work it out from */
+  strain: number | null;
   zoneMinutes: ZoneMinutes;
-  hrMax: number;
+  hrMax: number | null;
   estimatedFromSteps: boolean;
 };
 
@@ -100,10 +102,13 @@ export function strainFromTrimp(trimp: number, k: number = STRAIN_K): number {
 }
 
 export function computeStrain(input: StrainInputs): StrainResult {
-  const hrMax = hrMaxFromAge(input.age, input.hrMaxOverride);
+  const known = input.hrMaxOverride != null && input.hrMaxOverride > 0;
+  const hrMax = input.age == null && !known ? null : hrMaxFromAge(input.age ?? 0, input.hrMaxOverride);
   const samples = input.hrSamples ?? [];
+  const none = { z1: 0, z2: 0, z3: 0, z4: 0, z5: 0 };
 
   if (samples.length > 0) {
+    if (hrMax == null) return { trimp: 0, strain: null, zoneMinutes: none, hrMax, estimatedFromSteps: false };
     const { trimp, zoneMinutes } = edwardsTrimp(samples, hrMax);
     return {
       trimp,
@@ -114,6 +119,7 @@ export function computeStrain(input: StrainInputs): StrainResult {
     };
   }
 
+  if (input.steps == null && input.sessionLoad == null) return { trimp: 0, strain: null, zoneMinutes: none, hrMax, estimatedFromSteps: false };
   const steps = input.steps ?? 0;
   const trimp = trimpFromSteps(steps) + trimpFromSession(input.sessionLoad ?? 0);
   return {

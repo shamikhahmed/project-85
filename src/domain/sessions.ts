@@ -122,7 +122,9 @@ export type LegDayCheck = { light: boolean; reason: 'logged' | 'planned' | 'easy
 export function squashBefore(yesterday: WorkoutEntry[], planned: boolean, skipped: boolean): LegDayCheck {
   const played = yesterday.filter((w) => w.type === 'squash');
   if (played.length) {
-    const load = played.reduce((s, w) => s + (w.durationMin ?? 45) * (w.perceivedEffort ?? 7), 0);
+    // Time or effort not logged: be careful with the legs, as for a planned match.
+    if (played.some((w) => w.durationMin == null || w.perceivedEffort == null)) return { light: true, reason: 'planned' };
+    const load = played.reduce((s, w) => s + w.durationMin! * w.perceivedEffort!, 0);
     return load >= HARD_SQUASH_LOAD ? { light: true, reason: 'logged' } : { light: false, reason: 'easy' };
   }
   return planned && !skipped ? { light: true, reason: 'planned' } : { light: false, reason: 'none' };

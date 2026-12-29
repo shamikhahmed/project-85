@@ -205,7 +205,7 @@ export interface Session {
 /** Slots that can be added to any day for a muscle that is behind */
 const TOP_UP: [Muscle, SlotId][] = [['sideDelt', 'side'], ['abs', 'absTop'], ['abs', 'absLow'], ['rearDelt', 'rear'], ['calves', 'calf'], ['obliques', 'sides']];
 
-export function buildSession(focus: Focus, ctx: { model: StrengthModel; history: WorkoutEntry[]; today: string; recovery: number | null; muscles: MuscleStatus[]; hrMax: number }): Session {
+export function buildSession(focus: Focus, ctx: { model: StrengthModel; history: WorkoutEntry[]; today: string; recovery: number | null; muscles: MuscleStatus[]; hrMax: number | null }): Session {
   const sessions = groupSessions(ctx.history);
   const easy = easyWeek(ctx.history, ctx.today);
   const base = { model: ctx.model, sessions, easy };
@@ -228,10 +228,8 @@ export function buildSession(focus: Focus, ctx: { model: StrengthModel; history:
   }
   const secs = rows.reduce((t, r) => t + r.sets * (42 + r.rest) + 50, 0);
   const did = cardioWeek(ctx.history, ctx.today);
-  const lo = Math.round(ctx.hrMax * 0.62);
-  const hi = Math.round(ctx.hrMax * 0.72);
   const need = CARDIO_WEEK - did;
-  const cardio = need > 20 && focus.kind !== 'short' ? { minutes: focus.id === 'legDay' ? 15 : 20, text: `Incline walk, heart rate ${lo} to ${hi}. Your band records it.` } : null;
+  const cardio = need > 20 && focus.kind !== 'short' ? { minutes: focus.id === 'legDay' ? 15 : 20, text: ctx.hrMax ? `Incline walk, heart rate ${Math.round(ctx.hrMax * 0.62)} to ${Math.round(ctx.hrMax * 0.72)}. Your band records it.` : 'Incline walk, easy enough to talk. Your band records it.' } : null;
   return { focus, rows, minutes: Math.max(10, Math.round(secs / 300) * 5), easy, added, cardio };
 }
 

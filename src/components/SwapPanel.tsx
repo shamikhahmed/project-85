@@ -2,7 +2,7 @@ import { useState } from 'react';
 import './ExerciseMedia.css';
 import { SWAP_REASONS, type SwapReason } from '../domain/exerciseSwap';
 import { demoUrl } from '../domain/exerciseMedia';
-import { ExerciseGif } from './ExerciseGif';
+import { ExerciseMove } from './ExerciseMove';
 
 interface Props {
   planName: string;
@@ -46,7 +46,7 @@ export function SwapPanel({ planName, muscle, alts, reason, onReason, current, b
       <div className="swap-chips">
         {alts.slice(0, 3).map((alt) => (
           <button key={alt} type="button" className={`swap-chip${current === alt ? ' on' : ''}`} disabled={busy} onClick={() => pick(alt)}>
-            <ExerciseGif name={alt} size="sm" />
+            <ExerciseMove name={alt} size="sm" />
             <span>{alt}</span>
           </button>
         ))}
@@ -75,7 +75,7 @@ export function SwapPanel({ planName, muscle, alts, reason, onReason, current, b
             <ul className="swap-cards">
               {alts.map((alt) => (
                 <li key={alt} className={`swap-card${current === alt ? ' on' : ''}`}>
-                  <ExerciseGif name={alt} />
+                  <ExerciseMove name={alt} />
                   <div className="swap-card-body">
                     <strong>{alt}</strong>
                     <span className="muted">Same muscles: {muscle.toLowerCase()}</span>

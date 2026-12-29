@@ -8,6 +8,9 @@
 - A new best gets its own card when you finish, and any workout can be shared as a picture. A warm-up set never counts as a new best.
 - Numbers count up, cards give when pressed, stories slide in. All of it is off with Reduce Motion.
 - The weight card shows how far you are from start to goal.
+- **Every exercise, warm-up, stretch and squash drill is now our own 3D body on black.** 53 new movements. The white videos are gone, and nothing needs internet to show.
+- Crunches showed a man walking ("crunch" has "run" in it). Cable glute kickback, Pallof press, hack squat, goblet squat, side plank and others now show the right movement too. Where only the equipment differs, the screen says so.
+- **Nothing is assumed.** With no birth year, Load and heart-rate targets stay empty and the app asks for it (it used 35 before). A workout with no time or effort logged no longer counts as 45 or 60 minutes. Load from steps says so. A weight for a lift you have never done says "try".
 
 ## v1.0.4 (2026-12-29)
 

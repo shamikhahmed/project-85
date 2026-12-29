@@ -13,7 +13,7 @@ import { beep, speak, stopSpeaking } from '../lib/voice';
 import { playerViewMotion } from '../lib/motion';
 import { clearSpot, readSpot, saveSpot, workoutSig } from '../lib/playerResume';
 import { CelebrationBurst } from './CelebrationBurst';
-import { ExerciseGif } from './ExerciseGif';
+import { ExerciseMove } from './ExerciseMove';
 import { HoldTimer } from './HoldTimer';
 import './WorkoutPlayer.css';
 
@@ -358,7 +358,7 @@ export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onFi
               {handoff && <p className="player-handoff-cue">Up next. Tap Go when ready</p>}
               <div className="player-next">
                 <span className="player-kicker">Up next</span>
-                <ExerciseGif name={next!.name} media={next!.media} size="sm" />
+                <ExerciseMove name={next!.name} size="sm" />
                 <strong>{next!.name}</strong>
                 <span className="muted">
                   {next!.setLabel} · {next!.reps}
@@ -396,7 +396,7 @@ export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onFi
               exit={viewMotion.exit}
               transition={viewMotion.transition}
             >
-              <ExerciseGif key={step.name} name={step.name} media={step.media} />
+              <ExerciseMove key={step.name} name={step.name} />
               <div className="player-head">
                 <h2>{step.name}</h2>
                 <span className="muted">{step.muscle}</span>

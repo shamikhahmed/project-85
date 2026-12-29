@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import './ExerciseMedia.css';
-import { demoUrl, mediaFor } from '../domain/exerciseMedia';
-import { ExerciseGif } from './ExerciseGif';
+import { demoUrl } from '../domain/exerciseMedia';
+import { ExerciseMove } from './ExerciseMove';
 
 /** Warm-up / cool-down rows: thumbnail, dose, cue; tap to see the animation and a video link. */
 export function WarmupList({ rows }: { rows: (string[] | [string, string, string?])[] }) {
@@ -10,11 +10,10 @@ export function WarmupList({ rows }: { rows: (string[] | [string, string, string
     <ul className="wu-list">
       {rows.map(([name, dose, cue]) => {
         const isOpen = open === name;
-        const hasGif = mediaFor(name) != null;
         return (
           <li key={name} className={isOpen ? 'open' : ''}>
             <button type="button" className="wu-row" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : name)}>
-              {hasGif ? <ExerciseGif name={name} size="sm" /> : <span className="ex-thumb ex-thumb-empty" aria-hidden>▶</span>}
+              <ExerciseMove name={name} size="sm" />
               <span className="wu-text">
                 <strong>{name}</strong>
                 {cue && <span className="dim">{cue}</span>}
@@ -23,7 +22,7 @@ export function WarmupList({ rows }: { rows: (string[] | [string, string, string
             </button>
             {isOpen && (
               <div className="wu-detail">
-                <ExerciseGif name={name} />
+                <ExerciseMove name={name} />
                 <a className="btn" href={demoUrl(name)} target="_blank" rel="noopener">
                   ▶ {'Watch form video'}
                 </a>

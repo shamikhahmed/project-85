@@ -7,7 +7,7 @@ import plan from '../domain/trainingPlan.json';
 import { useAppStore } from '../store/useAppStore';
 import * as repo from '../data/repository';
 import { RestTimer, type RestState } from '../components/RestTimer';
-import { ExerciseGif } from '../components/ExerciseGif';
+import { ExerciseMove } from '../components/ExerciseMove';
 import { SwapPanel } from '../components/SwapPanel';
 import { WarmupList } from '../components/WarmupList';
 import { WorkoutPlayer } from '../components/WorkoutPlayer';
@@ -970,7 +970,7 @@ function ExerciseCard({
             lighter and recalibrate the weight.
           </div>
         )}
-        <ExerciseGif key={name} name={name} />
+        <ExerciseMove key={name} name={name} />
         <table className="ex-sets">
           <thead>
             <tr>

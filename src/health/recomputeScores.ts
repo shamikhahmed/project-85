@@ -19,7 +19,7 @@ import {
   type RecoveryResult,
 } from './scores';
 
-export const DAILY_SCORE_FORMULA_VERSION = 'v1.0';
+export const DAILY_SCORE_FORMULA_VERSION = 'v1.2';
 
 function hrvKindForProvider(provider: HealthProvider): HrvKind {
   return provider === 'google_health' ? 'rmssd' : 'sdnn';
@@ -99,7 +99,7 @@ export function asleepMinutesFromSleep(sleep: SleepEntry | undefined): number {
 
 export type DayComputeBundle = {
   date: ISODate;
-  strain: number;
+  strain: number | null;
   sleepPerf: number | null;
   sleepDetail: ReturnType<typeof computeSleepPerf> | null;
   strainDetail: ReturnType<typeof computeStrain>;
@@ -128,7 +128,7 @@ export function computeDayScoresChronological(input: {
   /** Effort × minutes logged that day, for days without heart rate */
   loadByDate?: Map<ISODate, number>;
 }): Map<ISODate, DayComputeBundle> {
-  const age = ageFromBirthYear(input.settings.birthYear) ?? 35;
+  const age = ageFromBirthYear(input.settings.birthYear);
   const baselineNeedMin = (input.settings.sleepNeedBaselineHours ?? 8) * 60;
   const out = new Map<ISODate, DayComputeBundle>();
   const sleepPerfFractionByDate = new Map<ISODate, number>();
@@ -142,7 +142,7 @@ export function computeDayScoresChronological(input: {
       hrMaxOverride: input.settings.hrMaxOverrideBpm,
       hrSamples: hrSamplesForDay(input.healthRecords, date),
       steps,
-      sessionLoad: input.loadByDate?.get(date) ?? 0,
+      sessionLoad: input.loadByDate?.get(date) ?? null,
     });
     const strain = strainDetail.strain;
 
@@ -167,7 +167,7 @@ export function computeDayScoresChronological(input: {
         baselineNeedMinutes: baselineNeedMin,
         lastNights,
         tonightAsleepMinutes: tonightMin,
-        strain,
+        strain: strain ?? 0,
         wakeTargetIso: sleep.wakeTime,
         bedWakeLogs,
       });
@@ -227,7 +227,8 @@ export async function recomputeDailyScoresForDates(
     const steps = await repo.getStepsByDate(date);
     stepsByDate.set(date, steps?.totalSteps ?? null);
     const done = (await repo.getWorkoutsByDate(date)).filter((w) => w.type !== 'walking' && w.type !== 'rest');
-    loadByDate.set(date, dayLoad(done));
+    const load = done.length ? dayLoad(done) : null;
+    if (load != null) loadByDate.set(date, load);
   }));
 
   const computed = computeDayScoresChronological({

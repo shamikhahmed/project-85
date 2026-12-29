@@ -9,7 +9,7 @@
 .player-bar span{display:block;height:100%;background:var(--accent);transition:width .3s var(--ease-out)}
 .player-stage{flex:1;min-height:0;display:flex;flex-direction:column}
 .player-main{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:12px 0}
-.player-main .ex-gif,.player-main .ex-gif img{width:min(240px,62vw);height:min(240px,62vw)}
+.player-main .ex-move{height:min(300px,34vh)}
 .player-head h2{margin:0;font-size:var(--text-xl);line-height:1.2}
 .player-head .muted{font-size:var(--text-caption)}
 .player-head{display:flex;flex-direction:column;align-items:center;gap:4px}

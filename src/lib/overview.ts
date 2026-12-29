@@ -33,6 +33,10 @@ export interface Overview {
   rhythm: number | null;
   bedBy: string | null;
   loadTarget: [number, number] | null;
+  /** Load came from steps and logged sessions, not heart rate */
+  loadFromSteps: boolean;
+  /** There is heart rate, but no birth year to read it with */
+  needsBirthYear: boolean;
   workouts: WorkoutEntry[];
   /** Today's heart rate: [minute of the day, bpm] */
   heart: [number, number][];
@@ -84,7 +88,8 @@ export function loadTarget(recovery: number | null): [number, number] | null {
 }
 
 const CARDIO = new Set(['squash', 'running', 'swimming', 'cardio']);
-export const minutesOf = (w: WorkoutEntry) => w.recorded?.minutes ?? w.durationMin ?? (w.type === 'squash' ? 45 : w.type === 'strength' ? 60 : 30);
+/** Real minutes only. A session with no time logged stays unknown. */
+export const minutesOf = (w: WorkoutEntry): number | null => w.recorded?.minutes ?? w.durationMin ?? null;
 
 async function ageFor(settings: AppSettings, end: string, records: HealthMetricRecord[], sleeps: SleepEntry[], workouts: WorkoutEntry[]): Promise<BodyAgeResult | null> {
   const age = ageFromBirthYear(settings.birthYear);
@@ -96,7 +101,7 @@ async function ageFor(settings: AppSettings, end: string, records: HealthMetricR
   const nightsIn = sleeps.filter((s) => inRange(s.date));
   const done = workouts.filter((w) => inRange(w.date) && w.type !== 'rest');
   const weeks = 30 / 7;
-  const mins = (ok: (w: WorkoutEntry) => boolean) => (done.length ? done.filter(ok).reduce((t, w) => t + minutesOf(w), 0) / weeks : null);
+  const mins = (ok: (w: WorkoutEntry) => boolean) => (done.length && done.filter(ok).every((w) => minutesOf(w) != null) ? done.filter(ok).reduce((t, w) => t + minutesOf(w)!, 0) / weeks : null);
   const waist = (await repo.getAllBodyMeasurements()).filter((m) => (m.type === 'waist_navel' || m.type === 'waist_natural') && m.date <= end).sort((a, b) => b.date.localeCompare(a.date))[0];
   const cigDays: number[] = [];
   const smoked = await Promise.all(Array.from({ length: 30 }, (_, i) => repo.getCigarettesByDate(addLocalCalendarDays(from, i))));
@@ -164,8 +169,11 @@ export async function loadOverview(today = toLocalISODate()): Promise<Overview> 
 
   const score = scores.at(-1);
   let recovery: RecoveryResult | null = null;
+  let loadFromSteps = false;
   try {
-    recovery = score?.inputsJson ? ((JSON.parse(score.inputsJson) as { recovery?: RecoveryResult }).recovery ?? null) : null;
+    const was = score?.inputsJson ? (JSON.parse(score.inputsJson) as { recovery?: RecoveryResult; strain?: { estimatedFromSteps?: boolean } }) : null;
+    recovery = was?.recovery ?? null;
+    loadFromSteps = !!was?.strain?.estimatedFromSteps;
   } catch {
     recovery = null;
   }
@@ -208,6 +216,8 @@ export async function loadOverview(today = toLocalISODate()): Promise<Overview> 
     rhythm: rhythmOf(last14),
     bedBy,
     loadTarget: loadTarget(score?.recovery ?? null),
+    loadFromSteps,
+    needsBirthYear: settings.birthYear == null,
     workouts,
     heart: hrSamplesForDay(imported, today).map((h) => {
       const d = new Date(h.at);

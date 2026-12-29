@@ -104,14 +104,14 @@ export function Today() {
           title: chosen?.focus.title ?? (pickId === 'squash' ? 'Squash' : 'Rest day'), minutes: chosen?.minutes ?? 0, why: `${coach.best.why.replace(/\.$/, '')}.`, still: coverOf(pickId), easy: !!chosen?.easy,
           rows: (chosen?.rows ?? []).slice(0, 4).map((r) => {
             const t = targetFor(coach, r.name, r.range);
-            return { name: r.name, value: `${t.kg != null ? `${t.kg} × ` : ''}${t.reps}${t.timed ? ' s' : ''}` };
+            return { name: r.name, value: `${t.sure ? '' : 'try '}${t.kg != null ? `${t.kg} × ` : ''}${t.reps}${t.timed ? ' s' : ''}` };
           }),
         },
         weighedToday: agg.primaryWeightKg != null, steps, stepsTarget: settings.stepsTarget,
       })
     : [];
   // Only once there is something about last night to tell.
-  const fresh = morning.length >= 3 && seen !== today && (new Date().getHours() < 15 || !!import.meta.env.VITE_PREVIEW) && !done;
+  const fresh = morning.length >= 3 && seen !== today && new Date().getHours() < 15 && !done;
   const closeMorning = () => {
     setStory(null);
     setSeen(today);
@@ -147,9 +147,12 @@ export function Today() {
         </Link>
         <Link to="/train" className="v-ring" aria-label={!score?.strain ? 'Load, nothing yet' : `Load ${score.strain} out of 21`}>
           <Ring value={score?.strain || null} of={21} color="var(--v-load)">{!score?.strain ? '–' : <Count to={score.strain} dp={1} />}</Ring>
-          Load
+          {score?.strain && o?.loadFromSteps ? 'Load, from steps' : 'Load'}
         </Link>
       </div>
+      {o?.needsBirthYear && (
+        <Link to="/settings" className="v-card v-row"><span><h2>Add your birth year</h2><span className="v-sub">Load and Body age stay empty without it. P90 will not guess.</span></span><Icon n="next" /></Link>
+      )}
       {fresh ? (
         <button type="button" className="v-morning" onClick={() => setStory('morning')}>
           <span className="dots" aria-hidden>{morning.map((c) => <i key={c.id} className={c.tone} />)}</span>
