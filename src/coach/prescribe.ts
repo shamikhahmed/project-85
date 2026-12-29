@@ -74,6 +74,8 @@ export function prescribe(model: StrengthModel, name: string, range: [number, nu
   }
 
   let kg = loadable(forReps((lo + hi) / 2), l.kit);
+  /** The next bar on the rack is far heavier: earn it with more reps first */
+  let wait = false;
   if (last?.kg != null && sure) {
     // Stay on last time's weight until he owns it, then go up one step at a time, unless he proved more.
     const lastR = repsAt(last.kg);
@@ -83,11 +85,15 @@ export function prescribe(model: StrengthModel, name: string, range: [number, nu
       // One jump is 12% at most, 25% when he called it easy
       const cap = last.rpe != null && last.rpe <= 6 ? 1.25 : 1.12;
       if (kg > last.kg * cap) kg = Math.max(next, loadable(last.kg * cap, l.kit, false));
+      if (kg > last.kg * 1.25 && repsAt(kg) < Math.min(lo, 6) && (last.reps ?? 0) < hi + 6) {
+        kg = last.kg;
+        wait = true;
+      }
     } else if (lastR >= lo - 1 && k >= 0.97) kg = last.kg;
     else if (kg >= last.kg && k < 0.97) kg = step(last.kg, l.kit, -1);
   }
   const fair = Math.min(hi, Math.max(Math.min(lo, 5), repsAt(kg)));
-  let reps = fair;
+  let reps = wait ? Math.min(hi + 6, Math.max(hi, (last?.reps ?? hi) + 1)) : fair;
   let move: Target['move'] = 'same';
   let why: string;
   if (!sure) {
@@ -99,6 +105,9 @@ export function prescribe(model: StrengthModel, name: string, range: [number, nu
   } else if (last?.kg != null && kg < last.kg) {
     move = 'down';
     why = dayWhy ?? `${clean(last.kg)} kg was too heavy for ${lo} reps. Build back up.`;
+  } else if (wait) {
+    move = 'up';
+    why = `The next bar is ${clean(step(kg, l.kit, 1))} kg, a big jump. Add reps first.`;
   } else {
     // Same weight: ask for one more rep than last time, as long as it is realistic.
     if (last?.reps && k >= 0.97) reps = Math.min(hi, Math.max(lo, Math.min(last.reps + 1, fair + 1)));
@@ -127,6 +136,7 @@ export function nextSet(model: StrengthModel, name: string, range: [number, numb
   let why = '';
   if (s.rpe != null && s.rpe <= 7 && at(kg) >= hi) {
     const up = step(kg, l.kit, 1);
+    if (up > kg * 1.25 && at(up) < Math.min(lo, 6) && s.reps < hi + 6) return { kg, reps: Math.min(hi + 6, s.reps + 1), why: 'Easy, but the next bar is a big jump. Add a rep.' };
     const fit = loadable(one / (1 + (hi + rir) / 30) - ownKg, l.kit, false);
     kg = Math.max(up, Math.min(fit, loadable(kg * (s.rpe <= 6 ? 1.3 : 1.12) || up, l.kit, false)));
     why = 'That was easy. Go heavier.';

@@ -5,7 +5,7 @@
 import { addDays, format } from 'date-fns';
 import { sessionFor, type SessionKey } from './plan';
 import { LEG_SESSIONS, type RoutineKey } from './routine';
-import { SESSIONS } from './sessions';
+import { gymSession } from './sessions';
 import type { ISODate } from './types';
 import { parseLocalDate } from '../lib/dates';
 
@@ -33,7 +33,7 @@ export function previousDate(date: ISODate): ISODate {
 
 /** First `n` exercise names of a lifting session (the heavy compounds go first in this plan). */
 export function keyLifts(session: SessionKey, n = 2): string[] {
-  return (SESSIONS[session] ?? []).slice(0, n).map((e) => e.name);
+  return gymSession(session).slice(0, n).map((e) => e.name);
 }
 
 const FREE_DAYS: SessionKey[] = ['rest', 'saturday'];

@@ -39,6 +39,7 @@ const pages = {
   TrainHome: () =>
     import("./v1/TrainHome").then((m) => ({ default: m.TrainHome })),
   Shape: () => import("./v1/Shape").then((m) => ({ default: m.Shape })),
+  Gym: () => import("./v1/Gym").then((m) => ({ default: m.Gym })),
   Squash: () => import("./v1/Squash").then((m) => ({ default: m.Squash })),
   Recovery: () => insights().then((m) => ({ default: m.Recovery })),
   Sleep: () => insights().then((m) => ({ default: m.Sleep })),
@@ -81,6 +82,7 @@ const Dashboard = lazy(pages.Dashboard);
 const TrainHome = lazy(pages.TrainHome);
 const Shape = lazy(pages.Shape);
 const Squash = lazy(pages.Squash);
+const Gym = lazy(pages.Gym);
 const Recovery = lazy(pages.Recovery);
 const Sleep = lazy(pages.Sleep);
 const BodyAge = lazy(pages.BodyAge);
@@ -214,6 +216,7 @@ export default function App() {
                 <Route path="/sleep" element={<Sleep />} />
                 <Route path="/body-age" element={<BodyAge />} />
                 <Route path="/shape" element={<Shape />} />
+                <Route path="/gym" element={<Gym />} />
                 <Route path="/squash" element={<Squash />} />
                 <Route path="/data" element={<YourData />} />
                 <Route path="/more" element={<More />} />

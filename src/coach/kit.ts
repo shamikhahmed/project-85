@@ -73,11 +73,11 @@ export function liftOf(name: string): Lift {
 }
 
 const range = (from: number, to: number, by: number) => Array.from({ length: Math.round((to - from) / by) + 1 }, (_, i) => Math.round((from + i * by) * 100) / 100);
-/** His gym: small dumbbells in 1 kg steps, bigger ones in 2.5 kg steps. */
+/** JKSC: small dumbbells in 1 kg steps, then 2.5 kg steps to 50. Curl bars are fixed: 10, 20, 30, 40, 50. */
 const RACK: Record<Kit, number[]> = {
-  dumbbell: [...new Set([...range(1, 10, 1), ...range(2.5, 60, 2.5)])].sort((a, b) => a - b),
+  dumbbell: [...new Set([...range(1, 10, 1), ...range(2.5, 50, 2.5)])].sort((a, b) => a - b),
   barbell: range(20, 300, 2.5),
-  ez: range(10, 100, 2.5),
+  ez: [10, 20, 30, 40, 50],
   stack: range(2.5, 400, 2.5),
   body: range(0, 80, 2.5),
 };

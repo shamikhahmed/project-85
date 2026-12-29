@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { gymLibrary } from '../domain/gym';
 import { ExerciseMove } from './ExerciseMove';
 import { demoUrl } from '../domain/exerciseMedia';
 import {
@@ -46,9 +47,10 @@ export function ExerciseLibrary({
   const [muscle, setMuscle] = useState<MuscleId | 'all'>('all');
   const [where, setWhere] = useState<Setting | 'all'>('all');
 
+  const mine = useMemo(() => gymLibrary(), []);
   const groups = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-    const hits = LIBRARY.filter(
+    const hits = mine.filter(
       (e) =>
         (muscle === 'all' || e.primary === muscle) &&
         (where === 'all' || fitsSetting(e, where)) &&
@@ -60,7 +62,7 @@ export function ExerciseLibrary({
         .filter((e) => e.primary === m.id)
         .sort((a, b) => Number(b.kind === 'compound') - Number(a.kind === 'compound') || a.name.localeCompare(b.name)),
     })).filter((g) => g.items.length > 0);
-  }, [q, muscle, where]);
+  }, [q, muscle, where, mine]);
   const total = groups.reduce((n, g) => n + g.items.length, 0);
 
   return (
@@ -69,7 +71,7 @@ export function ExerciseLibrary({
         <div>
           <h1 className="wb-title">Exercise library</h1>
           <p className="muted wb-sub">
-            {LIBRARY.length} exercises, each with an animation, form cues and what it works. Add any of them to a build.
+            {mine.length} exercises you can do at your gym, each with a 3D movement and form cues. Add any of them to a build.
           </p>
         </div>
         <input
@@ -110,7 +112,7 @@ export function ExerciseLibrary({
           ))}
         </div>
         <p className="dim wb-caption" aria-live="polite">
-          {total === LIBRARY.length ? `${total} exercises` : `${total} of ${LIBRARY.length} exercises`}
+          {total === mine.length ? `${total} exercises` : `${total} of ${mine.length} exercises`}
         </p>
       </section>
 

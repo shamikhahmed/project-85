@@ -1,5 +1,5 @@
 import type { PlannedSession } from '../domain/plan';
-import { SESSIONS, lightenLegs, type PlanExercise } from '../domain/sessions';
+import { gymSession, lightenLegs, type PlanExercise } from '../domain/sessions';
 import type { WorkoutEntry } from '../domain/types';
 import { parseRestSeconds } from '../domain/restTimer';
 import { LEG_SESSIONS, type RoutineKey } from '../domain/routine';
@@ -7,7 +7,7 @@ import { LEG_SESSIONS, type RoutineKey } from '../domain/routine';
 /** The list of exercises behind a planned day. */
 export const dayKeyOf = (s: PlannedSession, date: string): string => (date === '2027-01-15' ? 'pump' : s.key === 'saturday' ? 'arms' : s.key);
 export const exercisesFor = (key: string, light = false): PlanExercise[] => {
-  const list = SESSIONS[key] ?? [];
+  const list = gymSession(key);
   return light && LEG_SESSIONS.includes(key as RoutineKey) ? lightenLegs(list) : list;
 };
 

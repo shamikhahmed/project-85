@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import * as repo from '../data/repository';
 import { fallbackFor, orderedAlternatives, SWAP_REASONS, type SwapReason } from '../domain/exerciseSwap';
 import { formatClock } from '../domain/restTimer';
+import { onTheStack } from '../domain/gym';
 import { haptic } from '../lib/haptic';
 import { drawShare, sendShare } from './share';
 import { isNewBest, progressionHint } from '../lib/trainingLog';
@@ -251,6 +252,7 @@ export function Logger({ start, dayKey, history, coach, onClose, onSaved }: { st
             <button type="button" className="v-round" aria-label="Lighter" disabled={!num(todo.kg)} onClick={() => nudge(-1, 0)}>−</button>
             <div aria-live="polite">
               <span className="v-num">{todo.kg ? <>{todo.kg}<small>kg</small></> : ex.timed ? 'Hold' : 'Body'} <i>×</i> {todo.reps}{ex.timed && <small>s</small>}</span>
+              {!!todo.kg && onTheStack(ex.name, num(todo.kg) ?? 0) != null && <span className="v-sub"><b>About {onTheStack(ex.name, num(todo.kg) ?? 0)} on the stack</b>, it counts in pounds</span>}
               <span className="v-sub">{tip ?? ex.why ?? hint}</span>
             </div>
             <button type="button" className="v-round" aria-label="Heavier" onClick={() => nudge(1, 0)}>+</button>

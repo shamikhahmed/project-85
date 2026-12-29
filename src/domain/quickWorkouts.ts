@@ -1,4 +1,5 @@
 /** Ready-made 6–30 minute sessions for days without the full plan. */
+import { atGym, forGym } from './gym';
 import type { PlayerExercise } from './workoutPlayer';
 
 export interface QuickMove {
@@ -151,3 +152,10 @@ export function quickPlayerExercises(w: QuickWorkout): PlayerExercise[] {
   }
   return Array.from({ length: w.rounds }, (_, i) => w.moves.map((q) => toEx(q, [[label(i), q.dose, '']]))).flat();
 }
+
+/** The ready-made sessions with only what his gym has. */
+export const quickForGym = (): QuickWorkout[] =>
+  QUICK_WORKOUTS.map((w) => {
+    if (w.moves.every((q) => atGym(q.name))) return w;
+    return { ...w, kit: /band/i.test(w.kit) ? 'Light cables at the gym' : w.kit, moves: w.moves.map((q) => (atGym(q.name) ? q : { ...q, name: forGym(q.name), cue: /band/i.test(q.name) ? 'Very light and slow.' : q.cue })) };
+  });

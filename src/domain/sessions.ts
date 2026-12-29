@@ -2,6 +2,7 @@
 import plan from './trainingPlan.json';
 import { groupsForMuscle } from './muscleRecovery';
 import { loggedSetRow } from '../lib/trainingLog';
+import { forGym } from './gym';
 import type { WorkoutEntry } from './types';
 
 export interface PlanExercise {
@@ -145,3 +146,11 @@ export function lightenLegs(list: PlanExercise[]): PlanExercise[] {
   });
 }
 
+
+/** A plan day with only what his gym has. The stand-in keeps the sets, the place in the day and the swaps. */
+export function gymSession(key: string): PlanExercise[] {
+  return (SESSIONS[key] ?? []).map((e) => {
+    const name = forGym(e.name, e.alts);
+    return { ...e, name, blockB: e.blockB && forGym(e.blockB, e.alts), alts: [...new Set(e.alts.map((a) => forGym(a)))].filter((a) => a !== name) };
+  });
+}

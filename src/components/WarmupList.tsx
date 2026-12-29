@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import './ExerciseMedia.css';
 import { demoUrl } from '../domain/exerciseMedia';
+import { forGym } from '../domain/gym';
 import { ExerciseMove } from './ExerciseMove';
 
 /** Warm-up / cool-down rows: thumbnail, dose, cue; tap to see the animation and a video link. */
@@ -8,7 +9,9 @@ export function WarmupList({ rows }: { rows: (string[] | [string, string, string
   const [open, setOpen] = useState<string | null>(null);
   return (
     <ul className="wu-list">
-      {rows.map(([name, dose, cue]) => {
+      {rows.map(([asked, dose, said]) => {
+        const name = forGym(asked);
+        const cue = name === asked ? said : 'Very light and slow.';
         const isOpen = open === name;
         return (
           <li key={name} className={isOpen ? 'open' : ''}>

@@ -1,4 +1,5 @@
 /** Exercise swap helpers — machine busy / broken / pain fallbacks. */
+import { atGym, forGym } from './gym';
 
 export type SwapReason = 'busy' | 'broken' | 'not_available' | 'pain';
 
@@ -90,8 +91,8 @@ export function orderedAlternatives(
   fallback: string,
   reason: SwapReason | null,
 ): string[] {
-  const uniq = [...alts.slice(0, 2), fallback].filter(
-    (v, i, a) => v && a.findIndex((x) => x.toLowerCase() === v.toLowerCase()) === i,
+  const uniq = [...alts.slice(0, 2).map((a) => forGym(a)), fallback].filter(
+    (v, i, a) => v && atGym(v) && a.findIndex((x) => x.toLowerCase() === v.toLowerCase()) === i,
   );
   if (reason !== 'pain') return uniq;
   // Put fallback (usually bodyweight / DB) first for pain.

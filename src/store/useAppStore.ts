@@ -1,3 +1,4 @@
+import { setGym } from '../domain/gym';
 import { create } from 'zustand';
 import { buildDayAggregate } from '../lib/aggregates';
 import { computeDayScore, nextActions } from '../lib/discipline';
@@ -65,6 +66,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       const settings = await repo.ensureInitialized();
       const foodLibrary = await repo.getFoodLibrary();
       const latestWeightKg = await loadLatestPrimaryWeight();
+      setGym(settings.gymKit);
       set({ settings, foodLibrary, latestWeightKg, ready: true, error: null });
       void requestPersistentStorage();
       await get().refreshDay();
@@ -87,6 +89,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   refreshSettings: async () => {
     const settings = await repo.getSettings();
+    setGym(settings.gymKit);
     set({ settings });
     await get().refreshDay();
   },

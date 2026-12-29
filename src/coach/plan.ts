@@ -4,6 +4,7 @@
  * in the week are added to whatever day it is.
  */
 import { EXERCISE_BY_ID, muscleWords } from '../domain/exerciseLibrary';
+import { atGym } from '../domain/gym';
 import type { MuscleStatus } from '../domain/muscleRecovery';
 import type { WorkoutEntry } from '../domain/types';
 import type { Muscle } from '../move3d/poses';
@@ -34,30 +35,30 @@ type Slot = {
 };
 const s = (ladder: string[], alt: string, group: Group, reps: [number, number], rest: number, sets = 3): Slot => ({ ladder, alt, group, reps, rest, sets });
 export const SLOTS = {
-  upperPress: s(['machine-incline', 'incline-db', 'incline-db', 'incline-bb'], 'smith-incline', 'push', [6, 10], 150, 4),
+  upperPress: s(['smith-incline', 'incline-db', 'incline-db', 'incline-bb'], 'smith-incline', 'push', [6, 10], 150, 4),
   flatPress: s(['machine-press', 'db-bench', 'bb-bench', 'bb-bench'], 'smith-bench', 'push', [6, 10], 150),
   fly: s(['pec-deck', 'low-high-fly', 'low-high-fly', 'incline-db-fly'], 'cable-fly', 'push', [10, 15], 75),
   vertical: s(['lat-pulldown', 'lat-pulldown', 'pull-up', 'pull-up'], 'close-pulldown', 'pull', [6, 10], 135, 4),
-  row: s(['machine-row', 'cable-row', 'db-row', 'tbar-row'], 'incline-db-row', 'pull', [8, 12], 120),
+  row: s(['cable-row', 'cable-row', 'db-row', 'bb-row'], 'incline-db-row', 'pull', [8, 12], 120),
   latIso: s(['straight-arm', 'straight-arm', 'db-pullover', 'db-pullover'], 'close-pulldown', 'pull', [10, 15], 75),
   press: s(['machine-shoulder-press', 'db-shoulder-press', 'db-shoulder-press', 'ohp'], 'arnold', 'shoulders', [6, 10], 135),
-  side: s(['db-lateral', 'cable-lateral', 'cable-lateral', 'cable-lateral'], 'machine-lateral', 'shoulders', [12, 20], 60, 4),
-  side2: s(['machine-lateral', 'db-lateral', 'db-lateral', 'machine-lateral'], 'cable-lateral', 'shoulders', [12, 20], 60),
+  side: s(['db-lateral', 'cable-lateral', 'cable-lateral', 'cable-lateral'], 'db-lateral', 'shoulders', [12, 20], 60, 4),
+  side2: s(['cable-lateral', 'db-lateral', 'db-lateral', 'db-lateral'], 'db-front-raise', 'shoulders', [12, 20], 60),
   rear: s(['reverse-pec-deck', 'rope-rear-row', 'cable-rear-fly', 'cable-rear-fly'], 'db-rear-fly', 'shoulders', [12, 20], 60),
   curl: s(['db-curl', 'ez-curl', 'ez-curl', 'bb-curl'], 'cable-curl', 'arms', [8, 12], 90),
   curlLong: s(['cable-curl', 'incline-curl', 'incline-curl', 'incline-curl'], 'db-curl', 'arms', [10, 15], 75),
   hammer: s(['hammer-curl', 'hammer-curl', 'rope-hammer-curl', 'cross-hammer'], 'rope-hammer-curl', 'arms', [10, 15], 60, 2),
   triLong: s(['db-overhead-ext', 'overhead-cable-ext', 'overhead-cable-ext', 'skull-crusher'], 'db-overhead-ext', 'triceps', [10, 15], 75),
-  triOuter: s(['rope-pushdown', 'rope-pushdown', 'vbar-pushdown', 'close-grip-bench'], 'machine-ext', 'triceps', [8, 12], 75),
-  absTop: s(['machine-crunch', 'cable-crunch', 'cable-crunch', 'cable-crunch'], 'decline-crunch', 'core', [10, 15], 60),
+  triOuter: s(['rope-pushdown', 'rope-pushdown', 'vbar-pushdown', 'close-grip-bench'], 'db-lying-ext', 'triceps', [8, 12], 75),
+  absTop: s(['cable-crunch', 'cable-crunch', 'cable-crunch', 'cable-crunch'], 'decline-crunch', 'core', [10, 15], 60),
   absLow: s(['reverse-crunch', 'hanging-knee-raise', 'hanging-knee-raise', 'hanging-knee-raise'], 'lying-leg-raise', 'core', [8, 15], 60),
-  absHold: s(['plank', 'dead-bug', 'ab-wheel', 'ab-wheel'], 'plank', 'core', [8, 12], 60, 2),
+  absHold: s(['plank', 'dead-bug', 'dead-bug', 'dead-bug'], 'side-plank', 'core', [8, 12], 60, 2),
   sides: s(['bicycle-crunch', 'russian-twist', 'russian-twist', 'russian-twist'], 'side-plank', 'core', [12, 20], 45, 2),
-  quad: s(['leg-press', 'hack-squat', 'back-squat', 'back-squat'], 'leg-press', 'legs', [6, 10], 165, 4),
+  quad: s(['leg-press', 'smith-squat', 'back-squat', 'back-squat'], 'leg-press', 'legs', [6, 10], 165, 4),
   quadIso: s(['leg-ext', 'leg-ext', 'leg-ext', 'bss'], 'leg-ext', 'legs', [10, 15], 75, 3),
-  hinge: s(['db-rdl', 'rdl', 'rdl', 'rdl'], 'hyperextension', 'hinge', [8, 12], 135),
-  hamCurl: s(['seated-leg-curl', 'seated-leg-curl', 'lying-leg-curl', 'lying-leg-curl'], 'lying-leg-curl', 'hinge', [10, 15], 75),
-  calf: s(['standing-calf', 'standing-calf', 'leg-press-calf', 'standing-calf'], 'seated-calf', 'calves', [10, 15], 60),
+  hinge: s(['db-rdl', 'rdl', 'rdl', 'rdl'], 'pull-through', 'hinge', [8, 12], 135),
+  hamCurl: s(['seated-leg-curl', 'seated-leg-curl', 'seated-leg-curl', 'seated-leg-curl'], 'sl-rdl', 'hinge', [10, 15], 75),
+  calf: s(['leg-press-calf', 'leg-press-calf', 'smith-calf', 'smith-calf'], 'db-calf', 'calves', [10, 15], 60),
 } satisfies Record<string, Slot>;
 export type SlotId = keyof typeof SLOTS;
 
@@ -132,20 +133,23 @@ export interface CoachRow {
 export function rowFor(slot: SlotId, ctx: { model: StrengthModel; sessions: Map<Group, number>; easy: boolean; extra?: boolean; sets?: number }): CoachRow {
   const t: Slot = SLOTS[slot];
   const lvl = levelOf(ctx.model, t.group, ctx.sessions.get(t.group) ?? 0);
-  let id = t.ladder[lvl];
+  // Only what his gym has: the step he is on, else the nearest easier one, else harder, else the stand-in.
+  const has = (x: string) => atGym(EXERCISE_BY_ID.get(x)!.name);
+  const at = (l: number) => [...t.ladder.slice(0, l + 1).reverse(), ...t.ladder.slice(l + 1), t.alt].find(has) ?? t.ladder[l];
+  let id = at(lvl);
   let note: string | null = null;
   const nameOf = (x: string) => EXERCISE_BY_ID.get(x)!.name;
   const news = (x: string) => !ctx.model.seen.has(liftOf(nameOf(x)).key);
-  if (stuck(ctx.model, nameOf(id)) && t.alt !== id) {
+  if (stuck(ctx.model, nameOf(id)) && t.alt !== id && has(t.alt)) {
     note = `${nameOf(id)} has not moved for weeks, so a different angle for a while`;
     id = t.alt;
-  } else if (lvl > 0 && t.ladder[lvl] !== t.ladder[lvl - 1] && news(id) && !news(t.ladder[lvl - 1])) note = `You have outgrown ${nameOf(t.ladder[lvl - 1]).toLowerCase()}. This is the next step up.`;
+  } else if (lvl > 0 && id !== at(lvl - 1) && news(id) && !news(at(lvl - 1))) note = `You have outgrown ${nameOf(at(lvl - 1)).toLowerCase()}. This is the next step up.`;
   const e = EXERCISE_BY_ID.get(id)!;
   const small = t.reps[1] >= 12;
   return {
     slot, name: e.name, muscle: muscleWords(e).replace(/^./, (x) => x.toUpperCase()).replace(/\bdelts\b/, 'shoulders'), range: t.reps, rest: t.rest, cues: e.cues,
     sets: Math.max(2, (ctx.sets ?? t.sets) - (ctx.easy ? 1 : 0)),
-    alts: [...new Set([t.alt, ...t.ladder])].filter((x) => x !== id).map(nameOf),
+    alts: [...new Set([t.alt, ...t.ladder])].filter((x) => x !== id && has(x)).map(nameOf),
     drop: lvl >= 2 && small && !ctx.easy && t.group !== 'core',
     note, extra: !!ctx.extra,
   };

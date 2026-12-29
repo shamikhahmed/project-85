@@ -1663,3 +1663,20 @@ button.v-card:active,
   .v-ring.v-story-ring { height: 210px; width: 210px; }
   .v-story .v-story-ring .v-num { font-size: 6rem; }
 }
+.v-kit button[aria-checked='false'] b {
+  color: var(--text-muted);
+}
+.v-tickbox {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 0 0 2px var(--text-muted);
+}
+.v-tickbox.on {
+  background: var(--accent);
+  color: var(--v-card);
+  box-shadow: none;
+}

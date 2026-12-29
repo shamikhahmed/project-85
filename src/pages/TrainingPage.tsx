@@ -69,7 +69,7 @@ import {
   type RoutineKey,
   type RoutineWeek,
 } from '../domain/routine';
-import { SESSIONS, SESSION_CARDIO, lightenLegs, squashBefore, type PlanExercise } from '../domain/sessions';
+import { gymSession, SESSION_CARDIO, lightenLegs, squashBefore, type PlanExercise } from '../domain/sessions';
 import { RoutineEditor } from '../components/RoutineEditor';
 import { SquashPanel } from '../components/SquashPanel';
 import { QuickWorkouts } from '../components/QuickWorkouts';
@@ -228,7 +228,7 @@ function PlanTraining({ onQuick }: { onQuick?: () => void }) {
     return squashBefore([], on >= 0 && week[(on + 6) % 7] === 'squash', false);
   }, [isLower, day, todayKey, today, history, routines, week, settings?.skippedSessions]);
   const exercises = useMemo(() => {
-    const list = SESSIONS[day] ?? [];
+    const list = gymSession(day);
     return legCheck?.light ? lightenLegs(list) : list;
   }, [day, legCheck]);
   const displayName = useCallback(

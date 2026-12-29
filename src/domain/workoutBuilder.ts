@@ -56,6 +56,7 @@ import {
   type MuscleId,
   type Setting,
 } from './exerciseLibrary';
+import { atGym } from './gym';
 import type { MuscleStatus } from './muscleRecovery';
 import type { PlayerExercise } from './workoutPlayer';
 import { parseRepRange } from '../lib/trainingLog';
@@ -302,7 +303,7 @@ export function indirectCoverage(e: LibExercise, m: MuscleId): Record<string, nu
 }
 
 export function isAllowed(e: LibExercise, setting: Setting, shoulderCaution = false): boolean {
-  return fitsSetting(e, setting) && !(shoulderCaution && SHOULDER_RISK.has(e.id));
+  return fitsSetting(e, setting) && (setting === 'home' || atGym(e.name)) && !(shoulderCaution && SHOULDER_RISK.has(e.id));
 }
 
 /** Whether `e` can fill a slot for `m` (its primary, or listed under `also`). */

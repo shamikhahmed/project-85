@@ -199,6 +199,7 @@ export function YourData() {
 
 const LINKS: [string, string, string][] = [
   ['/data', 'Your data', 'Fitbit, Strava, Apple Health, backup'],
+  ['/gym', 'My gym', 'The machines JKSC has'],
   ['/log', 'Log', 'Food, water, steps, cigarettes, any day'],
   ['/settings', 'Settings', 'Targets, reminders, theme, restore'],
   ['/history', 'History', 'Every day you logged'],

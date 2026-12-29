@@ -236,6 +236,8 @@ export interface AppSettings {
   supplementLog?: Record<string, string[]>;
   /** Sunday of the last weekly report the user dismissed. */
   weeklyReportSeen?: string;
+  /** My gym: his corrections to what the gym has (see domain/gym.ts). */
+  gymKit?: Record<string, boolean>;
   /** First-open app tour finished. */
   tourDone?: boolean;
   /** Workouts saved from the muscle builder (Train → Build). */

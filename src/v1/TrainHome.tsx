@@ -185,6 +185,7 @@ export function TrainHome() {
         ))}
       </div>
       <div className="v-tiles">
+        <Link to="/gym" className="v-tile">My gym<span className="v-sub">What JKSC has</span></Link>
         <Link to="/squash" className="v-tile">Squash<span className="v-sub">Live score and record</span></Link>
         <Link to="/train/plan?tab=library" className="v-tile">Exercise library<span className="v-sub">How to do each one</span></Link>
         <Link to="/train/plan?tab=build" className="v-tile">Build your own<span className="v-sub">Pick muscles and time</span></Link>

@@ -4,7 +4,7 @@ import * as repo from '../data/repository';
 import { useAppStore } from '../store/useAppStore';
 import { parseLocalDate, toLocalISODate } from '../lib/dates';
 import { CUSTOM_NOTE_PREFIX, lastLogsByName } from '../lib/trainingLog';
-import { QUICK_WORKOUTS, quickPlayerExercises, quickTitle, type QuickWorkout } from '../domain/quickWorkouts';
+import { quickForGym, quickPlayerExercises, quickTitle, type QuickWorkout } from '../domain/quickWorkouts';
 import type { WorkoutEntry } from '../domain/types';
 import { WarmupList } from './WarmupList';
 import { WorkoutPlayer } from './WorkoutPlayer';
@@ -33,7 +33,7 @@ export function QuickWorkouts() {
     void load();
   }, [load]);
 
-  const list = QUICK_WORKOUTS.filter(FILTERS.find((f) => f.id === filter)!.test);
+  const list = quickForGym().filter(FILTERS.find((f) => f.id === filter)!.test);
   const players = useMemo(() => (playing ? quickPlayerExercises(playing.w) : []), [playing]);
   const lastKg = useMemo(
     () =>

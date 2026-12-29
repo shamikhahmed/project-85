@@ -105,6 +105,16 @@ describe('weight coach', () => {
     expect(step(60, 'barbell', 1)).toBe(62.5);
     expect(step(1, 'dumbbell', -1)).toBe(1);
   });
+  it('earns a 10 kg jump on fixed curl bars with reps first', () => {
+    const m = new StrengthModel(90);
+    const reps = [14, 14, 14];
+    reps.forEach((r, i) => m.learn('EZ-bar curl', [{ kind: 'work', kg: 20, reps: r, rpe: 9 }], day(i * 3)));
+    const t = prescribe(m, 'EZ-bar curl', [8, 12], ok, { kg: 20, reps: 14, rpe: 9 });
+    expect(t.kg).toBe(20);
+    expect(t.reps).toBeGreaterThan(12);
+    for (let i = 3; i < 9; i++) m.learn('EZ-bar curl', [{ kind: 'work', kg: 20, reps: 18, rpe: 9 }], day(i * 3));
+    expect(prescribe(m, 'EZ-bar curl', [8, 12], ok, { kg: 20, reps: 18, rpe: 9 }).kg).toBe(30);
+  });
   it('handles pull-ups, holds and bodyweight moves', () => {
     const m = new StrengthModel(90);
     const p = prescribe(m, 'Pull-up', [5, 8], ok, null);
