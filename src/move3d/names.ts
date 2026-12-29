@@ -10,6 +10,24 @@ const RULES: [RegExp, Move3DId][] = [
   [/greatest stretch/, 'greatest'],
   [/ankle/, 'ankle'],
   [/calf stretch/, 'calfStretch'],
+  [/leg press calf|calf press/, 'pressCalf'],
+  [/single.?leg.*(rdl|deadlift)/, 'oneLegHinge'],
+  [/good morning/, 'goodMorning'],
+  [/pull.?through/, 'pullThrough'],
+  [/t.?bar row/, 'tbarRow'],
+  [/low.?to.?high/, 'flyUp'],
+  [/high.?to.?low/, 'flyDown'],
+  [/machine shoulder press|shoulder press machine/, 'shoulderMachine'],
+  [/arnold/, 'arnold'],
+  [/cable front raise/, 'cableFront'],
+  [/overhead cable curl|cable overhead curl/, 'highCurl'],
+  [/v.?bar pushdown/, 'barPushdown'],
+  [/(dumbbell|db) (lying|skull)|lying (dumbbell|db)/, 'lyingExtension'],
+  [/cable kickback/, 'cableKick'],
+  [/bench dip/, 'benchDip'],
+  [/cable shrug/, 'cableShrug'],
+  [/barbell reverse wrist|barbell rev/, 'barWristUp'],
+  [/barbell wrist/, 'barWrist'],
   [/scap push/, 'wallPush'],
   [/hip flexor/, 'hipFlexor'],
   [/figure.?4/, 'figure4'],
@@ -63,7 +81,7 @@ const RULES: [RegExp, Move3DId][] = [
   [/front raise|y.?raise/, 'frontRaise'],
   [/smith.*(shoulder|overhead|military|seated press)/, 'smithPress'],
   [/(standing|barbell).*(overhead|shoulder|military) press|(overhead|shoulder|military) press.*(standing|barbell)/, 'barPress'],
-  [/shoulder press|overhead press|military|arnold|landmine press|seated (dumbbell |db |smith )?press|smith seated/, 'overheadPress'],
+  [/shoulder press|overhead press|military|landmine press|seated (dumbbell |db |smith )?press|smith seated/, 'overheadPress'],
   [/pallof/, 'pallof'],
   [/pec deck|machine fly/, 'pecDeck'],
   [/\bfly\b|crossover/, 'fly'],
@@ -133,7 +151,7 @@ const RULES: [RegExp, Move3DId][] = [
 ];
 
 /** The body moves this way, but the kit in his hands is not the same. The screen says so. */
-const NEAR = /\bband(ed)?\b|kettlebell|machine (dip|lateral|shoulder|shrug|triceps)|lateral raise machine|triceps extension machine|concentration|spider|zottman|bench dip|smith.*(row|wrist|lunge|upright|close)|landmine|trx|stair|elliptical|rower|incline walk|\bt-bar|sissy|nordic|glute-ham|cable (shrug|hip|front|reverse|wrist|kickback)|front squat|y-raise|arnold|incline (dumbbell shrug|side plank)|decline (push|fly|dumbbell)|dumbbell decline|45-degree|wrist roller|barbell (reverse )?wrist|lying dumbbell|dumbbell lying|leg press calf|calf press|floor press|towel|single-leg (dumbbell rdl|glute)|high-to-low|low-to-high|march|cable overhead curl|overhead cable curl|v-bar|glute kickback machine|back extension|pull-through|good morning|kneeling triceps/i;
+const NEAR = /\bband(ed)?\b|kettlebell|machine (dip|lateral|shrug|triceps)|lateral raise machine|triceps extension machine|concentration|spider|zottman|smith.*(row|wrist|lunge|upright|close)|landmine|trx|stair|elliptical|rower|incline walk|landmine row|sissy|nordic|glute-ham|cable (hip|reverse|wrist)|front squat|y-raise|arnold|incline (dumbbell shrug|side plank)|decline (push|fly|dumbbell)|dumbbell decline|45-degree|wrist roller|floor press|towel|single-leg glute|march|glute kickback machine|back extension|band pull-through|kneeling triceps/i;
 export const isNear = (name: string): boolean => NEAR.test(name) && move3dFor(name) != null;
 
 export function move3dFor(name: string): Move3DId | null {

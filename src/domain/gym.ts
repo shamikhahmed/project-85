@@ -22,7 +22,7 @@ export const GYM_ITEMS: GymItem[] = [
   g('decline', 'Decline bench', 'With leg rollers and a bar', 'seen', 'Free weights'),
   g('smith', 'Smith machine', 'The bar on rails', 'seen', 'Free weights'),
   g('preacher', 'Preacher bench for a bar', 'The curl machine is separate', 'no', 'Free weights'),
-  g('tbar', 'T-bar or landmine', '', 'no', 'Free weights'),
+  g('tbar', 'T-bar row', 'Foot plates and a loaded arm, by the dumbbells', 'seen', 'Free weights'),
   g('kettlebell', 'Kettlebells', '', 'no', 'Free weights'),
   g('bands', 'Bands', '', 'no', 'Free weights'),
 

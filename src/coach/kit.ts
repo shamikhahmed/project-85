@@ -11,6 +11,8 @@ const byName = new Map(LIBRARY.map((e) => [e.name.toLowerCase(), e]));
 export const libOf = (name: string): LibExercise | undefined => byName.get(name.trim().toLowerCase());
 
 const GROUP: Partial<Record<Move3DId, Group>> = {
+  flyUp: 'push', flyDown: 'push', shoulderMachine: 'shoulders', arnold: 'shoulders', cableFront: 'shoulders', tbarRow: 'pull', cableShrug: 'pull', highCurl: 'arms', barWrist: 'arms', barWristUp: 'arms',
+  barPushdown: 'triceps', lyingExtension: 'triceps', cableKick: 'triceps', benchDip: 'triceps', goodMorning: 'hinge', oneLegHinge: 'hinge', pullThrough: 'hinge', pressCalf: 'calves',
   benchPress: 'push', dumbbellPress: 'push', inclinePress: 'push', chestMachine: 'push', inclineBar: 'push', smithBench: 'push', smithIncline: 'push', declinePress: 'push', pushUp: 'push', dip: 'push', fly: 'push', pecDeck: 'push',
   overheadPress: 'shoulders', lateralRaise: 'shoulders', cableLateral: 'shoulders', frontRaise: 'shoulders', reverseFly: 'shoulders', facePull: 'shoulders', smithPress: 'shoulders', barPress: 'shoulders',
   pulldown: 'pull', pullUp: 'pull', row: 'pull', chestRow: 'pull', bentRow: 'pull', straightArm: 'pull', shrug: 'pull', barShrug: 'pull', smithShrug: 'pull', rowOne: 'pull', closePulldown: 'pull', underPulldown: 'pull', assistPullUp: 'pull',
@@ -24,6 +26,7 @@ const GROUP: Partial<Record<Move3DId, Group>> = {
 
 /** One-rep strength as a share of bodyweight for someone with a few months of training. Dumbbells: each hand. */
 const SHARE: Partial<Record<Move3DId, number>> = {
+  flyUp: 0.17, flyDown: 0.22, shoulderMachine: 0.5, arnold: 0.19, cableFront: 0.24, tbarRow: 0.62, cableShrug: 0.8, highCurl: 0.15, barWrist: 0.24, barWristUp: 0.16, barPushdown: 0.42, lyingExtension: 0.12, cableKick: 0.1, goodMorning: 0.45, oneLegHinge: 0.22, pullThrough: 0.5, pressCalf: 1.6,
   inclineBar: 0.64, smithBench: 0.8, smithIncline: 0.66, declinePress: 0.8, smithPress: 0.52, barPress: 0.5, barShrug: 1.1, smithShrug: 1.1, rowOne: 0.4, closePulldown: 0.8, underPulldown: 0.78, preacher: 0.36, preacherDb: 0.14, curlMachine: 0.42, bayesian: 0.17, smithCalf: 1.0, smithSquat: 1.0, seatedLegPress: 1.5, splitSquat: 0.24,
   benchPress: 0.78, dumbbellPress: 0.3, inclinePress: 0.26, chestMachine: 0.72, dip: 1.1, fly: 0.2, pecDeck: 0.6,
   overheadPress: 0.21, lateralRaise: 0.115, cableLateral: 0.095, frontRaise: 0.12, reverseFly: 0.105, facePull: 0.36,

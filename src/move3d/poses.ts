@@ -553,6 +553,89 @@ export const MOVES3D = {
     a: { hip: [0, 0.13, -0.1], lean: -14, leg: { foot: [0.36, 0.07, 0.48], pole: [1, 0.16, 0.1], out: 30 }, legR: { foot: [-0.36, 0.07, 0.48], pole: [1, 0.16, 0.1], out: 30 }, arm: { hand: [0.26, 0.03, -0.44], pole: [0.8, 0.2, -0.6], flat: [0.3, 0, -1] } },
     b: { hip: [0, 0.13, -0.1], lean: -14, leg: { foot: [0.36, 0.07, 0.48], pole: [-1, 0.16, 0.1], out: -30 }, legR: { foot: [-0.36, 0.07, 0.48], pole: [-1, 0.16, 0.1], out: -30 }, arm: { hand: [0.26, 0.03, -0.44], pole: [0.8, 0.2, -0.6], flat: [0.3, 0, -1] } },
   },
+  // ---- same lift, its own kit
+  tbarRow: {
+    on: { midBack: 1, lats: 0.9, rearDelt: 0.4, biceps: 0.4 }, gear: { kind: 'handles', lever: [0.05, 0.08, 1.0] }, frame: [{ at: [0.24, 0.02, -0.02], size: [0.3, 0.04, 0.46], kind: 'steel' }, { at: [-0.24, 0.02, -0.02], size: [0.3, 0.04, 0.46], kind: 'steel' }, foot(0.98, 0.7)], cam: { yaw: 118, pitch: 14, look: [0, 0.78, 0.2], dist: 3.3 },
+    a: { hip: [0, 0.89, -0.26], lean: 54, bend: -4, head: -24, leg: { foot: [0.22, 0.118, -0.02], out: 10 }, arm: { hand: [0.24, 0.6, 0.22], pole: [0.4, 0, -1], grip: FWD } },
+    b: { hip: [0, 0.89, -0.26], lean: 50, bend: -6, head: -24, squeeze: 24, leg: { foot: [0.22, 0.118, -0.02], out: 10 }, arm: { hand: [0.24, 0.9, 0.1], pole: [0.5, 0.4, -1], grip: FWD } },
+  },
+  flyUp: {
+    on: { chest: 1, frontDelt: 0.5 }, gear: { kind: 'handles', cable: [1.15, 0.12, -0.25], each: true }, cam: { yaw: 28, pitch: 6, look: [0, 1.0, 0], dist: 3.3 },
+    a: soft({ lean: 6, squeeze: 8, arm: { hand: [0.5, 0.82, 0.02], pole: [0.3, 0, -1], grip: [0.2, 0.2, 1] } }),
+    b: soft({ lean: 2, squeeze: -4, arm: { hand: [0.07, 1.42, 0.5], pole: [1, -0.5, -0.2], grip: [0.05, 1, 0.3] } }),
+  },
+  flyDown: {
+    on: { chest: 1, frontDelt: 0.25 }, gear: { kind: 'handles', cable: [1.15, 2.2, -0.2], each: true }, cam: { yaw: 28, pitch: 6, look: [0, 1.15, 0], dist: 3.5 },
+    a: soft({ lean: 16, squeeze: 12, arm: { hand: [0.7, 1.45, 0.14], pole: [0.3, -0.3, -1], grip: [0.15, 0.55, 1] } }),
+    b: soft({ lean: 20, squeeze: -6, arm: { hand: [0.08, 0.86, 0.44], pole: [1, 0.3, -0.35], grip: [0.05, 0.4, 0.9] } }),
+  },
+  shoulderMachine: {
+    on: { frontDelt: 1, sideDelt: 0.6, triceps: 0.5 }, gear: { kind: 'handles', lever: [0.52, 1.0, -0.34] }, frame: [...SEAT, post(0.52, -0.36, 1.5), post(-0.52, -0.36, 1.5), { at: [0, 1.5, -0.36], size: [1.09, 0.05, 0.05], kind: 'steel' }], cam: { yaw: 40, pitch: 8, look: [0, 1.0, 0], dist: 3.5 },
+    a: { hip: sitHip, lean: -8, leg: sitLegs, arm: { hand: [0.38, 1.24, 0.08], pole: [0.7, -1, 0.15], grip: IN } },
+    b: { hip: sitHip, lean: -8, leg: sitLegs, arm: { hand: [0.3, 1.68, 0.04], pole: [1, -0.3, 0.2], grip: IN } },
+  },
+  arnold: {
+    on: { frontDelt: 1, sideDelt: 0.7, triceps: 0.45 }, gear: { kind: 'dumbbells' }, frame: SEAT, cam: { yaw: 34, pitch: 6, look: [0, 0.98, 0] },
+    a: { hip: sitHip, lean: -8, leg: sitLegs, arm: { hand: [0.16, 1.22, 0.2], pole: [0.4, -1, 0.3], grip: OUT } },
+    b: { hip: sitHip, lean: -8, leg: sitLegs, arm: { hand: [0.17, 1.82, -0.04], pole: [1, -0.1, 0.1], grip: IN } },
+  },
+  cableFront: {
+    on: { frontDelt: 1, chest: 0.2 }, gear: { kind: 'bar', cable: [0, 0.1, -0.75] }, cam: { yaw: 62, pitch: 5, look: [0, 0.95, 0], dist: 3.4 },
+    a: soft({ lean: 6, leg: { foot: [0.24, 0.078, 0], out: 14 }, arm: { hand: [0.16, 0.84, 0.18], pole: [0.3, 0, -1], grip: IN } }),
+    b: soft({ lean: 2, leg: { foot: [0.24, 0.078, 0], out: 14 }, arm: { hand: [0.16, 1.4, 0.56], pole: [0.5, -0.6, 0], grip: IN } }),
+  },
+  highCurl: {
+    on: { biceps: 1, forearms: 0.3 }, gear: { kind: 'handles', cable: [1.25, 1.75, 0.0], each: true }, cam: { yaw: 20, pitch: 6, look: [0, 1.15, 0], dist: 3.5 },
+    a: soft({ arm: { upper: [1, 0.08, 0.1], fore: [1, 0.12, 0.12], grip: [0, 0.2, -1] } }),
+    b: soft({ arm: { upper: [1, 0.08, 0.1], fore: [-0.72, 0.6, 0.1], grip: [0, 0.2, -1] } }),
+  },
+  barPushdown: {
+    on: { triceps: 1 }, gear: { kind: 'bar', cable: [0, 2.15, 0.5] }, cam: { yaw: 112, pitch: 6, look: [0, 1.15, 0.1], dist: 3.3 },
+    a: soft({ lean: 12, arm: { hand: [0.12, 1.22, 0.36], pole: [0.2, -0.6, -1], grip: IN } }),
+    b: soft({ lean: 12, arm: { hand: [0.12, 0.84, 0.24], pole: [0.2, 0, -1], grip: IN } }),
+  },
+  lyingExtension: {
+    on: { triceps: 1 }, gear: { kind: 'dumbbells' }, frame: FLAT, cam: { yaw: 58, pitch: 18, look: [0, 0.75, -0.1] },
+    a: { hip: flatHip, lean: -90, leg: flatLegs, arm: { hand: [0.16, 0.86, -0.42], pole: [0.2, 1, 0.1], grip: [0.3, 0.9, -0.3] } },
+    b: { hip: flatHip, lean: -90, leg: flatLegs, arm: { hand: [0.17, 1.19, -0.22], pole: [0.3, 0.4, 1], grip: [0.3, 0.2, -0.9] } },
+  },
+  cableKick: {
+    on: { triceps: 1, rearDelt: 0.25 }, gear: { kind: 'handles', cable: [0.2, 0.35, 1.1], single: true }, cam: { yaw: 112, pitch: 12, look: [0, 0.9, 0.15], dist: 3.4 },
+    a: { hip: [0, 0.9, -0.2], lean: 52, bend: -4, head: -22, leg: { foot: [0.17, 0.078, -0.02], out: 10 }, arm: { upper: [0.16, 0.1, -1], fore: [0.02, -1, 0.1], grip: FWD }, armR: { hand: [-0.2, 0.62, 0.1], pole: [-0.8, 0, -0.6], grip: [0.3, 0, 1] } },
+    b: { hip: [0, 0.9, -0.2], lean: 52, bend: -4, head: -22, leg: { foot: [0.17, 0.078, -0.02], out: 10 }, arm: { upper: [0.16, 0.1, -1], fore: [0.06, 0.0, -1], grip: [0, -1, 0.1] }, armR: { hand: [-0.2, 0.62, 0.1], pole: [-0.8, 0, -0.6], grip: [0.3, 0, 1] } },
+  },
+  benchDip: {
+    on: { triceps: 1, chest: 0.35, frontDelt: 0.4 }, frame: [{ at: [0, 0.42, -0.42], size: [1.1, 0.08, 0.3], kind: 'pad' }, post(0.42, -0.42, 0.38), post(-0.42, -0.42, 0.38)], cam: { yaw: 58, pitch: 8, look: [0, 0.6, 0], dist: 3.2 },
+    a: { hip: [0, 0.2, -0.14], lean: -4, leg: { foot: [0.12, 0.078, 0.66], pole: [0.1, 1, 0.2] }, arm: { hand: [0.26, 0.48, -0.36], pole: [0.3, 0.3, -1], grip: FWD } },
+    b: { hip: [0, 0.5, -0.14], lean: -4, leg: { foot: [0.12, 0.078, 0.66], pole: [0.1, 1, 0.2] }, arm: { hand: [0.26, 0.48, -0.36], pole: [0.4, 0, -1], grip: FWD } },
+  },
+  goodMorning: { on: { hamstrings: 1, glutes: 0.7, lowerBack: 0.7 }, back: true, gear: { kind: 'barbell', plate: 0.17 }, cam: { yaw: 112, pitch: 10, look: [0, 0.95, 0], dist: 3.7 }, secs: 3.4,
+    a: { hip: [0, 0.99, -0.01], lean: 4, leg: { foot: [0.18, 0.078, 0], out: 12 }, squeeze: 14, arm: { hand: [0.36, 1.46, -0.12], pole: [0.3, -1, -0.5], grip: IN } },
+    b: { hip: [0, 0.92, -0.28], lean: 66, bend: -6, head: -20, leg: { foot: [0.18, 0.078, 0], out: 12 }, squeeze: 14, arm: { hand: [0.36, 1.2, 0.1], pole: [0.3, -1, -0.2], grip: IN } } },
+  oneLegHinge: { on: { hamstrings: 1, glutes: 0.9, lowerBack: 0.3 }, gear: { kind: 'dumbbells' }, cam: { yaw: 104, pitch: 8, look: [0, 0.8, 0], dist: 3.7 }, secs: 3.4,
+    a: { hip: [0, 0.98, -0.02], lean: 4, leg: { foot: [0.08, 0.078, 0], out: 4 }, legR: { thigh: [-0.06, -1, -0.02], shin: [0, -1, -0.3], toe: 20 }, arm: { upper: [0.14, -1, 0.05], fore: [0.06, -1, 0.1], grip: IN } },
+    b: { hip: [0, 0.94, -0.12], lean: 72, bend: -4, head: -18, leg: { foot: [0.08, 0.078, 0], out: 4 }, legR: { thigh: [-0.06, -0.2, -1], shin: [0, -0.12, -1], toe: 40 }, arm: { upper: [0.1, -1, 0.02], fore: [0.02, -1, 0.06], grip: IN } } },
+  pullThrough: { on: { glutes: 1, hamstrings: 0.8 }, gear: { kind: 'rope', cable: [0, 0.3, -1.25] }, cam: { yaw: 104, pitch: 8, look: [0, 0.8, -0.2], dist: 3.7 }, secs: 3,
+    a: { hip: [0, 0.88, -0.28], lean: 66, bend: -4, head: -20, leg: { foot: [0.27, 0.078, 0.02], out: 16 }, arm: { hand: [0.05, 0.58, -0.16], pole: [0.6, 0, 1], grip: [0, 0.4, -1] } },
+    b: { hip: [0, 0.98, 0.02], lean: -2, leg: { foot: [0.27, 0.078, 0.02], out: 16 }, arm: { hand: [0.05, 0.86, 0.2], pole: [0.6, 0, -1], grip: [0, 0.4, -1] } } },
+  pressCalf: { on: { calves: 1 }, ride: 'sled', frame: [backPad([0, 0.4, -0.2], -48, 0.84), { at: [0, 0.24, -0.04], size: [0.42, 0.08, 0.36], tilt: 12, kind: 'pad' }, foot(-0.5), foot(0.2)], cam: { yaw: 66, pitch: 12, look: [0, 0.72, 0.15], dist: 3.2 },
+    a: { hip: [0, 0.42, -0.18], lean: -48, bend: 6, head: 14, leg: { foot: [0.12, 1.05, 0.45], pole: [0.3, 1, -0.6], toe: -142, out: 4 }, arm: { hand: [0.3, 0.36, 0.0], pole: [0.8, 0, -1], grip: FWD } },
+    b: { hip: [0, 0.42, -0.18], lean: -48, bend: 6, head: 14, leg: { foot: [0.12, 1.07, 0.49], pole: [0.3, 1, -0.6], toe: -120, out: 4 }, arm: { hand: [0.3, 0.36, 0.0], pole: [0.8, 0, -1], grip: FWD } } },
+  cableShrug: {
+    on: { traps: 1, forearms: 0.3 }, gear: { kind: 'bar', cable: [0, 0.1, 0.6] }, cam: { yaw: 140, pitch: 8, look: [0, 0.95, 0.1], dist: 3.4 },
+    a: soft({ shrug: -4, arm: { hand: [0.2, 0.82, 0.16], pole: [0.3, 0, -1], grip: IN } }),
+    b: soft({ shrug: 24, arm: { hand: [0.2, 0.9, 0.16], pole: [0.3, 0, -1], grip: IN } }),
+  },
+  barWrist: {
+    on: { forearms: 1 }, gear: { kind: 'bar' }, frame: BENCH, cam: { yaw: 54, pitch: 12, look: [0, 0.75, 0.2], dist: 2.8 },
+    a: { hip: sitHip, lean: 34, bend: 8, leg: sitLegs, arm: { upper: [0.1, -0.95, 0.42], fore: [0.0, -0.22, 1], grip: OUT, wrist: -42 } },
+    b: { hip: sitHip, lean: 34, bend: 8, leg: sitLegs, arm: { upper: [0.1, -0.95, 0.42], fore: [0.0, -0.22, 1], grip: OUT, wrist: 40 } },
+  },
+  barWristUp: {
+    on: { forearms: 1 }, gear: { kind: 'bar' }, frame: BENCH, cam: { yaw: 54, pitch: 12, look: [0, 0.75, 0.2], dist: 2.8 },
+    a: { hip: sitHip, lean: 34, bend: 8, leg: sitLegs, arm: { upper: [0.1, -0.95, 0.42], fore: [0.0, -0.22, 1], grip: IN, wrist: 44 } },
+    b: { hip: sitHip, lean: 34, bend: 8, leg: sitLegs, arm: { upper: [0.1, -0.95, 0.42], fore: [0.0, -0.22, 1], grip: IN, wrist: -36 } },
+  },
   // ---- what JKSC has: rails, decline bench, arm pad, seated press
   inclineBar: {
     on: { chest: 1, frontDelt: 0.6, triceps: 0.45 }, gear: { kind: 'barbell', plate: 0.2 }, frame: INCLINE, cam: { yaw: 48, pitch: 14, look: [0, 0.9, -0.05], dist: 3.4 },

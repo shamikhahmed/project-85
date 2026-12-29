@@ -12,6 +12,12 @@
 - Crunches showed a man walking ("crunch" has "run" in it). Cable glute kickback, Pallof press, hack squat, goblet squat, side plank and others now show the right movement too. Where only the equipment differs, the screen says so.
 - **My gym**: the app now knows what JKSC has, from the club's own gym tour and photos. Plans, swaps, ready-made sessions, warm-ups, the builder and the library only use that. One tap corrects a line.
 - **Machines and cables are in pounds**, exactly as the stack reads, in the plan, the logger, history and pictures. Free weights stay in kilos. Old logs are kept as they were.
+- **41 more movements for JKSC's own kit**: Smith machine lifts, assisted pull-up and dip, curl machine, seated leg press, decline bench, T-bar row and more. New exercises added for what is there.
+- **Bring in a file** (Your data): a Hevy export or your profile. You see what is in it first, and nothing is added twice or replaced.
+- **Must do, or skip if short on time**: every session is split, must-dos first, with a short version. Squash days offer a short lift as well, never legs.
+- After a week without lifting, the next session trains the whole body.
+- On assisted machines the coach takes help off as you get stronger. More weight there is no longer a "best".
+- Caffeine note under supplements, worked out from your own bedtimes. A second weight goal after the first.
 - When the next step on a machine is a big jump, the coach adds reps first.
 - **Nothing is assumed.** With no birth year, Load and heart-rate targets stay empty and the app asks for it (it used 35 before). A workout with no time or effort logged no longer counts as 45 or 60 minutes. Load from steps says so. A weight for a lift you have never done says "try".
 
