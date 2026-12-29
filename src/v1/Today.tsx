@@ -17,6 +17,8 @@ import { FOOD_RULES } from '../domain/foodRules';
 import { stillOf } from '../move3d/names';
 import { useCoach, useOverview, useQuick } from './quick';
 import { Bar, Count, Icon } from './parts';
+import { DayChoice } from './DayChoice';
+import { Tips } from './Tips';
 import { DayLine } from './DayLine';
 import { Story } from './Story';
 import { morningCards } from './story';
@@ -24,7 +26,7 @@ import { useWeekStory, WeekStory } from './WeekStory';
 import { targetFor } from '../coach/app';
 import { asleepMinutesFromSleep } from '../health/recomputeScores';
 import { WeightChart } from './charts';
-import { sessionDone, sessionSummary } from './sessionInfo';
+import { didWhat, sessionDone, sessionSummary } from './sessionInfo';
 import { readLive } from './live';
 
 export function advice(o: { recovery: number | null; load: number | null; target: [number, number] | null; bedBy: string | null; done: boolean; rest: boolean }): { bold: string; rest: string } {
@@ -91,7 +93,9 @@ export function Today() {
   const score = o?.score;
   const pickId = coach?.best.id ?? session.key;
   const chosen = coach && focusById(pickId) ? sessionOf(coach, pickId) : null;
-  const done = sessionDone(session, o?.workouts ?? [], today);
+  const did = (o?.workouts ?? []).filter((w) => w.date === today && (w.type === 'strength' || w.type === 'squash'));
+  const done = coach?.picked ? did.some((w) => (pickId === 'squash' ? w.type === 'squash' : w.type === 'strength')) : did.length > 0 || sessionDone(session, o?.workouts ?? [], today);
+  const ask = !!coach?.ask && !readLive();
   const live = readLive();
   const daysLeft = calendarDaysRemaining(settings.deadline, today);
   const birthday = today === settings.deadline;
@@ -150,19 +154,29 @@ export function Today() {
         <div className="v-body">
           <Suspense fallback={<div className="b3"><img src={stillOf('stand')} alt="" /></div>}><Body3D id="stand" label="Your week, muscle by muscle" on={lit} spin={14} /></Suspense>
         </div>
-        <div className="v-gauges">
+        <div className="v-gauges four">
           <Gauge to="/recovery" name="Recovery" color="var(--accent)" value={score?.recovery ?? null} />
           <Gauge to="/sleep" name="Sleep" color="var(--v-sleep)" value={score?.sleepPerf == null ? null : Math.round(score.sleepPerf)} />
           <Gauge to="/train" name={score?.strain && o?.loadFromSteps ? 'Load, steps' : 'Load'} color="var(--v-load)" value={score?.strain || null} of={21} dp={1} />
+          <Gauge to="/body-age" name="Body age" color={age?.bodyAge != null && age.bodyAge > age.age + 0.4 ? 'var(--v-load)' : 'var(--accent)'} value={age?.bodyAge ?? null} dp={1} note={age?.bodyAge == null ? null : Math.abs(age.bodyAge - age.age) <= 0.4 ? 'same as you' : `${Math.abs(age.bodyAge - age.age).toFixed(1)} ${age.bodyAge < age.age ? 'younger' : 'older'}`} />
         </div>
         <Link to="/shape" className="v-litnote">{trained ? 'Lit: trained this week' : 'Nothing trained yet this week'}{tired ? <><br />Still tired: {tired}</> : null}</Link>
       </section>
 
+      {ask && coach ? (
       <div className="v-now">
-        <h2>{live ? live.title : done ? `${session.label} done` : pickId === 'rest' ? 'Rest day' : pickId === 'squash' ? 'Squash' : (chosen?.focus.title ?? session.label)}</h2>
+        <h2>What today?</h2>
+        <p>Pick one. You can change it any time.</p>
+        <DayChoice c={coach} big />
+      </div>
+      ) : (
+      <div className="v-now">
+        <h2>{live ? live.title : done ? `${didWhat(did).join(' and ') || session.label} done` : pickId === 'rest' ? 'Rest day' : pickId === 'squash' ? 'Squash' : (chosen?.focus.title ?? session.label)}</h2>
         <p>{live ? 'Still open. Your sets are saved.' : done ? 'Food and sleep do the rest.' : pickId === 'rest' ? (session.note ?? 'Walk, stretch, sleep early') : pickId === 'squash' ? 'Tap a half of the screen for each point' : chosen ? `Must-dos ${chosen.shortMinutes} min, everything ${chosen.minutes} min` : info}</p>
         <Link to={live ? '/train?play=1' : done || pickId === 'rest' ? '/train' : pickId === 'squash' ? '/squash' : '/train'} className={`v-btn wide${!live && (done || pickId === 'rest') ? '' : ' main'}`}>{live ? 'Resume' : done ? 'See what you did' : pickId === 'rest' ? 'Train anyway' : pickId === 'squash' ? 'Start scoring' : 'See the workout'}</Link>
+        {coach && !live && <DayChoice c={coach} />}
       </div>
+      )}
       {o?.needsBirthYear && (
         <Link to="/settings" className="v-card v-row"><span><h2>Add your birth year</h2><span className="v-sub">Load and Body age stay empty without it. P90 will not guess.</span></span><Icon n="next" /></Link>
       )}
@@ -235,23 +249,7 @@ export function Today() {
         <span className="v-pips" role="img" aria-label={`${rules} of 4 done`}>{FOOD_RULES.map((r, i) => <i key={r.id} className={i < rules ? 'on' : ''} />)}</span>
       </Link>
 
-      <Link to="/body-age" className="v-card v-row">
-        <span>
-          <h2>Body age</h2>
-          <span className="v-sub">
-            {!age
-              ? 'Add your birth year to see it'
-              : age.bodyAge == null
-                ? 'Needs a few more readings'
-                : age.bodyAge < age.age - 0.4
-                  ? `${(age.age - age.bodyAge).toFixed(1)} years younger than you are`
-                  : age.bodyAge > age.age + 0.4
-                    ? `${(age.bodyAge - age.age).toFixed(1)} years older than you are`
-                    : 'About the same as your real age'}
-          </span>
-        </span>
-        <span className="v-num" style={{ fontSize: '2.25rem' }}>{age?.bodyAge?.toFixed(1) ?? '–'}</span>
-      </Link>
+      <Tips max={2} />
 
       {!!settings.supplements?.length && <SupplementsCard date={today} />}
       {weekDue && (
@@ -274,12 +272,12 @@ export function Today() {
 }
 
 /** A small gauge that opens its page. No reading, no number. */
-function Gauge({ to, name, color, value, of = 100, dp = 0 }: { to: string; name: string; color: string; value: number | null; of?: number; dp?: number }) {
+function Gauge({ to, name, color, value, of = 100, dp = 0, note }: { to: string; name: string; color: string; value: number | null; of?: number; dp?: number; /** Words in place of a bar */ note?: string | null }) {
   return (
-    <Link to={to} aria-label={value == null ? `${name}, no reading yet` : `${name} ${value} out of ${of}`}>
+    <Link to={to} aria-label={value == null ? `${name}, no reading yet` : note !== undefined ? `${name} ${value}, ${note}` : `${name} ${value} out of ${of}`}>
       <span className="v-num">{value == null ? '–' : <Count to={value} dp={dp} />}</span>
       <span>{name}</span>
-      <i aria-hidden><b style={{ width: `${value == null ? 0 : Math.max(3, Math.min(100, (value / of) * 100))}%`, background: color }} /></i>
+      {note ? <span style={{ color, fontSize: '0.75rem' }}>{note}</span> : <i aria-hidden><b style={{ width: `${value == null ? 0 : Math.max(3, Math.min(100, (value / of) * 100))}%`, background: color }} /></i>}
     </Link>
   );
 }

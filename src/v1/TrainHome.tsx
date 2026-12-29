@@ -14,13 +14,17 @@ import { coachLive, focusKey, loadCoach, sessionOf, targetFor, type CoachData } 
 import { FOCUS, focusById, LEVEL_NAME, levelOf, groupSessions, type CoachRow, type Session } from '../coach/plan';
 import { liftOf } from '../coach/kit';
 import { Demo } from './Logger';
+import type { TipArea } from '../coach/tips';
 import { hardCount, lastSets, readLive, toExercises, volume, type LiveSession } from './live';
 import { Head, Icon, Sheet, Waiting } from './parts';
+import { chooseDay, COVER, DayChoice, nameOf } from './DayChoice';
+import { didWhat } from './sessionInfo';
+import { Tips } from './Tips';
 import { useCoach, useOverview } from './quick';
 
 const Logger = lazy(() => import('./Logger').then((m) => ({ default: m.Logger })));
 const setText = (name: string, s: { kg?: number; reps?: number }) => `${s.kg == null ? '' : `${toUnit(name, s.kg)} × `}${s.reps ?? '–'}`;
-const COVER: Record<string, string> = { chestBi: 'inclinePress', backTri: 'pulldown', legDay: 'squat', shoulders: 'lateralRaise', vtaper: 'pullUp', arms: 'barbellCurl', waist: 'kneeRaise', upperChest: 'fly', fullBody: 'benchPress', short: 'cableLateral', squash: 'squash' };
+const TRAIN_TIPS = ['train', 'recovery'] as const satisfies readonly TipArea[];
 const ARROW = { up: '↑', down: '↓', same: '', find: '' } as const;
 
 export function TrainHome() {
@@ -47,7 +51,11 @@ export function TrainHome() {
     return Array.from({ length: 7 }, (_, i) => {
       const d = addLocalCalendarDays(c.today, i - wd);
       const done = c.history.filter((w) => w.date === d && w.type !== 'rest' && w.type !== 'walking');
-      return { date: d, label: sessionFor(d, routines).label, rest: sessionFor(d, routines).kind === 'rest', key: focusKey(sessionFor(d, routines).key), done };
+      const plan = focusKey(sessionFor(d, routines).key);
+      const id = d === c.today && c.picked ? c.best.id : plan;
+      // Done days say what he did, the others what is planned.
+      const words = done.length ? didWhat(done) : id === 'squash' && !(d === c.today && c.picked) ? ['Squash', 'or lift'] : nameOf(id).replace(' day', '').split(' + ').map((x) => (x === 'Leg' ? 'Legs' : x));
+      return { date: d, words, label: sessionFor(d, routines).label, rest: sessionFor(d, routines).kind === 'rest', key: focusKey(sessionFor(d, routines).key), done };
     });
   }, [c, routines]);
 
@@ -76,6 +84,8 @@ export function TrainHome() {
   if (!settings || !c) return <Waiting title="Train" failed={false} retry={() => void load()} />;
   const kept = readLive();
   const doneToday = c.history.filter((w) => w.date === c.today && w.type !== 'rest' && w.type !== 'walking');
+  // He can do both: a lift chosen after squash, or squash after a lift.
+  const stillToDo = c.picked && c.best.id !== 'rest' && !doneToday.some((w) => (c.best.id === 'squash' ? w.type === 'squash' : w.type === 'strength'));
   const why = pick ? focusById(pick)?.line : c.best.why;
 
   /** The band saw him train: save what the coach had asked for that day, in one tap. */
@@ -104,9 +114,9 @@ export function TrainHome() {
       <Head title="Train" back={null} right={<Link to="/shape" className="v-btn">My shape</Link>} />
       <div className="v-week" role="group" aria-label="This week">
         {week.map((d) => (
-          <button key={d.date} type="button" aria-pressed={pick ? d.key === pick : d.date === c.today} aria-label={`${format(parseLocalDate(d.date), 'EEEE')}, ${d.label}${d.done.length ? ', done' : ''}`} onClick={() => setPick(d.date === c.today ? null : d.key === 'rest' ? null : d.key)}>
+          <button key={d.date} type="button" aria-pressed={pick ? d.key === pick : d.date === c.today} aria-label={`${format(parseLocalDate(d.date), 'EEEE')}, ${d.words.join(' ')}${d.done.length ? ', done' : ''}`} onClick={() => setPick(d.date === c.today ? null : d.key === 'rest' ? null : d.key)}>
             <b>{WEEKDAYS[parseLocalDate(d.date).getDay()]}</b>
-            <span aria-hidden>{d.rest ? 'Rest' : d.label.split(/\s|\+/)[0].replace(/^Leg$/, 'Legs')}</span>
+            <span aria-hidden>{d.words.map((w) => <span key={w}>{w}</span>)}</span>
             <span className={`tick${d.done.length ? ' done' : ''}`} />
           </button>
         ))}
@@ -127,7 +137,8 @@ export function TrainHome() {
 
       {doneToday.map((w) => <Done key={w.id} w={w} />)}
 
-      {doneToday.length > 0 && !pick && !kept ? null : id === 'squash' || (id === 'rest' && !session) ? (
+      {!pick && !kept && doneToday.length === 0 && !c.ask && <DayChoice c={c} />}
+      {!pick && !kept && doneToday.length === 0 && c.ask ? <><h2 style={{ fontSize: '1.5rem' }}>What are you doing today?</h2><DayChoice c={c} big /></> : doneToday.length > 0 && !pick && !kept && !stillToDo ? null : id === 'squash' || (id === 'rest' && !session) ? (
         <>
           <section className="v-hero">
             <img src={stillOf(id === 'squash' ? 'squash' : 'stand')} alt="" />
@@ -135,7 +146,7 @@ export function TrainHome() {
             {id === 'squash' && <Link to="/squash" className="v-btn main">Start</Link>}
           </section>
           {c.next && (
-            <button type="button" className="v-card v-row" style={{ border: 0, textAlign: 'left' }} onClick={() => setPick(c.next!.id)}>
+            <button type="button" className="v-card v-row" style={{ border: 0, textAlign: 'left' }} onClick={() => void chooseDay(c.next!.id, c.today)}>
               <span><h2>{id === 'squash' ? `Lift as well? ${focusById(c.next.id)!.title}` : `Feel like training? ${focusById(c.next.id)!.title}`}</h2><span className="v-sub">{id === 'squash' ? `The must-dos take about ${sessionOf(c, c.next.id)!.shortMinutes} minutes. Or do it instead, if there is no game` : c.next.why}</span></span>
               <Icon n="next" />
             </button>
@@ -177,6 +188,8 @@ export function TrainHome() {
 
       <button type="button" className="v-btn wide" onClick={() => setChoose(true)}>Train something else</button>
 
+      <Tips areas={TRAIN_TIPS} max={1} title="Tip for training" />
+
       <div>
         <h2>Routines for your shape</h2>
         <p className="v-sub">Each one is filled in with your weights.</p>
@@ -203,7 +216,7 @@ export function TrainHome() {
         <Sheet title="Train something else" onClose={() => setChoose(false)}>
           <div className="v-list">
             {FOCUS.filter((f) => f.id !== id || doneToday.length > 0).map((f) => (
-              <button key={f.id} type="button" onClick={() => { setPick(f.id); setChoose(false); }}>
+              <button key={f.id} type="button" onClick={() => { setPick(null); setChoose(false); void chooseDay(f.id, c.today); }}>
                 <span className="v-ex" style={{ gridTemplateColumns: '56px 1fr' }}><span className="v-thumb"><img className="still" src={stillOf(COVER[f.id] as never)} alt="" /></span><span><b>{f.title}</b><span className="v-sub" style={{ textAlign: 'left' }}>{f.line}</span></span></span>
                 <Icon n="next" />
               </button>

@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.3.0: Your day, your body
+
+- **You choose the day.** On a squash day Today asks: the workout that fits, squash, or something else. Your choice stands until midnight on every screen, and you can change it any time. You can do both.
+- **The week strip says what you really did** ("Chest, Biceps"), and both parts of what is planned.
+- **The 3D body takes your shape.** Type your measurements on My shape, in cm or inches. The figure is measured like a tape would and reshaped until every number matches, here and in every exercise. Places you have not measured stay average, and the app says so.
+- **Body age** sits with recovery, sleep and load on Today.
+- **Tips for your body** on Today, Train, Recovery, Sleep, Progress and My shape. Only from what you logged; with nothing to go on, there is no tip.
+
 ## v1.2.0: One design
 
 - **Screens open at the top.** They used to open wherever the last one had been scrolled to. Only Back returns to the old place. Nothing slides up from below any more.

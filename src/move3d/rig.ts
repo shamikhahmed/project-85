@@ -60,7 +60,13 @@ export interface Pose {
 }
 
 const v = (a: number[]) => new Vector3(a[0], a[1], a[2]);
-const R = rest as unknown as Record<string, V3> & { L: Record<string, V3>; bones: string[] };
+const R = { ...rest } as unknown as Record<string, V3> & { L: Record<string, V3>; bones: string[] };
+const L0 = R.L;
+/** Move the shoulders out with their arms, for a wider or narrower body. */
+export function setShoulders(out: number): void {
+  const arm = new Set(['sh', 'el', 'ftw', 'wr', 'kn2', 'kn3', 'kn5', 'f2', 'f3', 't1', 't2']);
+  R.L = Object.fromEntries(Object.entries(L0).map(([k, p]) => [k, arm.has(k) ? [p[0] + out, p[1], p[2]] : k === 'clav' ? [p[0] * (1 + out / L0.sh[0]), p[1], p[2]] : p])) as Record<string, V3>;
+}
 const mir = (a: V3, s: number): V3 => [a[0] * s, a[1], a[2]];
 const DEG = Math.PI / 180;
 

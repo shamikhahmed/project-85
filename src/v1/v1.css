@@ -1791,3 +1791,30 @@ button.v-card:active,
 .main-content .hist-cell[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--text); }
 .main-content .badge { padding: 5px 12px; line-height: 1.35; }
 .main-content .page-toolbar:has(svg) { justify-content: center; }
+
+/* What today is: his choice */
+.v-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.v-pick > button:not(.v-btn) { border: 0; border-radius: 24px; background: linear-gradient(180deg, var(--v-raise), var(--v-card)); color: var(--text); padding: 14px 14px 18px; display: grid; justify-items: center; gap: 10px; transition: transform var(--motion-press); }
+.v-pick > button:active { transform: scale(0.97); }
+.v-pick img { height: 128px; width: 100%; object-fit: contain; }
+.v-pick b { font-size: 1.125rem; letter-spacing: -0.02em; }
+.v-pick .wide { grid-column: 1 / -1; }
+[data-theme='light'] .v-pick > button:not(.v-btn) { box-shadow: inset 0 0 0 1px var(--border-subtle); }
+.v-swap { display: flex; gap: 6px; }
+.v-now .v-swap { margin-top: 10px; }
+.v-swap button { flex: 1 1 auto; border: 0; min-height: 44px; border-radius: 22px; padding: 0 12px; background: var(--v-card); color: var(--text-muted); font-weight: 600; font-size: 0.9375rem; white-space: nowrap; }
+.v-swap button[aria-pressed='true'] { background: var(--v-invert); color: var(--v-invert-ink); }
+.v-week { gap: 4px; }
+.v-week button { min-height: 80px; padding-inline: 0; font-size: 0.6875rem; letter-spacing: -0.035em; }
+.v-week b { font-size: 0.75rem; }
+.v-week button > span:not(.tick) { display: grid; gap: 1px; text-align: center; align-content: center; min-height: 26px; }
+/* Tips */
+.v-tips { display: grid; gap: 10px; }
+.v-tip { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-radius: 22px; background: var(--v-card); color: inherit; }
+.v-tip > span { flex: 1; }
+.v-tip b { display: block; font-weight: 600; margin-bottom: 3px; }
+[data-theme='light'] .v-tip { box-shadow: inset 0 0 0 1px var(--border-subtle); }
+.v-gauges.four { top: 21%; gap: 9px; }
+.v-gauges.four .v-num { font-size: 2.25rem; }
+.v-gauges.four a { min-height: 58px; align-content: start; }
+.v-stage.tall .b3 { position: absolute; inset: -17% -20% -15%; width: auto; height: auto; }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Stage } from './scene';
 import type { Move3DId, Muscle } from './poses';
 import { stillOf } from './names';
+import { figure, onFigure } from './figure';
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const ease = (x: number) => x * x * x * (x * (6 * x - 15) + 10);
@@ -46,6 +47,7 @@ export default function Body3D({ id, label, on, spin }: { id: Move3DId; label: s
       if (gone) return s.dispose();
       const { MOVES3D } = await import('./poses');
       made = stage.current = s;
+      s.setFigure(figure());
       s.setMove(now.current.id, now.current.on);
       s.resize(el.clientWidth, el.clientHeight, Math.min(2.5, window.devicePixelRatio || 1));
       ro.observe(el);
@@ -74,6 +76,10 @@ export default function Body3D({ id, label, on, spin }: { id: Move3DId; label: s
       raf = requestAnimationFrame(tick);
     }).catch(() => undefined); // The still picture stays.
 
+    const off = onFigure(() => {
+      made?.setFigure(figure());
+      dirty.current = true;
+    });
     // iOS may drop the picture while the app is in the background: draw it again on return.
     const back = () => (dirty.current = true);
     document.addEventListener('visibilitychange', back);
@@ -96,6 +102,7 @@ export default function Body3D({ id, label, on, spin }: { id: Move3DId; label: s
     return () => {
       gone = true;
       cancelAnimationFrame(raf);
+      off();
       document.removeEventListener('visibilitychange', back);
       io.disconnect();
       ro.disconnect();

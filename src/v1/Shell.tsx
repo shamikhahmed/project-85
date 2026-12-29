@@ -5,6 +5,8 @@ import { cloudBackup, cloudSync, hasSyncKey, shareSummary, loadHistory } from '.
 import { calorieTargetFor, sessionFor } from '../domain/plan';
 import * as repo from '../data/repository';
 import { addLocalCalendarDays } from '../lib/dates';
+import { figureFrom } from '../lib/figure';
+import { setFigure } from '../move3d/figure';
 import { haptic } from '../lib/haptic';
 import { useAppStore } from '../store/useAppStore';
 import { Icon } from './parts';
@@ -83,6 +85,12 @@ export function LiveData() {
       window.clearInterval(t);
     };
   }, [ready, load]);
+
+  // The 3D body everywhere takes the shape of his newest measurements.
+  useEffect(() => {
+    if (!ready || !settings) return;
+    void repo.getAllBodyMeasurements().then((m) => setFigure(figureFrom(m, settings.heightCm)));
+  }, [ready, settings, agg]);
 
   // The widget and Claude show the same figures as the app.
   useEffect(() => {

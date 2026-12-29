@@ -10,8 +10,12 @@ import { strengthProgress } from '../domain/strength';
 import { squashStats } from '../domain/squash';
 import { Hypnogram, WeightChart } from './charts';
 import { useCoach, useOverview, useQuick } from './quick';
+import { Tips } from './Tips';
 import { Bar, clock, Head, hm, Icon, Ring, Waiting } from './parts';
 
+const RECOVERY_TIPS = ['recovery', 'sleep'] as const;
+const SLEEP_TIPS = ['sleep'] as const;
+const BODY_TIPS = ['body', 'train'] as const;
 function Wait({ title }: { title: string }) {
   const { failed, load } = useOverview();
   return <Waiting title={title} failed={failed} retry={() => void load()} />;
@@ -44,6 +48,7 @@ export function Recovery() {
         </div>
       </div>
       {score == null && <Link to="/data" className="v-btn main">Connect your band</Link>}
+      <Tips areas={RECOVERY_TIPS} max={2} title="What helps now" />
       {o.ranges.length > 0 && (
         <div className="v-card">
           <h2>Last night, next to your normal</h2>
@@ -121,6 +126,7 @@ export function Sleep() {
         </>
       )}
       {o.bedBy && <div className="v-card v-row"><span><h2>Tonight</h2><span className="v-sub">To wake at your usual time</span></span><span className="v-num" style={{ fontSize: '2.25rem' }}>{o.bedBy}</span></div>}
+      <Tips areas={SLEEP_TIPS} max={2} title="Sleep better" />
       {o.sleepWeek.length > 1 && (
         <div className="v-card">
           <h2>{o.rhythm == null ? 'This week' : o.rhythm <= 45 ? 'A steady rhythm' : 'Your times move around'}</h2>
@@ -243,6 +249,7 @@ export function ProgressHome() {
           <p className="v-sub">Set your new calories and target weight in <Link to="/settings" className="v-link">Settings</Link>.</p>
         </div>
       )}
+      <Tips areas={BODY_TIPS} max={2} />
       <div className="v-card">
         <div className="v-row"><h2>Hard sets this week</h2><Link to="/shape" className="v-link">My shape</Link></div>
         <div className="v-sets" style={{ marginTop: 12 }}>

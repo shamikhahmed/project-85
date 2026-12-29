@@ -7,6 +7,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import rest from './rest.json';
 import { MOVES3D, type Move3D, type Move3DId, type Muscle } from './poses';
 import { backBar, moment, type Solved } from './rig';
+import { shapeBody, type BodyMesh, type Figure } from './shape';
 
 export interface Look {
   skin: string;
@@ -62,7 +63,8 @@ function bodyGeometry(buf: ArrayBuffer) {
   g.setAttribute('hollow', new BufferAttribute(hollow, 1, true));
   g.setIndex(new BufferAttribute(index, 1));
   g.computeVertexNormals();
-  return { g, masks, n };
+  const mesh: BodyMesh = { base: pos.slice(), joints, weights, index };
+  return { g, masks, n, mesh };
 }
 
 export interface Stage {
@@ -71,6 +73,8 @@ export interface Stage {
   draw: (k: number, phase?: number) => void;
   resize: (w: number, h: number, dpr: number) => void;
   turn: (dx: number, dy: number) => void;
+  /** Bend the body to his measurements */
+  setFigure: (f: Figure) => void;
   setLook: (l: Look) => void;
   dispose: () => void;
 }
@@ -101,7 +105,7 @@ export async function createStage(canvas: HTMLCanvasElement, look: Look): Promis
 
   const bones = Array.from({ length: rest.bones.length }, () => new Matrix4());
   const flat = new Float32Array(rest.bones.length * 16);
-  const u = { bones: { value: flat }, skinDark: { value: new Color() }, shortsC: { value: new Color() }, heatC: { value: new Color() }, pulse: { value: 1 } };
+  const u = { bones: { value: flat }, skinDark: { value: new Color() }, shortsC: { value: new Color() }, heatC: { value: new Color() }, pulse: { value: 1 }, soft: { value: 0 } };
   const skin = new MeshStandardMaterial({ roughness: 0.52, metalness: 0.08 });
   skin.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
@@ -113,13 +117,13 @@ export async function createStage(canvas: HTMLCanvasElement, look: Look): Promis
       .replace('#include <beginnormal_vertex>', 'mat4 sk = skinM(); vec3 objectNormal = normalize(mat3(sk) * normal); vHeat = heat; vShorts = shorts; vHol = hollow;')
       .replace('#include <begin_vertex>', 'vec3 transformed = (sk * vec4(position + normal * shorts * 0.006, 1.0)).xyz;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vHeat; varying float vShorts; varying float vHol; uniform vec3 skinDark; uniform vec3 shortsC; uniform vec3 heatC; uniform float pulse;')
+      .replace('#include <common>', '#include <common>\nvarying float vHeat; varying float vShorts; varying float vHol; uniform vec3 skinDark; uniform vec3 shortsC; uniform vec3 heatC; uniform float pulse; uniform float soft;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         float sho = smoothstep(0.45, 0.55, vShorts);
         float hot = smoothstep(0.12, 0.62, vHeat) * (0.45 + 0.55 * min(1.0, vHeat * 1.15)) * (1.0 - sho * 0.55);
         diffuseColor.rgb = mix(diffuseColor.rgb, shortsC, sho);
         diffuseColor.rgb = mix(diffuseColor.rgb, heatC, hot * 0.94);
-        float hol = (vHol - 0.5) * 2.0 * (1.0 - sho * 0.7);
+        float hol = (vHol - 0.5) * 2.0 * (1.0 - sho * 0.7) * (1.0 - 0.75 * soft);
         diffuseColor.rgb *= 1.0 - 0.62 * smoothstep(0.04, 0.75, hol) + 0.22 * smoothstep(0.05, 0.8, -hol);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(roughness, 0.85, sho), 0.42, hot);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -375,6 +379,15 @@ export async function createStage(canvas: HTMLCanvasElement, look: Look): Promis
     gl.render(scene, cam);
   }
 
+  function setFigure(f: Figure) {
+    const r = shapeBody(data.mesh, f);
+    const at = data.g.getAttribute('position') as BufferAttribute;
+    (at.array as Float32Array).set(r.pos);
+    at.needsUpdate = true;
+    data.g.computeVertexNormals();
+    u.soft.value = r.soft;
+  }
+
   function setLook(l: Look) {
     skin.color.set(l.skin);
     u.skinDark.value.set(l.skinDark);
@@ -389,6 +402,7 @@ export async function createStage(canvas: HTMLCanvasElement, look: Look): Promis
   void BoxGeometry;
   return {
     setMove,
+    setFigure,
     draw,
     setLook,
     turn: (dx, dy) => {

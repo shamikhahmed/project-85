@@ -234,6 +234,8 @@ export interface AppSettings {
   supplements?: { name: string; timing: 'morning' | 'pre' | 'post' | 'evening' }[];
   /** Supplements ticked per date. */
   supplementLog?: Record<string, string[]>;
+  /** What he said today is, over whatever the week plans. */
+  dayPick?: { date: string; id: string };
   /** Food rules ticked per date (see domain/foodRules.ts). */
   foodRules?: Record<string, string[]>;
   /** Sunday of the last weekly report the user dismissed. */

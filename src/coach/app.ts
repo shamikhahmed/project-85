@@ -22,6 +22,10 @@ export interface CoachData {
   sleepHours: number | null;
   hrMax: number | null;
   best: Pick;
+  /** He chose it himself today */
+  picked: boolean;
+  /** Squash is planned and he has not said yet: ask, do not decide */
+  ask: boolean;
   next: Pick | null;
   easy: boolean;
   /** A gym session the band saw that has no sets yet */
@@ -41,9 +45,12 @@ export async function loadCoach(today = toLocalISODate()): Promise<CoachData> {
   const bodyKg = w?.weightKg ?? settings.startingWeightKg;
   const muscles = muscleRecovery(history, new Date());
   const planned = focusKey(sessionFor(today, settings.routines).key);
-  const { best, next } = pickToday({ planned, near: [-1, 1].map((d) => focusKey(sessionFor(addLocalCalendarDays(today, d), settings.routines).key)), history, today, muscles });
+  const { best: idea, next } = pickToday({ planned, near: [-1, 1].map((d) => focusKey(sessionFor(addLocalCalendarDays(today, d), settings.routines).key)), history, today, muscles });
+  const mine = settings.dayPick?.date === today ? settings.dayPick.id : null;
+  const best: Pick = mine ? { id: mine, why: 'Your choice for today' } : idea;
+  const didToday = history.some((w) => w.date === today && (w.type === 'squash' || w.type === 'strength'));
   return {
-    today, history, bodyKg, muscles, best, next,
+    today, history, bodyKg, muscles, best, next, picked: !!mine, ask: !mine && planned === 'squash' && !didToday,
     model: learnAll(history, bodyKg),
     recovery: score?.recovery ?? null,
     sleepHours: night ? (night.asleepMin ?? (Date.parse(night.wakeTime) - Date.parse(night.bedtime)) / 60_000) / 60 : null,

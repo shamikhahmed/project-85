@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import * as repo from '../data/repository';
 import { addLocalCalendarDays } from '../lib/dates';
 import { useAppStore } from '../store/useAppStore';
@@ -9,11 +9,15 @@ import type { Group } from '../coach/kit';
 import { stillOf } from '../move3d/names';
 import { Bar, Head, Waiting } from './parts';
 import { useCoach } from './quick';
+import { Tape } from './Tape';
+import { Tips } from './Tips';
 
 const Body3D = lazy(() => import('../move3d/Body3D'));
+const BODY_TIPS = ['body'] as const;
 const GROUPS: [Group, string][] = [['push', 'Chest'], ['shoulders', 'Shoulders'], ['pull', 'Back'], ['arms', 'Biceps'], ['triceps', 'Triceps'], ['legs', 'Legs'], ['hinge', 'Hamstrings'], ['core', 'Abs']];
 
 export function Shape() {
+  const [params] = useSearchParams();
   const settings = useAppStore((s) => s.settings);
   const c = useCoach((s) => s.data);
   const load = useCoach((s) => s.load);
@@ -53,6 +57,9 @@ export function Shape() {
       </div>
       <p className="v-sub" style={{ textAlign: 'center' }}>Each muscle lights up as it gets its sets for the week. Drag to turn.</p>
 
+      <Tape start={params.get('tape') ? true : undefined} />
+      <Tips areas={BODY_TIPS} max={2} />
+
       <div className={`v-card v-verdict ${advice.tone}`}>
         <h2>{advice.head}</h2>
         <p className="v-sub">{advice.text}</p>
@@ -63,7 +70,7 @@ export function Shape() {
           <div key={l} className="v-card" style={{ padding: '14px 12px' }}><span className="v-num" style={{ fontSize: '2rem', display: 'block', marginBottom: 4 }}>{v}</span><span className="v-sub">{l}</span></div>
         ))}
       </div>
-      {(advice.ratio == null || !waist) && <Link to="/physique" className="v-btn">Measure waist and shoulders</Link>}
+      <Link to="/physique" className="v-btn">Photos and every measurement</Link>
 
       <div className="v-card">
         <div className="v-row"><h2>This week</h2><span className="v-sub">Hard sets</span></div>
