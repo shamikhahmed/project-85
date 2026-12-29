@@ -1,3 +1,4 @@
+import { loadText } from '../domain/gym';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { format, parseISO } from 'date-fns';
@@ -104,7 +105,7 @@ export function Today() {
           title: chosen?.focus.title ?? (pickId === 'squash' ? 'Squash' : 'Rest day'), minutes: chosen?.minutes ?? 0, why: `${coach.best.why.replace(/\.$/, '')}.`, still: coverOf(pickId), easy: !!chosen?.easy,
           rows: (chosen?.rows ?? []).slice(0, 4).map((r) => {
             const t = targetFor(coach, r.name, r.range);
-            return { name: r.name, value: `${t.sure ? '' : 'try '}${t.kg != null ? `${t.kg} × ` : ''}${t.reps}${t.timed ? ' s' : ''}` };
+            return { name: r.name, value: `${t.sure ? '' : 'try '}${t.kg != null ? `${loadText(r.name, t.kg)} × ` : ''}${t.reps}${t.timed ? ' s' : ''}` };
           }),
         },
         weighedToday: agg.primaryWeightKg != null, steps, stepsTarget: settings.stepsTarget,

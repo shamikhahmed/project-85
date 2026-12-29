@@ -5,6 +5,7 @@
  * prediction gets unreliable above that (Reynolds et al. 2006). Higher-rep work is tracked by the
  * weight itself, bodyweight work by reps.
  */
+import { isAssisted } from './gym';
 import { differenceInCalendarDays } from 'date-fns';
 import { parseLocalDate } from '../lib/dates';
 import { isDeload } from './plan';
@@ -46,8 +47,8 @@ export const STALL_SESSIONS = 3;
 export const STALL_DAYS = 14;
 
 export const METRIC_LABEL: Record<StrengthMetric, string> = {
-  e1rm: 'Estimated 1-rep max (kg)',
-  weight: 'Top weight (kg)',
+  e1rm: 'Estimated 1-rep max',
+  weight: 'Top weight',
   reps: 'Best reps',
 };
 
@@ -104,7 +105,7 @@ export function strengthProgress(workouts: WorkoutEntry[], today: ISODate): Lift
     if (w.date > today) continue;
     for (const ex of w.exercises ?? []) {
       const name = ex.name.trim();
-      if (!name) continue;
+      if (!name || isAssisted(name)) continue;
       const hit = rows.get(name.toLowerCase()) ?? { name, list: [] };
       hit.list.push({ date: w.date, kg: ex.weightKg ?? null, reps: ex.reps ?? null });
       rows.set(name.toLowerCase(), hit);

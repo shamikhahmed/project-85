@@ -1,3 +1,4 @@
+import { fromUnit, loadText, toUnit, unitOf } from '../domain/gym';
 import { useMemo, useState, type FormEvent } from 'react';
 import { format } from 'date-fns';
 import * as repo from '../data/repository';
@@ -113,7 +114,7 @@ export function WorkoutBuilder({ api, onOpenLibrary }: { api: BuilderApi; onOpen
     const best = isNewBest(history, name, today, weightKg, reps);
     await repo.logCustomExercise(today, title, ex);
     await Promise.all([reload(), refreshDay()]);
-    setToast(best ? `🏆 New best on ${name}: ${weightKg} kg${reps != null ? ` × ${reps}` : ''}` : `${name} logged`);
+    setToast(best ? `🏆 New best on ${name}: ${weightKg != null ? loadText(name, weightKg) : ''}${reps != null ? ` × ${reps}` : ''}` : `${name} logged`);
   };
 
   const saveTemplate = async (e: FormEvent) => {
@@ -716,7 +717,7 @@ function BuiltCard({
   const [repsEdit, setRepsEdit] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const timed = /\d\s*s\b/.test(b.reps);
-  const kg = kgEdit ?? (todayLog?.weightKg != null ? String(todayLog.weightKg) : last?.weightKg != null ? String(last.weightKg) : '');
+  const kg = kgEdit ?? (todayLog?.weightKg != null ? String(toUnit(b.ex.name, todayLog.weightKg)) : last?.weightKg != null ? String(toUnit(b.ex.name, last.weightKg)) : '');
   const reps = repsEdit ?? (todayLog?.reps != null ? String(todayLog.reps) : '');
   const pct = Math.round(b.freshness * 100);
   const tone = pct >= 90 ? 'hi' : pct >= 70 ? 'mid' : 'lo';
@@ -726,7 +727,7 @@ function BuiltCard({
   const idBase = `wb-${b.ex.id}`;
 
   const save = async () => {
-    const k = kg.trim() === '' ? undefined : Number(kg);
+    const k = kg.trim() === '' ? undefined : fromUnit(b.ex.name, Number(kg));
     const r = reps.trim() === '' ? undefined : Number(reps);
     if ((k != null && (!Number.isFinite(k) || k < 0 || k > 500)) || (r != null && (!Number.isInteger(r) || r < 0 || r > 600))) return;
     if (k == null && r == null) return;
@@ -807,14 +808,14 @@ function BuiltCard({
             <strong>Log your hardest set</strong>
             <span>
               {last?.weightKg != null || last?.reps != null
-                ? `Last: ${last.weightKg != null ? `${last.weightKg} kg` : ''}${last.weightKg != null && last.reps != null ? ' × ' : ''}${last.reps ?? ''} (${fmtDay(last.date)})`
+                ? `Last: ${last.weightKg != null ? loadText(b.ex.name, last.weightKg) : ''}${last.weightKg != null && last.reps != null ? ' × ' : ''}${last.reps ?? ''} (${fmtDay(last.date)})`
                 : 'No log yet'}
             </span>
           </div>
           <p className="ex-hint">{timed ? 'Hold a few seconds longer than last time, with the same clean shape.' : progressionHint(last, b.reps, b.cardioHold === 'none' ? '1-2' : '2-3')}</p>
           <div className="ex-log-row">
             <label htmlFor={`${idBase}-kg`}>
-              kg
+              {unitOf(b.ex.name)}
               <input
                 id={`${idBase}-kg`}
                 inputMode="decimal"

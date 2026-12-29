@@ -1680,3 +1680,6 @@ button.v-card:active,
   color: var(--v-card);
   box-shadow: none;
 }
+
+.v-musts { display: grid; gap: 8px; }
+.v-musts h3 { margin: 4px 0 0; font-size: 0.9375rem; font-weight: 600; color: var(--text-muted); }

@@ -1,28 +1,30 @@
 /** What can be loaded, and roughly how strong a man of a given weight is before he has logged anything. */
 import { LIBRARY, type LibExercise } from '../domain/exerciseLibrary';
+import { isAssisted, lbToKg, unitOf } from '../domain/gym';
 import { move3dFor } from '../move3d/names';
 import { MOVES3D, type Move3DId, type Muscle } from '../move3d/poses';
 
 export type Group = 'push' | 'shoulders' | 'pull' | 'arms' | 'triceps' | 'legs' | 'hinge' | 'core' | 'calves';
-export type Kit = 'dumbbell' | 'barbell' | 'ez' | 'stack' | 'body';
+export type Kit = 'dumbbell' | 'barbell' | 'ez' | 'stack' | 'pounds' | 'body';
 
 const byName = new Map(LIBRARY.map((e) => [e.name.toLowerCase(), e]));
 export const libOf = (name: string): LibExercise | undefined => byName.get(name.trim().toLowerCase());
 
 const GROUP: Partial<Record<Move3DId, Group>> = {
-  benchPress: 'push', dumbbellPress: 'push', inclinePress: 'push', chestMachine: 'push', pushUp: 'push', dip: 'push', fly: 'push', pecDeck: 'push',
-  overheadPress: 'shoulders', lateralRaise: 'shoulders', cableLateral: 'shoulders', frontRaise: 'shoulders', reverseFly: 'shoulders', facePull: 'shoulders',
-  pulldown: 'pull', pullUp: 'pull', row: 'pull', chestRow: 'pull', bentRow: 'pull', straightArm: 'pull', shrug: 'pull',
-  curl: 'arms', barbellCurl: 'arms', inclineCurl: 'arms', hammerCurl: 'arms', cableCurl: 'arms',
-  pushdown: 'triceps', overheadExtension: 'triceps', skullCrusher: 'triceps',
-  squat: 'legs', lunge: 'legs', legPress: 'legs', legExtension: 'legs', hinge: 'hinge', legCurl: 'hinge', hipThrust: 'hinge', calfRaise: 'calves',
-  kneeRaise: 'core', crunch: 'core', floorCrunch: 'core', legRaise: 'core', twist: 'core', plank: 'core',
+  benchPress: 'push', dumbbellPress: 'push', inclinePress: 'push', chestMachine: 'push', inclineBar: 'push', smithBench: 'push', smithIncline: 'push', declinePress: 'push', pushUp: 'push', dip: 'push', fly: 'push', pecDeck: 'push',
+  overheadPress: 'shoulders', lateralRaise: 'shoulders', cableLateral: 'shoulders', frontRaise: 'shoulders', reverseFly: 'shoulders', facePull: 'shoulders', smithPress: 'shoulders', barPress: 'shoulders',
+  pulldown: 'pull', pullUp: 'pull', row: 'pull', chestRow: 'pull', bentRow: 'pull', straightArm: 'pull', shrug: 'pull', barShrug: 'pull', smithShrug: 'pull', rowOne: 'pull', closePulldown: 'pull', underPulldown: 'pull', assistPullUp: 'pull',
+  curl: 'arms', barbellCurl: 'arms', inclineCurl: 'arms', hammerCurl: 'arms', cableCurl: 'arms', preacher: 'arms', preacherDb: 'arms', curlMachine: 'arms', bayesian: 'arms',
+  pushdown: 'triceps', overheadExtension: 'triceps', skullCrusher: 'triceps', assistDip: 'triceps',
+  squat: 'legs', lunge: 'legs', legPress: 'legs', legExtension: 'legs', hinge: 'hinge', legCurl: 'hinge', hipThrust: 'hinge', calfRaise: 'calves', smithCalf: 'calves', smithSquat: 'legs', seatedLegPress: 'legs', splitSquat: 'legs',
+  kneeRaise: 'core', crunch: 'core', floorCrunch: 'core', legRaise: 'core', twist: 'core', plank: 'core', declineCrunch: 'core', hangingLegs: 'core',
   wristCurl: 'arms', wristUp: 'arms', tricepsKick: 'triceps', pullover: 'pull', invertedRow: 'pull', pullApart: 'shoulders', rotateOut: 'shoulders', wallPush: 'push',
   hipOut: 'legs', hipIn: 'legs', gluteKick: 'hinge', bridge: 'hinge', seatedCalf: 'calves', hackSquat: 'legs', gobletSquat: 'legs', airSquat: 'legs', cossack: 'legs', stepUp: 'legs', carry: 'pull',
 };
 
 /** One-rep strength as a share of bodyweight for someone with a few months of training. Dumbbells: each hand. */
 const SHARE: Partial<Record<Move3DId, number>> = {
+  inclineBar: 0.64, smithBench: 0.8, smithIncline: 0.66, declinePress: 0.8, smithPress: 0.52, barPress: 0.5, barShrug: 1.1, smithShrug: 1.1, rowOne: 0.4, closePulldown: 0.8, underPulldown: 0.78, preacher: 0.36, preacherDb: 0.14, curlMachine: 0.42, bayesian: 0.17, smithCalf: 1.0, smithSquat: 1.0, seatedLegPress: 1.5, splitSquat: 0.24,
   benchPress: 0.78, dumbbellPress: 0.3, inclinePress: 0.26, chestMachine: 0.72, dip: 1.1, fly: 0.2, pecDeck: 0.6,
   overheadPress: 0.21, lateralRaise: 0.115, cableLateral: 0.095, frontRaise: 0.12, reverseFly: 0.105, facePull: 0.36,
   pulldown: 0.78, pullUp: 1.0, row: 0.78, chestRow: 0.7, bentRow: 0.68, straightArm: 0.36, shrug: 0.42,
@@ -50,6 +52,8 @@ export interface Lift {
   share: number;
   /** Share of his own weight he lifts as well (pull-ups, dips) */
   own: number;
+  /** The stack helps him: less weight is harder */
+  assist: boolean;
   /** Seconds, not reps */
   timed: boolean;
 }
@@ -58,27 +62,30 @@ export function liftOf(name: string): Lift {
   const e = libOf(name);
   const move = move3dFor(name);
   const n = name.toLowerCase();
-  const own = /pull.?up|chin.?up/.test(n) && !/assist/.test(n) ? 0.95 : /dip/.test(n) && !/machine|bench/.test(n) ? 0.95 : 0;
-  const kit: Kit = own
+  const own = isAssisted(n) ? 0 : /pull.?up|chin.?up/.test(n) ? 0.95 : /dip/.test(n) && !/machine|bench/.test(n) ? 0.95 : 0;
+  const plain: Kit = own
     ? 'body'
     : e
       ? e.equip === 'dumbbell' || e.equip === 'kettlebell' ? 'dumbbell' : e.equip === 'barbell' || e.equip === 'smith' ? (/ez|curl|skull/.test(n) ? 'ez' : 'barbell') : e.equip === 'bodyweight' || e.equip === 'band' ? 'body' : 'stack'
       : /dumbbell|\bdb\b|lateral|hammer curl/.test(n) && !/cable|machine/.test(n) ? 'dumbbell' : /ez|skull|preacher/.test(n) ? 'ez' : /barbell|smith|squat|deadlift|bench/.test(n) ? 'barbell' : /push.?up|plank|hang|crunch|raise|bug/.test(n) && !/cable|machine|calf|lateral|front|rear/.test(n) ? 'body' : 'stack';
+  const kit: Kit = plain === 'stack' && unitOf(name) === 'lb' ? 'pounds' : plain;
   let share = (e && BY_ID[e.id]) || (move && SHARE[move]) || 0.4;
   // Names outside the library: "Smith flat bench press" is a bar, the picture for incline is dumbbells.
   if (!e && kit === 'barbell' && move === 'inclinePress') share = 0.66;
   if (!e && kit !== 'dumbbell' && move === 'overheadPress') share = 0.5;
   if (!e && kit === 'dumbbell' && move === 'bentRow') share = 0.34;
-  return { key: n.trim(), move, group: (move && GROUP[move]) || 'core', kit, share, own, timed: move === 'plank' || /plank|hold/.test(n) };
+  return { key: n.trim(), move, group: (move && GROUP[move]) || 'core', kit, share, own, assist: isAssisted(n), timed: move === 'plank' || /plank|hold/.test(n) };
 }
 
 const range = (from: number, to: number, by: number) => Array.from({ length: Math.round((to - from) / by) + 1 }, (_, i) => Math.round((from + i * by) * 100) / 100);
-/** JKSC: small dumbbells in 1 kg steps, then 2.5 kg steps to 50. Curl bars are fixed: 10, 20, 30, 40, 50. */
+/** JKSC: small dumbbells in 1 kg steps, then 2.5 kg steps to 50. The EZ bar takes plates. Machines are in pounds. */
 const RACK: Record<Kit, number[]> = {
   dumbbell: [...new Set([...range(1, 10, 1), ...range(2.5, 50, 2.5)])].sort((a, b) => a - b),
   barbell: range(20, 300, 2.5),
-  ez: [10, 20, 30, 40, 50],
+  ez: range(10, 100, 2.5),
   stack: range(2.5, 400, 2.5),
+  // Stacks go up in pounds, with a dial for the small steps in between.
+  pounds: range(5, 600, 5).map(lbToKg),
   body: range(0, 80, 2.5),
 };
 /** The nearest weight he can really load. `up` false never goes over. */

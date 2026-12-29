@@ -21,6 +21,19 @@ export function groupByTiming(stack: Supplement[]): { timing: SupplementTiming; 
   );
 }
 
+/** Hours a full pre-workout needs before bed so sleep is not cut (Gardiner 2023 review: 217 mg caffeine, 13.2 h; a coffee, 8.8 h). */
+export const isCaffeine = (name: string): boolean => /\bc4\b|pre.?work|caffeine|coffee/i.test(name);
+/** Usual bedtime from the last nights, as minutes after noon. Null under five nights. */
+export function usualBedtime(nights: { bedtime: string }[]): number | null {
+  const m = nights.map((n) => new Date(n.bedtime)).filter((d) => !Number.isNaN(d.getTime())).map((d) => (d.getHours() * 60 + d.getMinutes() + 720) % 1440).sort((a, b) => a - b);
+  return m.length < 5 ? null : m[Math.floor(m.length / 2)];
+}
+export function clock(afterNoon: number): string {
+  const t = (((afterNoon + 720) % 1440) + 1440) % 1440;
+  const h = Math.floor(t / 60);
+  return `${h % 12 || 12}:${String(Math.round(t % 60)).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
+}
+
 /** Toggle one supplement for a date; returns a new log. Names compare case-insensitively. */
 export function toggleTaken(
   log: Record<string, string[]> | undefined,

@@ -1,4 +1,5 @@
 /** A workout in progress, set by set. Pure logic; the screen saves it after every tap so nothing is lost. */
+import { isAssisted } from '../domain/gym';
 import type { SetKind, SetLog, WorkoutEntry, WorkoutExercise } from '../domain/types';
 import { parseRepRange } from '../lib/trainingLog';
 import { parseRestSeconds } from '../domain/restTimer';
@@ -117,7 +118,7 @@ export const num = (s: string): number | undefined => {
 export function problem(s: LiveSet): string | null {
   const kg = num(s.kg);
   const reps = num(s.reps);
-  if (s.kg.trim() && (kg == null || kg < 0 || kg > 500)) return 'Weight must be 0 to 500 kg.';
+  if (s.kg.trim() && (kg == null || kg < 0 || kg > 500)) return 'That weight is too high to be right.';
   if (reps == null || !Number.isInteger(reps) || reps < 1 || reps > 200) return 'Add how many reps you did.';
   return null;
 }
@@ -130,7 +131,8 @@ export function toExercises(live: LiveSession): WorkoutExercise[] {
     const setLogs = ex.sets.filter((s) => s.done).map((s): SetLog => ({ kind: s.kind, ...(num(s.kg) != null ? { kg: num(s.kg) } : {}), ...(num(s.reps) != null ? { reps: num(s.reps) } : {}), ...(s.rpe ? { rpe: s.rpe } : {}), ...(s.plan ? { plan: s.plan } : {}) }));
     if (!setLogs.length) return [];
     const hard = setLogs.filter((s) => s.kind !== 'warmup');
-    const best = [...(hard.length ? hard : setLogs)].sort((a, b) => strength(b) - strength(a) || (b.reps ?? 0) - (a.reps ?? 0))[0];
+    const way = isAssisted(ex.name) ? -1 : 1;
+    const best = [...(hard.length ? hard : setLogs)].sort((a, b) => way * (strength(b) - strength(a)) || (b.reps ?? 0) - (a.reps ?? 0))[0];
     return [{ name: ex.name, sets: hard.length, weightKg: best.kg, reps: best.reps, setLogs }];
   });
 }

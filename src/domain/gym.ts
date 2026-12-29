@@ -1,6 +1,6 @@
 /**
  * What his gym has: Jahangir Khan Sports Club (JKSC), Kashmir Road, Karachi. Read from the club's own
- * gym tour video (23 Dec 2026) and gym photos (5 Dec 2026). Nothing outside this list is ever suggested.
+ * gym tour video (23 Dec 2026) and gym photos (5 Dec 2026), and checked by him on 29 Dec 2026. Nothing outside this list is ever suggested.
  * He can correct any line on the My gym page; his answer always wins.
  */
 import { LIBRARY, type LibExercise } from './exerciseLibrary';
@@ -18,9 +18,10 @@ const g = (id: string, name: string, sub: string, proof: Proof, area: GymItem['a
 export const GYM_ITEMS: GymItem[] = [
   g('dumbbells', 'Dumbbells', '2.5 to 50 kg in 2.5 kg steps, small ones below', 'seen', 'Free weights'),
   g('bars', 'Bars, racks and benches', 'Squat racks, flat bench, adjustable benches, plates', 'seen', 'Free weights'),
-  g('fixedBars', 'Fixed bars', 'Straight and EZ, 10, 20, 30, 40 and 50 kg', 'seen', 'Free weights'),
+  g('fixedBars', 'Fixed bars', 'Straight and EZ, 10 to 50 kg, and an EZ bar that takes plates', 'seen', 'Free weights'),
   g('decline', 'Decline bench', 'With leg rollers and a bar', 'seen', 'Free weights'),
   g('smith', 'Smith machine', 'The bar on rails', 'seen', 'Free weights'),
+  g('preacher', 'Preacher bench for a bar', 'The curl machine is separate', 'no', 'Free weights'),
   g('tbar', 'T-bar or landmine', '', 'no', 'Free weights'),
   g('kettlebell', 'Kettlebells', '', 'no', 'Free weights'),
   g('bands', 'Bands', '', 'no', 'Free weights'),
@@ -31,7 +32,7 @@ export const GYM_ITEMS: GymItem[] = [
   g('shoulderM', 'Shoulder press machine', '', 'seen', 'Machines'),
   g('pecdeck', 'Pec deck', 'Turn round for rear shoulders', 'seen', 'Machines'),
   g('curlM', 'Curl machine with pad', 'The "no gymtimidation" one', 'seen', 'Machines'),
-  g('assist', 'Assisted pull-up and dip', 'The tall tower at the back wall', 'check', 'Machines'),
+  g('assist', 'Assisted pull-up and dip', 'The tall tower at the back wall', 'seen', 'Machines'),
   g('rowM', 'Row machine', 'With a chest pad', 'no', 'Machines'),
   g('inclineM', 'Incline press machine', '', 'no', 'Machines'),
   g('lateralM', 'Lateral raise machine', '', 'no', 'Machines'),
@@ -40,8 +41,8 @@ export const GYM_ITEMS: GymItem[] = [
 
   g('legPress', 'Leg press', 'The 45 degree one and the seated one', 'seen', 'Legs'),
   g('hipM', 'Hip machines', 'Knees out and knees in', 'seen', 'Legs'),
-  g('legExt', 'Leg extension', 'By the blue floor', 'check', 'Legs'),
-  g('legCurl', 'Seated leg curl', 'Next to the leg extension', 'check', 'Legs'),
+  g('legExt', 'Leg extension', 'By the blue floor', 'seen', 'Legs'),
+  g('legCurl', 'Seated leg curl', 'Next to the leg extension', 'seen', 'Legs'),
   g('lyingCurl', 'Lying leg curl', '', 'no', 'Legs'),
   g('hack', 'Hack squat', '', 'no', 'Legs'),
   g('calfM', 'Standing calf machine', '', 'no', 'Legs'),
@@ -58,6 +59,9 @@ export const GYM_ITEMS: GymItem[] = [
   g('ghd', 'Nordic or glute-ham bench', '', 'no', 'Body weight and core'),
   g('odd', 'Wrist roller, towel or straps', '', 'no', 'Body weight and core'),
 ];
+/** On these the stack takes weight off him, so more weight is easier. */
+export const isAssisted = (name: string): boolean => /assisted? (pull|chin|dip)/i.test(name);
+
 const DEFAULT = new Map(GYM_ITEMS.map((i) => [i.id, i.proof !== 'no']));
 
 let mine: Record<string, boolean> = {};
@@ -84,10 +88,11 @@ const NEED: [RegExp, string | null][] = [
   [/shoulder press machine|machine shoulder press/, 'shoulderM'],
   [/pec deck|rear delt fly machine|fly machine/, 'pecdeck'],
   [/pull-up or assisted/, 'pullupBar'],
-  [/assisted (pull|chin)/, 'assist'],
+  [/assisted (pull|chin|dip)/, 'assist'],
   [/machine row|row machine/, 'rowM'],
   [/triceps extension machine|machine triceps|machine dip/, 'tricepsM'],
-  [/machine curl|preacher/, 'curlM'],
+  [/machine curl/, 'curlM'],
+  [/preacher/, 'preacher'],
   [/crunch machine|machine crunch/, 'crunchM'],
   [/machine shrug/, 'shrugM'],
   [/leg press/, 'legPress'],
@@ -104,7 +109,7 @@ const NEED: [RegExp, string | null][] = [
   [/back extension/, 'backExt'],
   [/captain|chest dip|triceps dip/, 'tower'],
   [/hanging|pull-up|chin-up|dead hang/, 'pullupBar'],
-  [/decline crunch/, 'decline'],
+  [/decline (crunch|barbell|bench)/, 'decline'],
   [/cable|pulldown|pushdown|face pull|rope|woodchop|pallof/, 'cables'],
 ];
 export function kitFor(name: string): string | null {
@@ -140,8 +145,17 @@ export function forGym(name: string, alts: string[] = []): string {
   return [...alts, ...own].find(atGym) ?? name;
 }
 
-/** Machines whose stack is numbered in pounds. The seated leg press is; the others are the same make. */
-const POUNDS = new Set(['chestM', 'shoulderM', 'pecdeck', 'legExt', 'legCurl', 'hipM']);
-export function onTheStack(name: string, kg: number): number | null {
-  return POUNDS.has(kitFor(name) ?? '') && kg > 0 ? Math.round((kg * 2.20462) / 5) * 5 : null;
+/** At JKSC every weight stack is numbered in pounds; bars, plates and dumbbells are in kilos (Shamikh, 29 Dec 2026). */
+const POUNDS = new Set(['cables', 'chestM', 'shoulderM', 'pecdeck', 'assist', 'legExt', 'legCurl', 'lyingCurl', 'hipM', 'rowM', 'inclineM', 'lateralM', 'tricepsM', 'shrugM', 'crunchM', 'gluteM', 'calfM']);
+const LB = 2.20462;
+export type Unit = 'kg' | 'lb';
+export function unitOf(name: string): Unit {
+  const k = kitFor(name) ?? '';
+  return POUNDS.has(k) || (k === 'curlM' && /machine/i.test(name)) ? 'lb' : 'kg';
 }
+/** Everything is stored in kg. These two turn it into the number printed on the kit, and back, without drifting. */
+export const toUnit = (name: string, kg: number): number => (unitOf(name) === 'lb' ? Math.round(kg * LB * 2) / 2 : Math.round(kg * 100) / 100);
+export const fromUnit = (name: string, n: number): number => (unitOf(name) === 'lb' ? Math.round((n / LB) * 1000) / 1000 : n);
+export const lbToKg = (lb: number): number => Math.round((lb / LB) * 1000) / 1000;
+/** "145 lb" or "30 kg" */
+export const loadText = (name: string, kg: number): string => `${toUnit(name, kg)} ${unitOf(name)}`;

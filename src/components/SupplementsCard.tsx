@@ -1,12 +1,20 @@
 import { Link } from 'react-router-dom';
 import * as repo from '../data/repository';
-import { groupByTiming, toggleTaken } from '../domain/supplements';
+import { useEffect, useState } from 'react';
+import { addLocalCalendarDays } from '../lib/dates';
+import { clock, groupByTiming, isCaffeine, toggleTaken, usualBedtime } from '../domain/supplements';
 import { useAppStore } from '../store/useAppStore';
 
 /** Today: tap to tick each supplement in the stack. */
 export function SupplementsCard({ date }: { date: string }) {
   const settings = useAppStore((s) => s.settings);
   const refreshSettings = useAppStore((s) => s.refreshSettings);
+  const [bed, setBed] = useState<number | null>(null);
+  useEffect(() => {
+    let on = true;
+    void Promise.all(Array.from({ length: 14 }, (_, i) => repo.getSleepByDate(addLocalCalendarDays(date, -1 - i)))).then((n) => on && setBed(usualBedtime(n.filter((x) => x != null))));
+    return () => { on = false; };
+  }, [date]);
   if (!settings) return null;
   const stack = settings.supplements ?? [];
   const taken = new Set((settings.supplementLog?.[date] ?? []).map((n) => n.toLowerCase()));
@@ -60,6 +68,11 @@ export function SupplementsCard({ date }: { date: string }) {
             </div>
           </div>
         ))
+      )}
+      {bed != null && stack.some((s) => isCaffeine(s.name)) && (
+        <p className="muted" style={{ margin: 0 }}>
+          You usually go to bed around {clock(bed)}. Caffeine after {clock(bed - 540)} can cut your sleep, so for a later session take half a scoop or skip it.
+        </p>
       )}
     </section>
   );

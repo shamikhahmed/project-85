@@ -66,7 +66,8 @@ export function todayFor(c: CoachData, name: string): Today {
 }
 export function lastBest(history: WorkoutEntry[], name: string, before: string): Last {
   const sets = lastSets(history, name, before).filter((s) => s.kind !== 'warmup' && s.kind !== 'drop');
-  return sets.sort((a, b) => (b.kg ?? 0) - (a.kg ?? 0) || (b.reps ?? 0) - (a.reps ?? 0))[0] ?? null;
+  const way = liftOf(name).assist ? -1 : 1;
+  return sets.sort((a, b) => way * ((b.kg ?? 0) - (a.kg ?? 0)) || (b.reps ?? 0) - (a.reps ?? 0))[0] ?? null;
 }
 export const targetFor = (c: CoachData, name: string, range: [number, number], model = c.model): Target => prescribe(model, name, range, todayFor(c, name), lastBest(c.history, name, c.today));
 

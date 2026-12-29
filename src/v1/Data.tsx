@@ -10,6 +10,7 @@ import { maybeRunAutoHealthSync } from '../health/autoSync';
 import { useAppStore } from '../store/useAppStore';
 import { useOverview } from './quick';
 import { ago, Head, Icon } from './parts';
+import { BringIn } from './BringIn';
 
 const METRIC: Record<string, string> = {
   steps: 'Steps', sleep: 'Sleep', heart_rate: 'Heart rate', resting_heart_rate: 'Resting heart rate', hrv: 'Heart rate variability', vo2_max: 'Cardio fitness', workout: 'Workouts', weight: 'Weight', body_fat: 'Body fat', active_energy: 'Active calories', distance: 'Distance', respiratory_rate: 'Breathing rate', spo2: 'Blood oxygen',
@@ -173,6 +174,7 @@ export function YourData() {
           </form>
         )}
       </details>
+      <BringIn onDone={async () => { await refreshSettings(); await refreshDay(); await load(); }} />
       <div className="v-card v-row"><span><h2>Backup</h2><span className="v-sub">Everything you logged, in one file</span></span><button type="button" className="v-btn" onClick={() => void backup()}>Save</button></div>
       {ready && (
         <div className="v-card v-row">
@@ -198,7 +200,7 @@ export function YourData() {
 }
 
 const LINKS: [string, string, string][] = [
-  ['/data', 'Your data', 'Fitbit, Strava, Apple Health, backup'],
+  ['/data', 'Your data', 'Fitbit, Strava, Hevy file, backup'],
   ['/gym', 'My gym', 'The machines JKSC has'],
   ['/log', 'Log', 'Food, water, steps, cigarettes, any day'],
   ['/settings', 'Settings', 'Targets, reminders, theme, restore'],

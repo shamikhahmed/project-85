@@ -1,4 +1,5 @@
 /** Turns strength into "this weight, this many reps", and changes its mind after every set. */
+import { loadText } from '../domain/gym';
 import type { SetLog } from '../domain/types';
 import { liftOf, loadable, step } from './kit';
 import { readSet, StrengthModel } from './strength';
@@ -28,7 +29,6 @@ export interface Target {
 }
 
 const REPS = (one: number, kg: number) => 30 * (one / kg - 1);
-const clean = (kg: number) => String(Math.round(kg * 100) / 100);
 
 export function dayFactor(t: Today): { k: number; why: string | null } {
   if (t.deload) return { k: 0.87, why: 'Easy week, so everything is lighter' };
@@ -55,6 +55,12 @@ export function prescribe(model: StrengthModel, name: string, range: [number, nu
     const s = Math.min(90, (last?.reps ?? 25) + (last ? 5 : 5));
     return { kg: null, reps: s, timed: true, why: last ? 'Five seconds longer than last time' : 'Stop when your hips drop', move: last ? 'up' : 'find', sure: true, setsDelta };
   }
+  if (l.assist) {
+    const [kg, reps] = last?.kg == null ? [loadable(model.bodyKg * 0.36, l.kit), lo] : (last.reps ?? 0) >= hi ? [step(last.kg, l.kit, -1), lo] : [last.kg, Math.max(lo, (last.reps ?? lo) + 1)];
+    return { kg, reps, timed: false, why: last?.kg == null ? 'This weight helps you up. More weight is easier' : kg < last.kg ? 'Less help this time, so it is harder' : 'Same help, one more rep', move: last ? 'up' : 'find', sure: !!last, setsDelta };
+  }
+  // Logged in kilos before the machines switched to pounds: read it as the nearest plate on the stack.
+  if (l.kit === 'pounds' && last?.kg != null) last = { ...last, kg: loadable(last.kg, 'pounds') };
   const est = model.estimate(name);
   const { k, why: dayWhy } = dayFactor(today);
   const rir = today.rir ?? 2;
@@ -101,13 +107,13 @@ export function prescribe(model: StrengthModel, name: string, range: [number, nu
     why = est.sd < 0.17 ? 'Worked out from your other lifts. Tell me how it feels.' : 'A first guess from your bodyweight. Tell me how it feels.';
   } else if (last?.kg != null && kg > last.kg) {
     move = 'up';
-    why = `You had more in you at ${clean(last.kg)} kg. Go up.`;
+    why = `You had more in you at ${loadText(name, last.kg)}. Go up.`;
   } else if (last?.kg != null && kg < last.kg) {
     move = 'down';
-    why = dayWhy ?? `${clean(last.kg)} kg was too heavy for ${lo} reps. Build back up.`;
+    why = dayWhy ?? `${loadText(name, last.kg)} was too heavy for ${lo} reps. Build back up.`;
   } else if (wait) {
     move = 'up';
-    why = `The next bar is ${clean(step(kg, l.kit, 1))} kg, a big jump. Add reps first.`;
+    why = `The next bar is ${loadText(name, step(kg, l.kit, 1))}, a big jump. Add reps first.`;
   } else {
     // Same weight: ask for one more rep than last time, as long as it is realistic.
     if (last?.reps && k >= 0.97) reps = Math.min(hi, Math.max(lo, Math.min(last.reps + 1, fair + 1)));
@@ -124,6 +130,11 @@ export function nextSet(model: StrengthModel, name: string, range: [number, numb
   const s = work.at(-1);
   if (!s?.reps) return null;
   if (l.timed || (l.kit === 'body' && !l.own)) return { kg: s.kg ?? null, reps: Math.max(1, s.reps - (s.rpe != null && s.rpe >= 9.5 ? 2 : 0)), why: '' };
+  if (l.assist) {
+    const kg = s.kg ?? 0;
+    if (s.reps < range[0]) return { kg: step(kg, l.kit, 1), reps: range[0], why: 'Add some help and keep it clean.' };
+    return s.reps >= range[1] && s.rpe != null && s.rpe <= 7 ? { kg: step(kg, l.kit, -1), reps: range[0], why: 'That was easy. Take some help off.' } : { kg, reps: s.reps, why: '' };
+  }
   const seen = readSet(l, s, model.bodyKg);
   if (!seen) return null;
   const ownKg = l.own * model.bodyKg;

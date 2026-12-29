@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { FOCUS, rowFor, SLOTS } from '../coach/plan';
 import { learnAll } from '../coach/strength';
-import type { Group } from '../coach/kit';
 import plan from './trainingPlan.json';
-import { atGym, forGym, GYM_ITEMS, gymLibrary, kitFor, onTheStack, setGym } from './gym';
+import { liftOf, step, type Group } from '../coach/kit';
+import { prescribe } from '../coach/prescribe';
+import { atGym, forGym, fromUnit, GYM_ITEMS, gymLibrary, kitFor, lbToKg, loadText, setGym, toUnit, unitOf } from './gym';
 import { quickForGym } from './quickWorkouts';
 import { gymSession, SESSIONS } from './sessions';
 import { SQUASH_COOLDOWN, SQUASH_WARMUP } from './squash';
@@ -64,9 +65,22 @@ describe('only what JKSC has', () => {
       expect(new Set(names).size, `${f.id} ${n} ${names}`).toBe(names.length);
     }
   });
-  it('turns kg into pounds only for machines with a pound stack', () => {
-    expect(onTheStack('Machine chest press', 45)).toBe(100);
-    expect(onTheStack('Dumbbell bench press', 30)).toBeNull();
-    expect(onTheStack('Leg press', 100)).toBeNull();
+  it('shows machines in pounds and free weights in kilos, without drifting', () => {
+    for (const n of ['Lat pulldown', 'Machine chest press', 'Rope pushdown', 'Leg extension', 'Hip abduction machine', 'Assisted chin-up machine', 'Cable lateral raise']) expect(unitOf(n), n).toBe('lb');
+    for (const n of ['Incline dumbbell press', 'EZ-bar curl', 'Smith incline press', 'Leg press', 'Barbell back squat', 'Pull-up']) expect(unitOf(n), n).toBe('kg');
+    for (let lb = 5; lb <= 600; lb += 5) expect(toUnit('Lat pulldown', fromUnit('Lat pulldown', lb))).toBe(lb);
+    expect(loadText('Lat pulldown', lbToKg(145))).toBe('145 lb');
+    expect(loadText('EZ-bar curl', 27.5)).toBe('27.5 kg');
+  });
+  it('asks only for weights that exist on a pound stack', () => {
+    const model = learnAll([], 90);
+    for (const n of ['Lat pulldown', 'Pec deck', 'Seated leg curl', 'Cable curl']) {
+      const t = prescribe(model, n, [8, 12], { recovery: 70, sleepHours: 8, deload: false }, null);
+      expect(toUnit(n, t.kg!) % 5, n).toBe(0);
+      const old = prescribe(model, n, [8, 12], { recovery: 70, sleepHours: 8, deload: false }, { kg: 60, reps: 9 });
+      expect(toUnit(n, old.kg!) % 5, `${n} from kilos`).toBe(0);
+      const up = step(t.kg!, liftOf(n).kit, 1);
+      expect(toUnit(n, up) - toUnit(n, t.kg!)).toBe(5);
+    }
   });
 });

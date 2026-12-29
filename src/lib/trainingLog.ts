@@ -1,3 +1,4 @@
+import { isAssisted } from '../domain/gym';
 import type { ISODate, WorkoutEntry, WorkoutExercise } from '../domain/types';
 
 /** The set a lifter logs: the row labelled "Top set", otherwise the hardest (last) row. */
@@ -53,8 +54,7 @@ export function progressionHint(last: LastLog | undefined, repRange: string, tan
     return `First time: find a weight that leaves ${tank} reps in the tank, then log it.`;
   }
   if (range && last.reps != null && last.reps >= range.hi) {
-    const add = last.weightKg >= 40 ? '2.5-5 kg' : '1-2.5 kg';
-    return `You hit ${last.reps} reps last time, so add ${add} today.`;
+    return `You hit ${last.reps} reps last time, so go up one step today.`;
   }
   if (range && last.reps != null) {
     return `Same weight, aim for ${Math.min(range.hi, last.reps + 1)}+ reps.`;
@@ -84,7 +84,8 @@ export function isNewBest(
   weightKg: number | undefined,
   reps: number | undefined,
 ): boolean {
-  if (weightKg == null) return false;
+  // On an assisted machine more weight is more help, not a best.
+  if (weightKg == null || isAssisted(name)) return false;
   const key = name.trim().toLowerCase();
   let bestKg: number | null = null;
   let bestReps = 0;

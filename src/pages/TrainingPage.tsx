@@ -1,3 +1,4 @@
+import { fromUnit, loadText, toUnit, unitOf } from '../domain/gym';
 import { focusKey } from '../coach/app';
 import { focusById } from '../coach/plan';
 import { useNavigate } from 'react-router-dom';
@@ -284,7 +285,7 @@ function PlanTraining({ onQuick }: { onQuick?: () => void }) {
           : `Session complete · ${sessionLabel}`,
       );
     } else {
-      setToast(best ? `🏆 New best on ${name}: ${weightKg} kg${reps != null ? ` × ${reps}` : ''}` : `${name} logged`);
+      setToast(best ? `🏆 New best on ${name}: ${weightKg != null ? loadText(name, weightKg) : ''}${reps != null ? ` × ${reps}` : ''}` : `${name} logged`);
     }
   };
 
@@ -900,7 +901,7 @@ function ExerciseCard({
   const [kgEdit, setKgEdit] = useState<string | null>(null);
   const [repsEdit, setRepsEdit] = useState<string | null>(null);
   const [freshSwap, setFreshSwap] = useState(false);
-  const kg = kgEdit ?? (derivedKg != null ? String(derivedKg) : '');
+  const kg = kgEdit ?? (derivedKg != null ? String(toUnit(name, derivedKg)) : '');
   const reps = repsEdit ?? (todayLog?.reps != null ? String(todayLog.reps) : '');
   const [busy, setBusy] = useState(false);
   const usingBlockB = !swap && phase.blockB && ex.blockB != null;
@@ -908,7 +909,7 @@ function ExerciseCard({
   const repsId = `reps-${ex.code}-${ex.name}`.replace(/[^a-zA-Z0-9-]/g, '');
 
   const save = async () => {
-    const k = kg.trim() === '' ? undefined : Number(kg);
+    const k = kg.trim() === '' ? undefined : fromUnit(name, Number(kg));
     const r = reps.trim() === '' ? undefined : Number(reps);
     if ((k != null && (!Number.isFinite(k) || k < 0 || k > 500)) || (r != null && (!Number.isInteger(r) || r < 0 || r > 100))) {
       return;
@@ -950,7 +951,7 @@ function ExerciseCard({
           </span>
           {last?.weightKg != null && !todayLog && (
             <span className="ex-last">
-              Last {last.weightKg} kg{last.reps != null ? ` × ${last.reps}` : ''}
+              Last {loadText(name, last.weightKg)}{last.reps != null ? ` × ${last.reps}` : ''}
             </span>
           )}
           {swap && (
@@ -1007,7 +1008,7 @@ function ExerciseCard({
             <strong>Log your {row?.[0]?.toLowerCase().startsWith('top') ? 'top set' : 'hardest set'}</strong>
             <span>
               {last?.weightKg != null
-                ? `Last: ${last.weightKg} kg${last.reps != null ? ` × ${last.reps}` : ''} (${fmtDay(last.date)})`
+                ? `Last: ${loadText(name, last.weightKg)}${last.reps != null ? ` × ${last.reps}` : ''} (${fmtDay(last.date)})`
                 : 'No log yet'}
             </span>
           </div>
@@ -1018,7 +1019,7 @@ function ExerciseCard({
           </p>
           <div className="ex-log-row">
             <label htmlFor={kgId}>
-              kg
+              {unitOf(name)}
               <input
                 id={kgId}
                 inputMode="decimal"

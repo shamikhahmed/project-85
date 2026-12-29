@@ -1,3 +1,4 @@
+import { loadText, toUnit, unitOf } from '../domain/gym';
 import { useEffect, useMemo, useState } from 'react';
 import { format } from 'date-fns';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -22,14 +23,14 @@ const STATUS: Record<StrengthStatus, { label: string; icon: string }> = {
 };
 const day = (iso: string) => format(parseLocalDate(iso), 'd MMM');
 
-function setText(p: StrengthPoint): string {
+function setText(name: string, p: StrengthPoint): string {
   if (!p.weightKg) return `${p.reps} reps`;
-  return `${p.weightKg} kg${p.reps ? ` x ${p.reps}` : ''}`;
+  return `${loadText(name, p.weightKg)}${p.reps ? ` x ${p.reps}` : ''}`;
 }
 
 function headline(l: LiftProgress): { value: string; what: string } {
   if (l.metric === 'reps') return { value: String(l.best.value), what: 'best reps' };
-  return { value: `${l.best.value} kg`, what: l.metric === 'e1rm' ? 'est. 1-rep max' : 'top weight' };
+  return { value: loadText(l.name, l.best.value), what: l.metric === 'e1rm' ? 'est. 1-rep max' : 'top weight' };
 }
 
 /** Progress per lift: chart, records and a nudge when one stops moving. */
@@ -115,7 +116,7 @@ function LiftCard({ lift: l }: { lift: LiftProgress }) {
   const [open, setOpen] = useState(false);
   const h = headline(l);
   // Deload weights are planned lows: they stay in the table, not in the line.
-  const line = l.points.filter((p) => !p.deload);
+  const line = l.points.filter((p) => !p.deload).map((p) => (l.metric === 'reps' ? p : { ...p, value: toUnit(l.name, p.value) }));
   return (
     <details className="ex lift" onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>
@@ -140,7 +141,7 @@ function LiftCard({ lift: l }: { lift: LiftProgress }) {
           </p>
           {line.length > 1 && (
             <figure className="lift-chart">
-              <figcaption>{METRIC_LABEL[l.metric]}</figcaption>
+              <figcaption>{METRIC_LABEL[l.metric]}{l.metric === 'reps' ? '' : ` (${unitOf(l.name)})`}</figcaption>
               <ResponsiveContainer width="100%" height={180}>
                 <LineChart data={line} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                   <CartesianGrid stroke="var(--border-subtle)" vertical={false} />
@@ -154,7 +155,7 @@ function LiftCard({ lift: l }: { lift: LiftProgress }) {
                     tickLine={false}
                     axisLine={false}
                   />
-                  <Tooltip cursor={{ stroke: 'var(--border)' }} content={<PointTip metric={METRIC_LABEL[l.metric]} />} />
+                  <Tooltip cursor={{ stroke: 'var(--border)' }} content={<PointTip name={l.name} metric={METRIC_LABEL[l.metric]} />} />
                   <Line
                     type="linear"
                     dataKey="value"
@@ -183,9 +184,9 @@ function LiftCard({ lift: l }: { lift: LiftProgress }) {
                 .map((p) => (
                   <tr key={p.date}>
                     <td>{day(p.date)}</td>
-                    <td>{setText(p)}</td>
+                    <td>{setText(l.name, p)}</td>
                     <td>
-                      {l.metric === 'e1rm' ? `${p.value} kg ` : ''}
+                      {l.metric === 'e1rm' ? `${loadText(l.name, p.value)} ` : ''}
                       {p.date === l.best.date ? 'Best' : p.deload ? 'Deload' : ''}
                     </td>
                   </tr>
@@ -198,14 +199,14 @@ function LiftCard({ lift: l }: { lift: LiftProgress }) {
   );
 }
 
-function PointTip({ active, payload, metric }: { active?: boolean; payload?: { payload: StrengthPoint }[]; metric: string }) {
+function PointTip({ name, active, payload, metric }: { name: string; active?: boolean; payload?: { payload: StrengthPoint }[]; metric: string }) {
   const p = payload?.[0]?.payload;
   if (!active || !p) return null;
   return (
     <div className="lift-tip">
-      <strong>{p.value}</strong> {metric}
+      <strong>{p.value}{metric === METRIC_LABEL.reps ? '' : ` ${unitOf(name)}`}</strong> {metric}
       <span>
-        {day(p.date)} · {setText(p)}
+        {day(p.date)} · {setText(name, p)}
       </span>
     </div>
   );

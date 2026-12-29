@@ -4,7 +4,7 @@ import * as repo from '../data/repository';
 import { addLocalCalendarDays } from '../lib/dates';
 import { useAppStore } from '../store/useAppStore';
 import { CARDIO_WEEK, cardioWeek, groupSessions, LEVEL_NAME, levelOf, MUSCLE_NAME, SHAPE, WEEK_SETS, weekSets } from '../coach/plan';
-import { RATIO_GOAL, shapeAdvice, type ShapeInput } from '../coach/shape';
+import { RATIO_GOAL, shapeAdvice, type ShapeInput, weeksTo } from '../coach/shape';
 import type { Group } from '../coach/kit';
 import { stillOf } from '../move3d/names';
 import { Bar, Head, Waiting } from './parts';
@@ -36,7 +36,12 @@ export function Shape() {
   const lit = useMemo(() => (sets ? Object.fromEntries(Object.entries(sets).map(([m, n]) => [m, n > 0 ? 0.2 + 0.8 * Math.min(1, n / WEEK_SETS[m as keyof typeof WEEK_SETS]) : 0])) : {}), [sets]);
   if (!c || !sets || !settings || !body) return <Waiting title="My shape" failed={false} retry={() => void load()} />;
 
-  const advice = shapeAdvice({ ...body, heightCm: settings.heightCm, bodyFatPct: null, strengthChange: null, goalKg: settings.targetWeightKg, today: c.today });
+  const now = [...body.weights].sort((a, b) => a.date.localeCompare(b.date)).at(-1)?.kg ?? null;
+  const last = settings.finalWeightKg;
+  // Past the first target the next one takes over.
+  const goalKg = last && now != null && now <= settings.targetWeightKg ? last : settings.targetWeightKg;
+  const road = last && now != null && now > last ? weeksTo(now, last) : null;
+  const advice = shapeAdvice({ ...body, heightCm: settings.heightCm, bodyFatPct: null, strengthChange: null, goalKg, today: c.today });
   const days = groupSessions(c.history);
   const cardio = cardioWeek(c.history, c.today);
   const waist = [...body.waists].sort((a, b) => b.date.localeCompare(a.date))[0];
@@ -52,6 +57,7 @@ export function Shape() {
         <h2>{advice.head}</h2>
         <p className="v-sub">{advice.text}</p>
       </div>
+      {road && <div className="v-card"><h2>The road to {last} kg</h2><p className="v-sub">{Math.round((now! - last!) * 10) / 10} kg to go. At a speed that keeps your muscle, that is about {road[0]} to {road[1]} weeks. Below 85 kg, let the mirror and your lifts decide how far to go.</p></div>}
       <div className="v-rings">
         {[[advice.rate == null ? '–' : `${advice.rate > 0 ? '+' : ''}${advice.rate}%`, 'Weight a week'], [waist ? String(waist.cm) : '–', 'Waist, cm'], [advice.ratio?.toFixed(2) ?? '–', `Shoulders to waist, goal ${RATIO_GOAL}`]].map(([v, l]) => (
           <div key={l} className="v-card" style={{ padding: '14px 12px' }}><span className="v-num" style={{ fontSize: '2rem', display: 'block', marginBottom: 4 }}>{v}</span><span className="v-sub">{l}</span></div>

@@ -1,3 +1,4 @@
+import { toUnit, unitOf } from '../domain/gym';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -18,7 +19,7 @@ import { Head, Icon, Sheet, Waiting } from './parts';
 import { useCoach, useOverview } from './quick';
 
 const Logger = lazy(() => import('./Logger').then((m) => ({ default: m.Logger })));
-const setText = (s: { kg?: number; reps?: number }) => `${s.kg == null ? '' : `${s.kg} × `}${s.reps ?? '–'}`;
+const setText = (name: string, s: { kg?: number; reps?: number }) => `${s.kg == null ? '' : `${toUnit(name, s.kg)} × `}${s.reps ?? '–'}`;
 const COVER: Record<string, string> = { chestBi: 'inclinePress', backTri: 'pulldown', legDay: 'squat', shoulders: 'lateralRaise', vtaper: 'pullUp', arms: 'barbellCurl', waist: 'kneeRaise', upperChest: 'fly', fullBody: 'benchPress', short: 'cableLateral', squash: 'squash' };
 const ARROW = { up: '↑', down: '↓', same: '', find: '' } as const;
 
@@ -52,7 +53,8 @@ export function TrainHome() {
 
   const id = pick ?? c?.best.id ?? 'rest';
   const session = useMemo<Session | null>(() => (c ? sessionOf(c, id) : null), [c, id]);
-  const start = useCallback((s: Session, data: CoachData) => {
+  const start = useCallback((full: Session, data: CoachData, short = false) => {
+    const s = short ? { ...full, rows: full.rows.filter((r) => r.must) } : full;
     const kept = readLive();
     setLive({ s: kept ?? coachLive(data, s), c: data });
   }, []);
@@ -134,7 +136,7 @@ export function TrainHome() {
           </section>
           {c.next && (
             <button type="button" className="v-card v-row" style={{ border: 0, textAlign: 'left' }} onClick={() => setPick(c.next!.id)}>
-              <span><h2>{id === 'squash' ? `Not playing? ${focusById(c.next.id)!.title}` : `Feel like training? ${focusById(c.next.id)!.title}`}</h2><span className="v-sub">{c.next.why}</span></span>
+              <span><h2>{id === 'squash' ? `Lift as well? ${focusById(c.next.id)!.title}` : `Feel like training? ${focusById(c.next.id)!.title}`}</h2><span className="v-sub">{id === 'squash' ? `The must-dos take about ${sessionOf(c, c.next.id)!.shortMinutes} minutes. Or do it instead, if there is no game` : c.next.why}</span></span>
               <Icon n="next" />
             </button>
           )}
@@ -150,8 +152,11 @@ export function TrainHome() {
             <button type="button" className="v-btn main" onClick={() => start(session, c)}>{kept ? 'Resume' : 'Start'}</button>
           </section>
           <p className="v-sub">{why?.replace(/\.$/, '')}.{session.easy ? ' Easy week: lighter weights and fewer sets, so you come back stronger.' : ''}{c.recovery != null && c.recovery < 34 ? ` Recovery is ${c.recovery}, so it is lighter and shorter today.` : ''}</p>
+          {!kept && session.rows.some((r) => !r.must) && <button type="button" className="v-btn wide" onClick={() => start(session, c, true)}>Only the must-dos, {session.shortMinutes} min</button>}
+          {([[true, 'Must do'], [false, 'Skip if short on time']] as const).map(([must, label]) => session.rows.some((r) => r.must === must) && (<div key={label} className="v-musts">
+          {session.rows.some((r) => !r.must) && <h3>{label}</h3>}
           <div className="v-list v-card" style={{ paddingBlock: 6 }}>
-            {session.rows.map((r) => {
+            {session.rows.filter((r) => r.must === must).map((r) => {
               const t = targetFor(c, r.name, r.range);
               const m = move3dFor(r.name);
               return (
@@ -160,11 +165,12 @@ export function TrainHome() {
                     <span className="v-thumb">{m && <img className="still" src={stillOf(m)} alt="" loading="lazy" width={60} height={60} />}</span>
                     <span><b>{r.name}</b><span className="v-sub" style={{ textAlign: 'left' }}>{r.sets} sets{r.extra ? ', added: behind this week' : r.note ? ', new for you' : ''}</span></span>
                   </span>
-                  <span className={`v-num v-want ${t.move}`}>{!t.sure && <small>try </small>}{t.kg != null && <>{t.kg}<small>kg</small></>}<em>{t.kg != null ? '× ' : ''}{t.reps}{t.timed ? ' s' : ''} {ARROW[t.move]}</em></span>
+                  <span className={`v-num v-want ${t.move}`}>{!t.sure && <small>try </small>}{t.kg != null && <>{toUnit(r.name, t.kg)}<small>{unitOf(r.name)}</small></>}<em>{t.kg != null ? '× ' : ''}{t.reps}{t.timed ? ' s' : ''} {ARROW[t.move]}</em></span>
                 </button>
               );
             })}
           </div>
+          </div>))}
           {session.cardio && <div className="v-card v-row"><span><h2>Then {session.cardio.minutes} min cardio</h2><span className="v-sub">{session.cardio.text}</span></span><img src={stillOf('walk')} alt="" width={48} height={48} style={{ objectFit: 'contain' }} /></div>}
         </>
       ) : null}
@@ -247,15 +253,15 @@ function ExerciseInfo({ r, c, onClose }: { r: CoachRow; c: CoachData; onClose: (
       <div className="v-stage"><Demo name={r.name} /></div>
       <div className="v-row">
         <span><h2>Today</h2><span className="v-sub">{r.note ?? t.why}</span></span>
-        <span className="v-num" style={{ fontSize: '2rem', whiteSpace: 'nowrap' }}>{t.kg != null && <>{t.kg}<small>kg</small> × </>}{t.reps}{t.timed && <small>s</small>}</span>
+        <span className="v-num" style={{ fontSize: '2rem', whiteSpace: 'nowrap' }}>{t.kg != null && <>{toUnit(r.name, t.kg)}<small>{unitOf(r.name)}</small> × </>}{t.reps}{t.timed && <small>s</small>}</span>
       </div>
       {r.cues.length > 0 && <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 6 }}>{r.cues.map((x) => <li key={x}>{x}</li>)}</ul>}
       <ul className="v-list">
         <li><b>Your level here</b><span className="v-sub">{LEVEL_NAME[lvl]}</span></li>
-        {est.sessions > 0 && est.oneRep > 5 && <li><b>Your one-rep strength</b><span className="v-sub">about {Math.round(est.oneRep)} kg, give or take {Math.max(1, Math.round(est.oneRep * est.sd))}</span></li>}
+        {est.sessions > 0 && est.oneRep > 5 && <li><b>Your one-rep strength</b><span className="v-sub">about {Math.round(toUnit(r.name, est.oneRep))} {unitOf(r.name)}, give or take {Math.max(1, Math.round(toUnit(r.name, est.oneRep * est.sd)))}</span></li>}
         {rows.map((w) => {
           const e = w.exercises!.find((x) => x.name.toLowerCase() === key)!;
-          return <li key={w.id}><b>{format(parseLocalDate(w.date), 'd MMM')}</b><span className="v-sub">{(e.setLogs?.filter((s) => s.kind !== 'warmup') ?? [{ kg: e.weightKg, reps: e.reps }]).map(setText).join(', ')}</span></li>;
+          return <li key={w.id}><b>{format(parseLocalDate(w.date), 'd MMM')}</b><span className="v-sub">{(e.setLogs?.filter((s) => s.kind !== 'warmup') ?? [{ kg: e.weightKg, reps: e.reps }]).map((x) => setText(r.name, x)).join(', ')}</span></li>;
         })}
       </ul>
       {!rows.length && lastSets(c.history, r.name, '9999').length === 0 && <p className="v-sub">Nothing logged yet.</p>}

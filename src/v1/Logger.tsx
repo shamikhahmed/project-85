@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import * as repo from '../data/repository';
 import { fallbackFor, orderedAlternatives, SWAP_REASONS, type SwapReason } from '../domain/exerciseSwap';
 import { formatClock } from '../domain/restTimer';
-import { onTheStack } from '../domain/gym';
+import { fromUnit, loadText, toUnit, unitOf } from '../domain/gym';
 import { haptic } from '../lib/haptic';
 import { drawShare, sendShare } from './share';
 import { isNewBest, progressionHint } from '../lib/trainingLog';
@@ -14,7 +14,7 @@ import { isNear, move3dFor, stillOf } from '../move3d/names';
 import { liveExercise, modelNow, targetFor, todayFor, type CoachData } from '../coach/app';
 import { liftOf, step } from '../coach/kit';
 import { nextSet, prescribe } from '../coach/prescribe';
-import { hardCount, lastSets, matchLast, num, plates, problem, saveLive, toExercises, volume, warmupSteps, type LiveSession, type LiveSet, fmtKg } from './live';
+import { hardCount, lastSets, matchLast, num, plates, problem, saveLive, toExercises, volume, warmupSteps, type LiveSession, type LiveSet } from './live';
 import { Count, Icon, Sheet, useAwake } from './parts';
 
 const KIND: Record<SetKind, { short: string; label: string; hint: string }> = {
@@ -135,7 +135,7 @@ export function Logger({ start, dayKey, history, coach, onClose, onSaved }: { st
       e.move = t.move;
       if (!e.why || !/outgrown|angle/.test(e.why)) {
         const was = targetFor(coach, e.name, e.range);
-        e.why = was.kg != null && t.kg != null && was.kg !== t.kg ? `${t.kg > was.kg ? 'Up' : 'Down'} from ${was.kg} kg, from what you lifted just now` : t.why;
+        e.why = was.kg != null && t.kg != null && was.kg !== t.kg ? `${t.kg > was.kg ? 'Up' : 'Down'} from ${loadText(e.name, was.kg)}, from what you lifted just now` : t.why;
       }
     });
     top.current?.scrollTo({ top: 0 });
@@ -160,7 +160,7 @@ export function Logger({ start, dayKey, history, coach, onClose, onSaved }: { st
     const lastOne = live.exercises.every((e, a) => e.sets.every((x, b) => x.done || (a === live.at && b === i)));
     const secs = s.kind === 'warmup' ? Math.min(60, ex.restSec) : ex.restSec;
     if (!nextIsDrop && !lastOne && !live.seen) setRest({ endsAt: Date.now() + secs * 1000, secs });
-    if (s.kind !== 'warmup' && isNewBest(history, ex.name, live.date, num(s.kg), num(s.reps))) setToast(`New best: ${s.kg} kg × ${s.reps}`);
+    if (s.kind !== 'warmup' && isNewBest(history, ex.name, live.date, num(s.kg), num(s.reps))) setToast(`New best: ${loadText(ex.name, num(s.kg) ?? 0)} × ${s.reps}`);
   };
 
   const doneSets = live.exercises.reduce((t, e) => t + e.sets.filter((s) => s.done).length, 0);
@@ -169,13 +169,14 @@ export function Logger({ start, dayKey, history, coach, onClose, onSaved }: { st
   const last = live.at === live.exercises.length - 1;
   const allDone = doneSets === totalSets;
   const kit = liftOf(ex.name).kit;
+  const unit = unitOf(ex.name);
   /** Plus and minus change every set still to do, one step on his gym's rack at a time. */
   const nudge = (kg: 0 | 1 | -1, reps: number) => {
     haptic(8);
     edit((s) => {
       for (const x of s.exercises[s.at].sets) {
         if (x.done || x.kind !== 'work') continue;
-        if (kg) x.kg = fmtKg(step(num(x.kg) ?? 0, kit, kg));
+        if (kg) x.kg = String(step(num(x.kg) ?? 0, kit, kg));
         if (reps) x.reps = String(Math.max(1, (num(x.reps) ?? 0) + reps));
         x.own = true;
       }
@@ -251,8 +252,7 @@ export function Logger({ start, dayKey, history, coach, onClose, onSaved }: { st
           <div className={`v-ask ${tip ? 'new' : ''}`}>
             <button type="button" className="v-round" aria-label="Lighter" disabled={!num(todo.kg)} onClick={() => nudge(-1, 0)}>−</button>
             <div aria-live="polite">
-              <span className="v-num">{todo.kg ? <>{todo.kg}<small>kg</small></> : ex.timed ? 'Hold' : 'Body'} <i>×</i> {todo.reps}{ex.timed && <small>s</small>}</span>
-              {!!todo.kg && onTheStack(ex.name, num(todo.kg) ?? 0) != null && <span className="v-sub"><b>About {onTheStack(ex.name, num(todo.kg) ?? 0)} on the stack</b>, it counts in pounds</span>}
+              <span className="v-num">{todo.kg ? <>{toUnit(ex.name, num(todo.kg) ?? 0)}<small>{unit}</small></> : ex.timed ? 'Hold' : 'Body'} <i>×</i> {todo.reps}{ex.timed && <small>s</small>}</span>
               <span className="v-sub">{tip ?? ex.why ?? hint}</span>
             </div>
             <button type="button" className="v-round" aria-label="Heavier" onClick={() => nudge(1, 0)}>+</button>
@@ -265,7 +265,7 @@ export function Logger({ start, dayKey, history, coach, onClose, onSaved }: { st
           <div className="v-grid-head" aria-hidden>
             <span>Set</span>
             <span>Last time</span>
-            <span>kg</span>
+            <span>{unit}</span>
             <span>Reps</span>
             <span>RPE</span>
             <span />
@@ -281,10 +281,10 @@ export function Logger({ start, dayKey, history, coach, onClose, onSaved }: { st
                 <button type="button" className={`kind ${s.kind}`} aria-label={`${KIND[s.kind].label}. Change type or remove`} onClick={() => setSheet({ kind: 'set', i })}>
                   {label}
                 </button>
-                <button type="button" className="prev" disabled={!own || s.done} aria-label={own ? `Last time ${prev.kg ?? 'bodyweight'} kg for ${prev.reps} reps. Use it` : 'No earlier set'} onClick={() => prev && setSet(i, { kg: prev.kg == null ? '' : fmtKg(prev.kg), reps: String(prev.reps ?? '') })}>
-                  {own ? `${prev.kg == null ? '' : `${fmtKg(prev.kg)} × `}${prev.reps ?? '–'}` : '–'}
+                <button type="button" className="prev" disabled={!own || s.done} aria-label={own ? `Last time ${prev.kg == null ? 'bodyweight' : loadText(ex.name, prev.kg)} for ${prev.reps} reps. Use it` : 'No earlier set'} onClick={() => prev && setSet(i, { kg: prev.kg == null ? '' : String(prev.kg), reps: String(prev.reps ?? '') })}>
+                  {own ? `${prev.kg == null ? '' : `${toUnit(ex.name, prev.kg)} × `}${prev.reps ?? '–'}` : '–'}
                 </button>
-                <input inputMode="decimal" enterKeyHint="done" aria-label={`Set ${i + 1} weight in kg`} value={s.kg} placeholder="–" maxLength={6} disabled={s.done} onFocus={(e) => e.target.select()} onChange={(e) => setSet(i, { own: true, kg: e.target.value.replace(/[^\d.,]/g, '') })} />
+                <LoadInput name={ex.name} label={`Set ${i + 1} weight in ${unit === 'lb' ? 'pounds' : 'kg'}`} kg={s.kg} disabled={s.done} onKg={(kg) => setSet(i, { own: true, kg })} />
                 <input inputMode="numeric" enterKeyHint="done" aria-label={`Set ${i + 1} reps`} value={s.reps} placeholder="–" maxLength={3} disabled={s.done} onFocus={(e) => e.target.select()} onChange={(e) => setSet(i, { own: true, reps: e.target.value.replace(/\D/g, '') })} />
                 <button type="button" className="rpe" aria-label={s.rpe ? `Effort ${s.rpe} out of 10. Change` : 'Add effort out of 10'} onClick={() => setSheet({ kind: 'set', i })}>
                   {s.rpe ?? '–'}
@@ -303,7 +303,7 @@ export function Logger({ start, dayKey, history, coach, onClose, onSaved }: { st
           <button type="button" className="v-btn" onClick={() => edit((s) => { const e = s.exercises[s.at]; const p = e.sets.at(-1); e.sets.push({ kind: 'work', kg: p?.kg ?? '', reps: p?.reps ?? '', rpe: null, done: false }); })}>
             Add set
           </button>
-          <button type="button" className="v-btn" onClick={() => setSheet({ kind: 'plates' })}>Plates</button>
+          {unit === 'kg' && kit !== 'dumbbell' && kit !== 'body' && <button type="button" className="v-btn" onClick={() => setSheet({ kind: 'plates' })}>Plates</button>}
         </div>
       </div>
 
@@ -382,7 +382,7 @@ export function Logger({ start, dayKey, history, coach, onClose, onSaved }: { st
               e.sets.forEach((x, i) => {
                 if (x.done) return;
                 const p = matchLast(lastNew, x.kind, i);
-                x.kg = p?.kg == null ? '' : fmtKg(p.kg);
+                x.kg = p?.kg == null ? '' : String(p.kg);
               });
             });
             if (alt !== ex.planName) await repo.setExerciseSwap({ date: live.date, dayKey, code: ex.code, planName: ex.planName, swappedName: alt, reason });
@@ -425,6 +425,22 @@ function SwapSheet({ name, planName, options, onPick, onClose }: { name: string;
         ))}
       </div>
     </Sheet>
+  );
+}
+
+/** The weight as it is printed on the kit: pounds on the machines, kilos on free weights. Saved in kg. */
+function LoadInput({ name, label, kg, disabled, onKg }: { name: string; label: string; kg: string; disabled: boolean; onKg: (kg: string) => void }) {
+  const [typed, setTyped] = useState<string | null>(null);
+  const n = num(kg);
+  return (
+    <input inputMode="decimal" enterKeyHint="done" aria-label={label} value={typed ?? (n == null ? '' : String(toUnit(name, n)))} placeholder="–" maxLength={6} disabled={disabled}
+      onFocus={(e) => e.target.select()} onBlur={() => setTyped(null)}
+      onChange={(e) => {
+        const t = e.target.value.replace(/[^\d.,]/g, '');
+        const v = num(t);
+        setTyped(t);
+        onKg(v == null ? '' : String(fromUnit(name, v)));
+      }} />
   );
 }
 
@@ -483,7 +499,7 @@ function Finish({ live, coach, endedAt, history, onBack, onSaved }: { live: Live
       if (!x?.range) return [];
       const best = [...(e.setLogs ?? [])].filter((q) => q.kind === 'work').sort((a, b) => (b.kg ?? 0) - (a.kg ?? 0) || (b.reps ?? 0) - (a.reps ?? 0))[0] ?? null;
       const t = prescribe(m, e.name, x.range, clear, best);
-      return [[e.name, `${t.kg != null ? `${fmtKg(t.kg)} kg × ` : ''}${t.reps}${t.timed ? ' s' : ''}`] as const];
+      return [[e.name, `${t.kg != null ? `${loadText(e.name, t.kg)} × ` : ''}${t.reps}${t.timed ? ' s' : ''}`] as const];
     }));
   }, [coach, live, list]);
   const [picture, setPicture] = useState<File | null>(null);
@@ -494,7 +510,7 @@ function Finish({ live, coach, endedAt, history, onBack, onSaved }: { live: Live
     void drawShare({
       title: live.title, still: lead, sub: `${live.date.split('-').reverse().join('/')}${bests.length ? `, ${bests.length} new best${bests.length > 1 ? 's' : ''}` : ''}`,
       stats: [{ value: String(mins), label: 'minutes' }, { value: String(hardCount(list)), label: 'hard sets' }, ...(vol ? [{ value: vol.toLocaleString('en'), label: 'kg lifted' }] : [])],
-      rows: list.map((e) => ({ name: e.name, value: `${e.weightKg == null ? '' : `${fmtKg(e.weightKg)} × `}${e.reps ?? ''}` })),
+      rows: list.map((e) => ({ name: e.name, value: `${e.weightKg == null ? '' : `${loadText(e.name, e.weightKg)} × `}${e.reps ?? ''}` })),
     }).then((f) => !off && setPicture(f));
     if (bests.length) haptic([20, 60, 20]);
     return () => {
@@ -525,7 +541,7 @@ function Finish({ live, coach, endedAt, history, onBack, onSaved }: { live: Live
           <section className="v-best">
             <img src={stillOf(move3dFor(bests[0].name) ?? 'inclinePress')} alt="" />
             <h2>New best</h2>
-            <p className="v-num">{fmtKg(bests[0].weightKg!)}<small>kg × {bests[0].reps ?? 1}</small></p>
+            <p className="v-num">{toUnit(bests[0].name, bests[0].weightKg!)}<small>{unitOf(bests[0].name)} × {bests[0].reps ?? 1}</small></p>
             <span>{bests[0].name}</span>
           </section>
         )}
@@ -545,7 +561,7 @@ function Finish({ live, coach, endedAt, history, onBack, onSaved }: { live: Live
           {list.map((e) => (
             <li key={e.name}>
               <span><b>{e.name}</b>{after.has(e.name) && <span className="v-sub" style={{ textAlign: 'left', display: 'block' }}>Next time {after.get(e.name)}</span>}{bests.includes(e) && <span style={{ color: 'var(--accent)', fontSize: '0.8125rem', fontWeight: 600 }}>New best</span>}</span>
-              <span className="v-num" style={{ fontSize: '1.3rem', whiteSpace: 'nowrap' }}>{e.weightKg == null ? '' : `${fmtKg(e.weightKg)} × `}{e.reps ?? '–'}</span>
+              <span className="v-num" style={{ fontSize: '1.3rem', whiteSpace: 'nowrap' }}>{e.weightKg == null ? '' : `${loadText(e.name, e.weightKg)} × `}{e.reps ?? '–'}</span>
             </li>
           ))}
         </ul>

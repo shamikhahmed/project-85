@@ -218,10 +218,10 @@ describe('buildWorkout — supersets', () => {
 
   it('never moves a superset partner ahead of a heavier lift for the same muscle', () => {
     for (let seed = 1; seed <= 15; seed++) {
-      const r = build([pick('biceps'), pick('chest'), pick('forearms'), pick('shoulders')], { seed, supersets: true });
-      const chest = r.exercises.filter((b) => b.muscle === 'chest');
-      const heavy = chest.findIndex((b) => b.tier === 'heavy');
-      if (heavy > 0) expect(chest.slice(0, heavy).every((b) => b.tier === 'heavy')).toBe(true);
+      const picks = [pick('biceps'), pick('chest'), pick('forearms'), pick('shoulders')];
+      // Pairing never changes the order of the chest work itself.
+      const chest = (supersets: boolean) => build(picks, { seed, supersets }).exercises.filter((b) => b.muscle === 'chest').map((b) => b.ex.name);
+      expect(chest(true)).toEqual(chest(false));
     }
   });
 

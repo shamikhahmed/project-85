@@ -68,19 +68,21 @@ export interface Focus {
   /** One line on what it is for */
   line: string;
   slots: SlotId[];
+  /** The ones that matter most for his shape. Everything else is a bonus. Missing: all of them. */
+  must?: SlotId[];
   main: Muscle[];
   kind: 'day' | 'routine' | 'short';
 }
 export const FOCUS: Focus[] = [
-  { id: 'chestBi', title: 'Chest + Biceps', line: 'Upper chest first, then arms', slots: ['upperPress', 'flatPress', 'fly', 'curl', 'curlLong', 'hammer'], main: ['chest', 'biceps'], kind: 'day' },
-  { id: 'backTri', title: 'Back + Triceps', line: 'Width for the V, then arms', slots: ['vertical', 'row', 'latIso', 'rear', 'triLong', 'triOuter'], main: ['lats', 'midBack', 'triceps'], kind: 'day' },
-  { id: 'legDay', title: 'Leg day', line: 'Strong legs, lean waist', slots: ['quad', 'hinge', 'hamCurl', 'quadIso', 'calf'], main: ['quads', 'hamstrings'], kind: 'day' },
-  { id: 'shoulders', title: 'Shoulders + Abs', line: 'The part you keep missing', slots: ['press', 'side', 'rear', 'side2', 'absTop', 'absLow', 'sides'], main: ['sideDelt', 'rearDelt', 'abs'], kind: 'day' },
+  { id: 'chestBi', title: 'Chest + Biceps', line: 'Upper chest first, then arms', slots: ['upperPress', 'flatPress', 'fly', 'curl', 'curlLong', 'hammer'], must: ['upperPress', 'flatPress', 'curl'], main: ['chest', 'biceps'], kind: 'day' },
+  { id: 'backTri', title: 'Back + Triceps', line: 'Width for the V, then arms', slots: ['vertical', 'row', 'latIso', 'rear', 'triLong', 'triOuter'], must: ['vertical', 'row', 'triLong'], main: ['lats', 'midBack', 'triceps'], kind: 'day' },
+  { id: 'legDay', title: 'Leg day', line: 'Strong legs, lean waist', slots: ['quad', 'hinge', 'hamCurl', 'quadIso', 'calf'], must: ['quad', 'hinge', 'hamCurl'], main: ['quads', 'hamstrings'], kind: 'day' },
+  { id: 'shoulders', title: 'Shoulders + Abs', line: 'The part you keep missing', slots: ['press', 'side', 'rear', 'side2', 'absTop', 'absLow', 'sides'], must: ['press', 'side', 'absTop'], main: ['sideDelt', 'rearDelt', 'abs'], kind: 'day' },
   { id: 'vtaper', title: 'V taper', line: 'Wide shoulders and lats, upper chest', slots: ['side', 'vertical', 'upperPress', 'latIso', 'rear', 'absLow'], main: ['sideDelt', 'lats'], kind: 'routine' },
   { id: 'arms', title: 'Bigger arms', line: 'Biceps and triceps, all heads', slots: ['curl', 'triOuter', 'curlLong', 'triLong', 'hammer'], main: ['biceps', 'triceps'], kind: 'routine' },
   { id: 'waist', title: 'Abs + Waist', line: 'Every part of the abs, then a walk', slots: ['absTop', 'absLow', 'sides', 'absHold'], main: ['abs', 'obliques'], kind: 'routine' },
   { id: 'upperChest', title: 'Upper chest', line: 'The square, lifted look', slots: ['upperPress', 'fly', 'flatPress', 'side'], main: ['chest'], kind: 'routine' },
-  { id: 'fullBody', title: 'Whole body', line: 'When you only get one day', slots: ['upperPress', 'vertical', 'quad', 'side', 'hinge', 'absTop'], main: ['chest', 'lats', 'quads'], kind: 'routine' },
+  { id: 'fullBody', title: 'Whole body', line: 'When you only get one day', slots: ['upperPress', 'vertical', 'quad', 'side', 'hinge', 'absTop'], must: ['upperPress', 'vertical', 'quad', 'side'], main: ['chest', 'lats', 'quads'], kind: 'routine' },
   { id: 'short', title: '20 minutes', line: 'Short on time, still counts', slots: ['side', 'vertical', 'absLow'], main: ['sideDelt', 'lats', 'abs'], kind: 'short' },
 ];
 export const focusById = (id: string) => FOCUS.find((f) => f.id === id);
@@ -128,6 +130,8 @@ export interface CoachRow {
   /** Why this exercise is here, when it is news */
   note: string | null;
   extra: boolean;
+  /** Do this one even on a short day */
+  must: boolean;
 }
 
 export function rowFor(slot: SlotId, ctx: { model: StrengthModel; sessions: Map<Group, number>; easy: boolean; extra?: boolean; sets?: number }): CoachRow {
@@ -151,7 +155,7 @@ export function rowFor(slot: SlotId, ctx: { model: StrengthModel; sessions: Map<
     sets: Math.max(2, (ctx.sets ?? t.sets) - (ctx.easy ? 1 : 0)),
     alts: [...new Set([t.alt, ...t.ladder])].filter((x) => x !== id && has(x)).map(nameOf),
     drop: lvl >= 2 && small && !ctx.easy && t.group !== 'core',
-    note, extra: !!ctx.extra,
+    note, extra: !!ctx.extra, must: false,
   };
 }
 
@@ -200,6 +204,8 @@ export interface Session {
   focus: Focus;
   rows: CoachRow[];
   minutes: number;
+  /** Only the must-dos */
+  shortMinutes: number;
   easy: boolean;
   /** Muscles added because they are behind */
   added: Muscle[];
@@ -230,11 +236,14 @@ export function buildSession(focus: Focus, ctx: { model: StrengthModel; history:
       added.push(x.m);
     }
   }
-  const secs = rows.reduce((t, r) => t + r.sets * (42 + r.rest) + 50, 0);
+  for (const r of rows) r.must = !r.extra && (focus.must ?? focus.slots).includes(r.slot);
+  // Must-dos first, so leaving early still leaves the right work done.
+  rows.sort((a, b) => Number(b.must) - Number(a.must));
+  const length = (list: CoachRow[]) => Math.max(10, Math.round(list.reduce((t, r) => t + r.sets * (42 + r.rest) + 50, 0) / 300) * 5);
   const did = cardioWeek(ctx.history, ctx.today);
   const need = CARDIO_WEEK - did;
   const cardio = need > 20 && focus.kind !== 'short' ? { minutes: focus.id === 'legDay' ? 15 : 20, text: ctx.hrMax ? `Incline walk, heart rate ${Math.round(ctx.hrMax * 0.62)} to ${Math.round(ctx.hrMax * 0.72)}. Your band records it.` : 'Incline walk, easy enough to talk. Your band records it.' } : null;
-  return { focus, rows, minutes: Math.max(10, Math.round(secs / 300) * 5), easy, added, cardio };
+  return { focus, rows, minutes: length(rows), shortMinutes: length(rows.filter((r) => r.must)), easy, added, cardio };
 }
 
 export interface Pick {
@@ -258,7 +267,11 @@ export function pickToday(ctx: { planned: string; /** What the days next to toda
     id: x.f.id,
     why: x.f.id === ctx.planned && x.fresh >= 60 ? 'Your usual day, and those muscles are ready' : ctx.near?.includes(x.f.id) && x.fresh >= 60 ? 'Swap it with the day next to it. Those muscles are ready' : x.need > 0.6 ? `Not trained enough this week, and ${x.fresh >= 85 ? 'fully rested' : 'rested enough'}` : 'The most rested option',
   });
-  if (ctx.planned === 'squash') return { best: { id: 'squash', why: 'Squash day' }, next: say(days[0]) };
+  const lifted = ctx.history.some((w) => w.type === 'strength' && w.date < ctx.today && Date.parse(ctx.today) - Date.parse(w.date) <= 6 * 86_400_000);
+  // Nothing lifted for a week, and one day to do it: train everything rather than one part.
+  if (!lifted && ctx.history.some((w) => w.type === 'strength') && ctx.planned !== 'squash' && ctx.planned !== 'rest') return { best: { id: 'fullBody', why: 'No lifting for a week, so hit everything today' }, next: say(days[0]) };
+  // No leg day on top of a match.
+  if (ctx.planned === 'squash') return { best: { id: 'squash', why: 'Squash day' }, next: say(days.find((d) => d.f.id !== 'legDay')!) };
   if (ctx.planned === 'rest') return days[0].need > 0.45 && days[0].fresh >= 85 ? { best: { id: 'rest', why: 'Muscles grow today. A walk still helps' }, next: say(days[0]) } : { best: { id: 'rest', why: 'The week is done. A walk still helps' }, next: null };
   return { best: say(days[0]), next: say(days[1]) };
 }

@@ -1,3 +1,4 @@
+import { fromUnit, toUnit, unitOf } from '../domain/gym';
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -127,7 +128,7 @@ export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onFi
     if (!step) return;
     const done = lastDone.current.get(step.name);
     const k = lastKg[step.name];
-    setKg(done ? done.kg : k != null ? String(k) : '');
+    setKg(done ? done.kg : k != null ? String(toUnit(step.name, k)) : '');
     setReps(done ? done.reps : '');
     setLogError(null);
   }, [step, lastKg]);
@@ -206,11 +207,11 @@ export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onFi
   const completeSet = async () => {
     beep(); // unlocks audio on iPhone (inside a tap)
     if (step.logs) {
-      const k = kg.trim() === '' ? undefined : Number(kg);
+      const k = kg.trim() === '' ? undefined : fromUnit(step.name, Number(kg));
       const r = reps.trim() === '' ? undefined : Number(reps);
       const valid = (k == null || (Number.isFinite(k) && k >= 0 && k <= 500)) && (r == null || (Number.isInteger(r) && r >= 0 && r <= 100));
       if (!valid) {
-        setLogError('Not logged: kg must be 0–500 and reps a whole number up to 100.');
+        setLogError('Not logged: check the weight, and reps must be a whole number up to 100.');
         return;
       }
       setLogError(null);
@@ -419,7 +420,7 @@ export function WorkoutPlayer({ title, exercises, lastKg, doneNames, onLog, onFi
               {holdSeconds(step.reps) != null && <HoldTimer key={idx} seconds={holdSeconds(step.reps)!} />}
               {step.logs && (
                 <div className="player-log">
-                  <Stepper label="kg" value={kg} onChange={setKg} step={2.5} decimal />
+                  <Stepper label={unitOf(step.name)} value={kg} onChange={setKg} step={unitOf(step.name) === 'lb' ? 5 : 2.5} decimal />
                   <Stepper
                     label="reps"
                     value={reps}

@@ -31,7 +31,7 @@ export interface Seen {
 }
 
 export function readSet(l: Lift, s: SetLog, bodyKg: number): Seen | null {
-  if (s.kind === 'warmup' || l.timed || !s.reps || s.reps < 1) return null;
+  if (s.kind === 'warmup' || l.timed || l.assist || !s.reps || s.reps < 1) return null;
   const kg = (s.kg ?? 0) + l.own * bodyKg;
   if (kg <= 0) return null;
   const { rir, sd: loose } = left(s);

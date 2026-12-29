@@ -37,7 +37,7 @@ describe('live workout', () => {
     const base = { kind: 'work' as const, rpe: null, done: false };
     expect(problem({ ...base, kg: '', reps: '12' })).toBeNull();
     expect(problem({ ...base, kg: '60', reps: '' })).toMatch(/reps/);
-    expect(problem({ ...base, kg: '900', reps: '5' })).toMatch(/500/);
+    expect(problem({ ...base, kg: '900', reps: '5' })).toMatch(/too high/);
   });
   it('works out plates and warm-ups', () => {
     expect(plates(100)).toEqual({ each: [25, 15], left: 0 });

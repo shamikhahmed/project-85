@@ -252,6 +252,8 @@ export interface AppSettings {
   hrMaxOverrideBpm?: number | null;
   /** Goal after the birthday plan: keep cutting, hold, or build. */
   nextGoal?: 'cut' | 'hold' | 'build';
+  /** Where the weight should end up after the first target. */
+  finalWeightKg?: number;
   /** Hard sets per muscle per week. Default 20. */
   weeklySetGoal?: number;
   /** Private sync server address. The sign-in key is kept apart and never goes into backups. */

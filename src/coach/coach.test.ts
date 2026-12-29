@@ -1,3 +1,4 @@
+import { lbToKg } from '../domain/gym';
 import { describe, expect, it } from 'vitest';
 import type { SetLog } from '../domain/types';
 import { LIBRARY } from '../domain/exerciseLibrary';
@@ -105,15 +106,16 @@ describe('weight coach', () => {
     expect(step(60, 'barbell', 1)).toBe(62.5);
     expect(step(1, 'dumbbell', -1)).toBe(1);
   });
-  it('earns a 10 kg jump on fixed curl bars with reps first', () => {
+  it('earns a big first step on a light cable with reps first', () => {
     const m = new StrengthModel(90);
-    const reps = [14, 14, 14];
-    reps.forEach((r, i) => m.learn('EZ-bar curl', [{ kind: 'work', kg: 20, reps: r, rpe: 9 }], day(i * 3)));
-    const t = prescribe(m, 'EZ-bar curl', [8, 12], ok, { kg: 20, reps: 14, rpe: 9 });
-    expect(t.kg).toBe(20);
-    expect(t.reps).toBeGreaterThan(12);
-    for (let i = 3; i < 9; i++) m.learn('EZ-bar curl', [{ kind: 'work', kg: 20, reps: 18, rpe: 9 }], day(i * 3));
-    expect(prescribe(m, 'EZ-bar curl', [8, 12], ok, { kg: 20, reps: 18, rpe: 9 }).kg).toBe(30);
+    const ten = lbToKg(10);
+    for (let i = 0; i < 4; i++) m.learn('Cable reverse fly', [{ kind: 'work', kg: ten, reps: 14, rpe: 9 }], day(i * 3));
+    const t = prescribe(m, 'Cable reverse fly', [8, 12], ok, { kg: ten, reps: 14, rpe: 9 });
+    expect(t.kg).toBe(ten);
+    expect(t.reps).toBe(15);
+    expect(t.why).toContain('15 lb');
+    for (let i = 4; i < 9; i++) m.learn('Cable reverse fly', [{ kind: 'work', kg: ten, reps: 18, rpe: 9 }], day(i * 3));
+    expect(prescribe(m, 'Cable reverse fly', [8, 12], ok, { kg: ten, reps: 18, rpe: 9 }).kg).toBe(lbToKg(15));
   });
   it('handles pull-ups, holds and bodyweight moves', () => {
     const m = new StrengthModel(90);

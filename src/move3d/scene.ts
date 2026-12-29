@@ -267,7 +267,9 @@ export async function createStage(canvas: HTMLCanvasElement, look: Look): Promis
       levers.push(m);
       gear.add(m);
     }
-    if (move.ride === 'sled') ride = [box([0.62, 0.05, 0.52], ironM)];
+    if (move.ride === 'plate') ride = [box([0.62, 0.5, 0.05], ironM)];
+    else if (move.ride === 'kneePad') ride = [box([0.44, 0.08, 0.36], padM)];
+    else if (move.ride === 'sled') ride = [box([0.62, 0.05, 0.52], ironM)];
     else if (move.ride === 'backPad') ride = [box([0.34, 0.86, 0.07], padM)];
     else if (move.ride) ride = [rod(0.42, 0.05, padM, 24)];
     for (const r of ride) gear.add(r);
@@ -323,7 +325,13 @@ export async function createStage(canvas: HTMLCanvasElement, look: Look): Promis
         string(m, g.each && i ? new Vector3(-c.x, c.y, c.z) : c, to);
       });
     }
-    if (move.ride === 'sled') {
+    if (move.ride === 'plate') {
+      const f = s.feet[0].clone().add(s.feet[1]).multiplyScalar(0.5);
+      ride[0].position.set(0, f.y + 0.08, f.z + 0.12);
+    } else if (move.ride === 'kneePad') {
+      const k = s.shins[0].clone().add(s.shins[1]).multiplyScalar(0.5);
+      ride[0].position.set(0, k.y - 0.1, k.z - 0.08);
+    } else if (move.ride === 'sled') {
       const f = s.feet[0].clone().add(s.feet[1]).multiplyScalar(0.5);
       const n = new Vector3(0, Math.sin((42 * Math.PI) / 180), Math.cos((42 * Math.PI) / 180));
       ride[0].position.copy(f).addScaledVector(n, 0.115);

@@ -1,3 +1,4 @@
+import { loadText } from '../domain/gym';
 import { useEffect, useState } from 'react';
 import * as repo from '../data/repository';
 import { asleepMinutesFromSleep } from '../health/recomputeScores';
@@ -5,7 +6,7 @@ import { addLocalCalendarDays } from '../lib/dates';
 import { reportWeek } from '../lib/weeklyReport';
 import { useAppStore } from '../store/useAppStore';
 import { isNewBest } from '../lib/trainingLog';
-import { fmtKg, hardCount, volume } from './live';
+import { hardCount, volume } from './live';
 import { drawShare, sendShare } from './share';
 import { Story } from './Story';
 import { weekCards, type StoryCard } from './story';
@@ -24,7 +25,7 @@ export function useWeekStory(today: string): StoryCard[] {
       const before = addLocalCalendarDays(from, -7);
       const [all, w, s] = await Promise.all([repo.getWorkoutsInRange(addLocalCalendarDays(from, -200), to), repo.getAllWeights(), repo.getStepsInRange(from, to)]);
       const nights = await Promise.all(Array.from({ length: 7 }, (_, i) => repo.getSleepByDate(addLocalCalendarDays(from, i))));
-      const bests = all.filter((x) => x.date >= from).flatMap((x) => (x.exercises ?? []).filter((e) => (!e.setLogs || hardCount([e]) > 0) && isNewBest(all, e.name, x.date, e.weightKg, e.reps)).map((e) => ({ name: e.name, value: `${fmtKg(e.weightKg!)} × ${e.reps}` })));
+      const bests = all.filter((x) => x.date >= from).flatMap((x) => (x.exercises ?? []).filter((e) => (!e.setLogs || hardCount([e]) > 0) && isNewBest(all, e.name, x.date, e.weightKg, e.reps)).map((e) => ({ name: e.name, value: `${loadText(e.name, e.weightKg!)} × ${e.reps}` })));
       if (off) return;
       setCards(weekCards({
         from, workouts: all.filter((x) => x.date >= before), targetKg: settings.targetWeightKg, bests: [...new Map(bests.map((b) => [b.name, b])).values()],

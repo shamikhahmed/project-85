@@ -32,6 +32,12 @@ function slope(p: { x: number; y: number }[]): number | null {
   return d ? p.reduce((t, q) => t + (q.x - mx) * (q.y - my), 0) / d : null;
 }
 
+/** Weeks from one weight to a lower one, losing 0.7% to 0.4% of bodyweight a week. */
+export function weeksTo(from: number, to: number): [number, number] {
+  const n = (r: number) => Math.ceil(Math.log(to / from) / Math.log(1 - r));
+  return [n(0.007), n(0.004)];
+}
+
 export function shapeAdvice(i: ShapeInput): ShapeAdvice {
   const now = dayNo(i.today);
   const recent = i.weights.filter((w) => now - dayNo(w.date) <= 21).sort((a, b) => a.date.localeCompare(b.date)).map((w) => ({ x: dayNo(w.date), y: w.kg }));
