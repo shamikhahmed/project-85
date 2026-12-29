@@ -21,6 +21,8 @@ const RULES: [RegExp, Move3DId][] = [
   [/arnold/, 'arnold'],
   [/cable front raise/, 'cableFront'],
   [/overhead cable curl|cable overhead curl/, 'highCurl'],
+  [/back extension|hyperextension/, 'backExtension'],
+  [/(reverse|underhand).*pushdown/, 'underPushdown'],
   [/v.?bar pushdown/, 'barPushdown'],
   [/(dumbbell|db) (lying|skull)|lying (dumbbell|db)/, 'lyingExtension'],
   [/cable kickback/, 'cableKick'],
@@ -57,7 +59,7 @@ const RULES: [RegExp, Move3DId][] = [
   [/leg curl|nordic|glute.?ham|ham(string)? curl/, 'legCurl'],
   [/hip thrust|barbell glute bridge|glute bridge, barbell/, 'hipThrust'],
   [/bridge/, 'bridge'],
-  [/romanian|deadlift|rdl|good morning|pull.?through|back extension|hyperextension|swing/, 'hinge'],
+  [/romanian|deadlift|rdl|good morning|pull.?through|swing/, 'hinge'],
   [/step.?up/, 'stepUp'],
   [/bulgarian|rear.?foot/, 'splitSquat'],
   [/lunge|split squat/, 'lunge'],
@@ -151,7 +153,7 @@ const RULES: [RegExp, Move3DId][] = [
 ];
 
 /** The body moves this way, but the kit in his hands is not the same. The screen says so. */
-const NEAR = /\bband(ed)?\b|kettlebell|machine (dip|lateral|shrug|triceps)|lateral raise machine|triceps extension machine|concentration|spider|zottman|smith.*(row|wrist|lunge|upright|close)|landmine|trx|stair|elliptical|rower|incline walk|landmine row|sissy|nordic|glute-ham|cable (hip|reverse|wrist)|front squat|y-raise|arnold|incline (dumbbell shrug|side plank)|decline (push|fly|dumbbell)|dumbbell decline|45-degree|wrist roller|floor press|towel|single-leg glute|march|glute kickback machine|back extension|band pull-through|kneeling triceps/i;
+const NEAR = /\bband(ed)?\b|kettlebell|machine (dip|lateral|shrug|triceps)|lateral raise machine|triceps extension machine|concentration|spider|zottman|smith.*(row|wrist|lunge|upright|close)|landmine|trx|stair|elliptical|rower|incline walk|landmine row|sissy|nordic|glute-ham|cable (hip|reverse|wrist)|front squat|y-raise|arnold|incline (dumbbell shrug|side plank)|decline (push|fly|dumbbell)|dumbbell decline|45-degree|wrist roller|floor press|towel|single-leg glute|march|glute kickback machine|band pull-through|kneeling triceps/i;
 export const isNear = (name: string): boolean => NEAR.test(name) && move3dFor(name) != null;
 
 export function move3dFor(name: string): Move3DId | null {

@@ -594,6 +594,17 @@ export const MOVES3D = {
     a: soft({ lean: 12, arm: { hand: [0.12, 1.22, 0.36], pole: [0.2, -0.6, -1], grip: IN } }),
     b: soft({ lean: 12, arm: { hand: [0.12, 0.84, 0.24], pole: [0.2, 0, -1], grip: IN } }),
   },
+  backExtension: {
+    on: { lowerBack: 1, glutes: 0.7, hamstrings: 0.6 }, gear: { kind: 'one' }, cam: { yaw: 74, pitch: 8, look: [0, 0.75, 0.1], dist: 3.7 }, secs: 3.4,
+    frame: [{ at: [0, 0.72, 0.06], size: [0.4, 0.08, 0.3], tilt: -45, kind: 'pad' }, post(0, 0.08, 0.66), { at: [0, 0.04, -0.2], size: [0.08, 0.06, 1.1], kind: 'steel' }, foot(0.32, 0.6), foot(-0.74, 0.6), { at: [0, 0.27, -0.76], size: [0.42, 0.1, 0], kind: 'pad', round: true }, { at: [0, 0.12, -0.61], size: [0.42, 0.03, 0.26], tilt: 45, kind: 'steel' }],
+    a: { hip: [0, 0.9, -0.02], lean: 46, head: -6, leg: { foot: [0.11, 0.22, -0.62], pole: [0, 0.6, 1], toe: 42, out: 6 }, arm: { hand: [0.055, 1.02, 0.44], pole: [0.7, -0.8, 0], grip: [0.35, 0.66, 0.66] } },
+    b: { hip: [0, 0.9, -0.02], lean: 108, bend: 14, head: 0, leg: { foot: [0.11, 0.22, -0.62], pole: [0, 0.6, 1], toe: 42, out: 6 }, arm: { hand: [0.055, 0.5, 0.36], pole: [0.8, -0.3, -0.5], grip: [0.35, -0.4, 0.85] } },
+  },
+  underPushdown: {
+    on: { triceps: 1, forearms: 0.25 }, gear: { kind: 'bar', cable: [0, 2.15, 0.5] }, cam: { yaw: 112, pitch: 6, look: [0, 1.15, 0.1], dist: 3.3 },
+    a: soft({ lean: 10, arm: { hand: [0.17, 1.2, 0.38], pole: [0.2, -0.6, -1], grip: [1, 0, 0] } }),
+    b: soft({ lean: 10, arm: { hand: [0.17, 0.84, 0.25], pole: [0.2, 0, -1], grip: [1, 0, 0] } }),
+  },
   lyingExtension: {
     on: { triceps: 1 }, gear: { kind: 'dumbbells' }, frame: FLAT, cam: { yaw: 58, pitch: 18, look: [0, 0.75, -0.1] },
     a: { hip: flatHip, lean: -90, leg: flatLegs, arm: { upper: [0.04, 1, -0.3], fore: [-0.05, -0.5, -0.9], grip: [0.3, 0.9, -0.3] } },

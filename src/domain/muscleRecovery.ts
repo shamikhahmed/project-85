@@ -77,8 +77,9 @@ export interface MuscleStatus {
   lastDate: string | null;
 }
 
-/** When the session happened: its last save time if that falls on the workout date, else 6 pm that day. */
+/** When the session happened: its end if known, else its last save time if that falls on the workout date, else 6 pm that day. */
 function sessionTime(w: WorkoutEntry): Date {
+  if (w.endedAt && format(new Date(w.endedAt), 'yyyy-MM-dd') === w.date) return new Date(w.endedAt);
   const saved = w.updatedAt ? new Date(w.updatedAt) : null;
   if (saved && !Number.isNaN(saved.getTime()) && format(saved, 'yyyy-MM-dd') === w.date) return saved;
   const d = parseLocalDate(w.date);

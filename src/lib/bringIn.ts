@@ -44,7 +44,12 @@ export function readFile(text: string): Incoming {
 }
 const hevyLines = (days: HevyDay[]): [string, string][] => (days.length ? [['Gym sessions', `${days.length}, with ${days.flatMap((d) => d.exercises).reduce((t, e) => t + (e.setLogs?.length ?? 0), 0)} sets`]] : []);
 
-const key = (n: string) => n.trim().toLowerCase();
+/** Names version 1.4.0 and before gave these, so an older import is recognised and not added again */
+const BEFORE: Record<string, string> = { 'dumbbell seal row': 'machine row', 'reverse grip triceps pushdown': 'reverse-grip pushdown', 'weighted hyperextension back extension': 'back extension' };
+const key = (n: string) => {
+  const k = n.trim().toLowerCase();
+  return BEFORE[k] ?? k;
+};
 /** Returns how many gym days were added. Doing it twice adds nothing. */
 export async function saveIncoming(x: Incoming, today: string): Promise<{ added: number; already: number }> {
   let added = 0;

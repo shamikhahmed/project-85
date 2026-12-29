@@ -5,6 +5,7 @@ import { ageFromBirthYear } from '../lib/bodyMetrics';
 import { addLocalCalendarDays, toLocalISODate } from '../lib/dates';
 import { hrMaxFromAge } from '../health/scores/strain';
 import type { SetLog, WorkoutEntry } from '../domain/types';
+import { LIBRARY_MUSCLE_INDEX } from '../domain/exerciseLibrary';
 import { sessionFor } from '../domain/plan';
 import { lastSets, warmupSteps, type LiveExercise, type LiveSession } from '../v1/live';
 import { liftOf, loadable } from './kit';
@@ -43,7 +44,7 @@ export async function loadCoach(today = toLocalISODate()): Promise<CoachData> {
   ]);
   const w = weights.filter((x) => x.isPrimaryMorning).sort((a, b) => a.date.localeCompare(b.date)).at(-1);
   const bodyKg = w?.weightKg ?? settings.startingWeightKg;
-  const muscles = muscleRecovery(history, new Date());
+  const muscles = muscleRecovery(history, new Date(), LIBRARY_MUSCLE_INDEX);
   const planned = focusKey(sessionFor(today, settings.routines).key);
   const { best: idea, next } = pickToday({ planned, near: [-1, 1].map((d) => focusKey(sessionFor(addLocalCalendarDays(today, d), settings.routines).key)), history, today, muscles });
   const mine = settings.dayPick?.date === today ? settings.dayPick.id : null;

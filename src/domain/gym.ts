@@ -1,6 +1,6 @@
 /**
  * What his gym has: Jahangir Khan Sports Club (JKSC), Kashmir Road, Karachi. Read from the club's own
- * gym tour video (23 Dec 2026) and gym photos (5 Dec 2026), and checked by him on 29 Dec 2026. Nothing outside this list is ever suggested.
+ * gym tour video (23 Dec 2026) and gym photos (5 Dec 2026), checked by him on 29 Dec 2026, and what his own Hevy log shows he used. Nothing outside this list is ever suggested.
  * He can correct any line on the My gym page; his answer always wins.
  */
 import { LIBRARY, type LibExercise } from './exerciseLibrary';
@@ -33,7 +33,7 @@ export const GYM_ITEMS: GymItem[] = [
   g('pecdeck', 'Pec deck', 'Turn round for rear shoulders', 'seen', 'Machines'),
   g('curlM', 'Curl machine with pad', 'The "no gymtimidation" one', 'seen', 'Machines'),
   g('assist', 'Assisted pull-up and dip', 'The tall tower at the back wall', 'seen', 'Machines'),
-  g('rowM', 'Row machine', 'With a chest pad', 'no', 'Machines'),
+  g('rowM', 'Row machine', 'With a chest pad. In your Hevy log on 29 December', 'check', 'Machines'),
   g('inclineM', 'Incline press machine', '', 'no', 'Machines'),
   g('lateralM', 'Lateral raise machine', '', 'no', 'Machines'),
   g('tricepsM', 'Triceps machine', '', 'no', 'Machines'),
@@ -54,7 +54,7 @@ export const GYM_ITEMS: GymItem[] = [
   g('tower', "Captain's chair", 'For knee raises and dips', 'seen', 'Body weight and core'),
   g('ball', 'Gym and medicine balls', '', 'seen', 'Body weight and core'),
   g('crunchM', 'Crunch machine', '', 'no', 'Body weight and core'),
-  g('backExt', 'Back extension bench', '', 'no', 'Body weight and core'),
+  g('backExt', 'Back extension bench', 'In your Hevy log on 29 December', 'seen', 'Body weight and core'),
   g('abWheel', 'Ab wheel', '', 'no', 'Body weight and core'),
   g('ghd', 'Nordic or glute-ham bench', '', 'no', 'Body weight and core'),
   g('odd', 'Wrist roller, towel or straps', '', 'no', 'Body weight and core'),

@@ -4,7 +4,8 @@ import * as repo from '../data/repository';
 import { learnAll } from '../coach/strength';
 import { prescribe } from '../coach/prescribe';
 import { unitOf, toUnit, atGym } from '../domain/gym';
-import { EXERCISE_BY_ID } from '../domain/exerciseLibrary';
+import { muscleRecovery } from '../domain/muscleRecovery';
+import { EXERCISE_BY_ID, LIBRARY_MUSCLE_INDEX } from '../domain/exerciseLibrary';
 import { hevyName, readHevy } from './hevy';
 import { readFile, saveIncoming } from './bringIn';
 
@@ -20,6 +21,17 @@ describe('Hevy file', () => {
     expect(d.exercises.map((e) => e.name)).toEqual(['Barbell bench press', 'Machine chest press', 'Machine curl']);
     expect(d.exercises[0]).toMatchObject({ sets: 1, weightKg: 50, reps: 6 });
     expect([unitOf('Machine curl'), toUnit('Machine curl', 52.16)]).toEqual(['lb', 115]);
+  });
+  it('knows what he did on 29 December, and the app has it all at his gym', () => {
+    const got = ['Lat Pulldown (Cable)', 'Seal Row (Dumbbell)', 'Seated Cable Row - V Grip (Cable)', 'Triceps Pushdown', 'Reverse Grip Triceps Pushdown', 'Overhead Triceps Extension (Cable)', 'Back Extension (Weighted Hyperextension)'].map(hevyName);
+    const known = new Set([...EXERCISE_BY_ID.values()].map((e) => e.name));
+    for (const n of got) expect([n, known.has(n), atGym(n)]).toEqual([n, true, true]);
+    expect([unitOf('Machine row'), toUnit('Machine row', 63.5), unitOf('Back extension')]).toEqual(['lb', 140, 'kg']);
+  });
+  it('curls count for biceps recovery', () => {
+    const day = readHevy(H + row('20:11', 'EZ Bar Biceps Curl', 0, 30, 12))[0];
+    const r = muscleRecovery([{ id: 'x', type: 'strength', createdAt: day.startedAt, updatedAt: day.startedAt, ...day }], new Date(2026, 11, 15, 20, 32), LIBRARY_MUSCLE_INDEX);
+    expect(r.find((m) => m.id === 'biceps')).toMatchObject({ pct: 50, lastDate: '2026-12-14' });
   });
   it('names it does not know still read well, and a wrong file says so', () => {
     expect(hevyName('Landmine Thing (Barbell)')).toBe('Barbell landmine thing');
@@ -42,6 +54,10 @@ describe('Hevy file', () => {
     expect(all.filter((e) => e.name === 'Barbell bench press').map((e) => e.weightKg)).toEqual([55]);
     const s = await repo.getSettings();
     expect([s.heightCm, s.finalWeightKg, s.supplements!.length, s.routines!.at(-1)!.days[4]]).toEqual([180, 80, 1, 'backTri']);
+  });
+  it('does not add a day twice when an older version named an exercise differently', async () => {
+    await repo.saveLiftSession({ date: '2026-12-11', note: 'From Hevy', exercises: [{ name: 'Dumbbell seal row', weightKg: 45.36, reps: 15 }], startedAt: '2026-12-11T14:00:00Z', endedAt: '2026-12-11T15:00:00Z' });
+    expect(await saveIncoming(readFile((H + row('19:52', 'Seal Row (Dumbbell)', 0, 45.36, 15)).replaceAll('14 Dec', '11 Dec')), '2026-12-12')).toEqual({ added: 0, already: 1 });
   });
   it('the new JKSC exercises can be done there', () => {
     for (const id of ['decline-bb', 'assisted-pull-up', 'assisted-dip', 'seated-leg-press', 'hip-adduction', 'bayesian-curl', 'one-arm-cable-row', 'cable-twist']) expect(atGym(EXERCISE_BY_ID.get(id)!.name), id).toBe(true);

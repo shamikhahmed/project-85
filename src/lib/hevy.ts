@@ -19,6 +19,9 @@ const NAMES: Record<string, string> = {
   'pull up': 'Pull-up', 'pull up (assisted)': 'Assisted pull-up machine', 'chin up': 'Chin-up', 'chin up (assisted)': 'Assisted chin-up machine',
   'bent over row (barbell)': 'Barbell row', 'dumbbell row': 'One-arm dumbbell row', 'chest supported incline row (dumbbell)': 'Chest-supported dumbbell row',
   'seated cable row - v grip (cable)': 'Seated cable row', 'seated cable row - bar grip': 'Seated cable row', 'seated cable row - bar wide grip': 'Seated cable row', 'seated row (machine)': 'Machine row',
+  // Hevy has no plain chest-pad row, so people log that machine as a seal row
+  'seal row (dumbbell)': 'Machine row', 'seal row (machine)': 'Machine row', 'chest supported row (machine)': 'Machine row', 'iso-lateral row (machine)': 'Machine row',
+  'back extension (weighted hyperextension)': 'Back extension', 'back extension (hyperextension)': 'Back extension', 'reverse grip triceps pushdown': 'Reverse-grip pushdown',
   'straight arm lat pulldown (cable)': 'Straight-arm pulldown', 'rope straight arm pulldown': 'Straight-arm pulldown', 'pullover (dumbbell)': 'Dumbbell pullover', 'deadlift (barbell)': 'Deadlift',
   'overhead press (barbell)': 'Standing overhead press', 'shoulder press (dumbbell)': 'Seated dumbbell shoulder press', 'overhead press (dumbbell)': 'Seated dumbbell shoulder press', 'shoulder press (machine plates)': 'Machine shoulder press',
   'seated shoulder press (machine)': 'Machine shoulder press', 'overhead press (smith machine)': 'Smith seated shoulder press', 'arnold press (dumbbell)': 'Arnold press',

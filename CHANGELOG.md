@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.4.1
+
+- Curls and many other exercises now count for muscle recovery. Before, only the first plan's exercises did, so biceps could look rested the day after training.
+- Reads seal row, back extension and reverse-grip pushdown from Hevy.
+- Added the back extension bench and the chest-pad row machine to your gym, from your own log, and the reverse-grip pushdown with its own 3D movement.
+
 ## v1.4.0
 
 - New body: natural proportions, real hands and feet, a calm plain face with no eyes, a smooth outline, and every finger closes round the bar.
